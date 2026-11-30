@@ -7,6 +7,18 @@
   const SESSION_STORAGE_KEY = 'papubanda_series_session_v1';
   const LOCAL_DB_KEY = 'papubanda_series_local_db_v1';
   const CACHE_PREFIX = 'papubanda_series_cache_';
+  const CHART_PREFS_STORAGE_KEY = 'papubanda_series_chart_prefs_v1';
+
+  const DEFAULT_CHART_PREFS = Object.freeze({
+    showMax: true,
+    showMin: true,
+    showAverage: true,
+    showTrend: false,
+    showMovingAvg: false,
+    showValues: false,
+    chartType: 'smooth', // 'smooth' | 'line' | 'bar'
+    yScaleMode: 'fixed'  // 'fixed' (0-10) | 'auto'
+  });
 
   const RESERVED_SLUGS = new Set([
     'register',
@@ -267,7 +279,128 @@
   }
 
   /**
-   * Calcula promedios, mínimos, máximos y progreso de la temporada y serie.
+   * Normaliza las preferencias visuales del gráfico garantizando valores válidos.
+   */
+  function sanitizeChartPrefs(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      showMax: typeof src.showMax === 'boolean' ? src.showMax : DEFAULT_CHART_PREFS.showMax,
+      showMin: typeof src.showMin === 'boolean' ? src.showMin : DEFAULT_CHART_PREFS.showMin,
+      showAverage: typeof src.showAverage === 'boolean' ? src.showAverage : DEFAULT_CHART_PREFS.showAverage,
+      showTrend: typeof src.showTrend === 'boolean' ? src.showTrend : DEFAULT_CHART_PREFS.showTrend,
+      showMovingAvg: typeof src.showMovingAvg === 'boolean' ? src.showMovingAvg : DEFAULT_CHART_PREFS.showMovingAvg,
+      showValues: typeof src.showValues === 'boolean' ? src.showValues : DEFAULT_CHART_PREFS.showValues,
+      chartType: ['smooth', 'line', 'bar'].includes(src.chartType) ? src.chartType : DEFAULT_CHART_PREFS.chartType,
+      yScaleMode: ['fixed', 'auto'].includes(src.yScaleMode) ? src.yScaleMode : DEFAULT_CHART_PREFS.yScaleMode
+    };
+  }
+
+  /**
+   * Calcula la regresión lineal (tendencia) por mínimos cuadrados para una lista de notas.
+   */
+  function computeLinearTrend(scores) {
+    if (!Array.isArray(scores) || scores.length < 2) return null;
+    const n = scores.length;
+    let sumX = 0;
+    let sumY = 0;
+    let sumXY = 0;
+    let sumXX = 0;
+
+    for (let i = 0; i < n; i++) {
+      const y = scores[i];
+      sumX += i;
+      sumY += y;
+      sumXY += i * y;
+      sumXX += i * i;
+    }
+
+    const denom = n * sumXX - sumX * sumX;
+    if (denom === 0) return null;
+
+    const slope = (n * sumXY - sumX * sumY) / denom;
+    const intercept = (sumY - slope * sumX) / n;
+    const clampScore = (v) => Math.min(10, Math.max(0, v));
+
+    const startY = clampScore(intercept);
+    const endY = clampScore(intercept + slope * (n - 1));
+    const deltaTotal = slope * (n - 1);
+    let direction = 'flat';
+    if (slope >= 0.03) direction = 'up';
+    else if (slope <= -0.03) direction = 'down';
+
+    return {
+      slope,
+      intercept,
+      startY,
+      endY,
+      deltaTotal,
+      direction,
+      predict: (idx) => clampScore(intercept + slope * idx)
+    };
+  }
+
+  /**
+   * Calcula la media móvil simple (ventana por defecto de 3 capítulos).
+   */
+  function computeMovingAverage(scores, windowSize = 3) {
+    if (!Array.isArray(scores) || scores.length === 0) return [];
+    const size = Math.max(2, Math.floor(windowSize));
+    return scores.map((_, idx) => {
+      const start = Math.max(0, idx - size + 1);
+      let sum = 0;
+      for (let j = start; j <= idx; j++) {
+        sum += scores[j];
+      }
+      return sum / (idx - start + 1);
+    });
+  }
+
+  /**
+   * Calcula analítica avanzada sobre los capítulos puntuados del alcance activo.
+   */
+  function computeAnalytics(scopeRated) {
+    if (!Array.isArray(scopeRated) || scopeRated.length === 0) {
+      return {
+        trend: null,
+        movingAvg: [],
+        median: null,
+        stdDev: null,
+        spread: null,
+        consistencyLabel: 'Sin datos'
+      };
+    }
+
+    const scores = scopeRated.map((item) => item.score);
+    const n = scores.length;
+    const avg = scores.reduce((acc, s) => acc + s, 0) / n;
+
+    const sorted = [...scores].sort((a, b) => a - b);
+    const mid = Math.floor(n / 2);
+    const median = n % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+
+    const variance = scores.reduce((acc, s) => acc + (s - avg) ** 2, 0) / n;
+    const stdDev = Math.sqrt(variance);
+    const spread = sorted[n - 1] - sorted[0];
+
+    let consistencyLabel = 'Constante';
+    if (n < 2) consistencyLabel = '1 capítulo';
+    else if (stdDev <= 0.45) consistencyLabel = 'Muy consistente';
+    else if (stdDev <= 0.95) consistencyLabel = 'Estable';
+    else if (stdDev <= 1.6) consistencyLabel = 'Variable';
+    else consistencyLabel = 'Montaña rusa';
+
+    return {
+      trend: computeLinearTrend(scores),
+      movingAvg: computeMovingAverage(scores, 3),
+      median,
+      stdDev,
+      spread,
+      consistencyLabel
+    };
+  }
+
+  /**
+   * Calcula promedios, mínimos, máximos, progreso y analítica de la temporada y serie.
    */
   function computeStats(series, activeSeason, chartScope) {
     const seasonRated = [];
@@ -333,6 +466,8 @@
       minEpisodes = scopeRated.filter((item) => item.score === minScore);
     }
 
+    const analytics = computeAnalytics(scopeRated);
+
     return {
       seasonRated,
       allRated,
@@ -346,7 +481,8 @@
       minEpisodes,
       seasonTotalEpisodes: activeSeason.episodes.length,
       totalSeriesEpisodes,
-      scopeTotalEpisodes
+      scopeTotalEpisodes,
+      analytics
     };
   }
 
@@ -369,6 +505,8 @@
     SESSION_STORAGE_KEY,
     LOCAL_DB_KEY,
     CACHE_PREFIX,
+    CHART_PREFS_STORAGE_KEY,
+    DEFAULT_CHART_PREFS,
     RESERVED_SLUGS,
     generateId,
     escapeHtml,
@@ -380,6 +518,10 @@
     getScoreHexColor,
     createDefaultState,
     sanitizeState,
+    sanitizeChartPrefs,
+    computeLinearTrend,
+    computeMovingAverage,
+    computeAnalytics,
     computeProfileSummaryClient,
     computeStats,
     formatExtremumLabels

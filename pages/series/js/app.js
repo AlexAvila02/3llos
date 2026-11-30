@@ -33,8 +33,21 @@
       statProgressSub: document.getElementById('stat-progress-sub'),
 
       chartSubtitle: document.getElementById('chart-subtitle'),
+      chartExportPngBtn: document.getElementById('chart-export-png-btn'),
+      chartToggleBtns: document.querySelectorAll('[data-chart-toggle]'),
+      chartTypeBtns: document.querySelectorAll('[data-chart-type]'),
+      chartScaleBtns: document.querySelectorAll('[data-chart-scale]'),
+      insightTrendChip: document.getElementById('insight-trend-chip'),
+      insightTrendVal: document.getElementById('insight-trend-val'),
+      insightMedianVal: document.getElementById('insight-median-val'),
+      insightConsistencyVal: document.getElementById('insight-consistency-val'),
+      insightSpreadVal: document.getElementById('insight-spread-val'),
       legendSeasonAvgItem: document.getElementById('legend-season-avg-item'),
       legendSeriesAvgItem: document.getElementById('legend-series-avg-item'),
+      legendTrendItem: document.getElementById('legend-trend-item'),
+      legendMaItem: document.getElementById('legend-ma-item'),
+      legendMaxItem: document.getElementById('legend-max-item'),
+      legendMinItem: document.getElementById('legend-min-item'),
       chartContainer: document.getElementById('chart-container'),
       chartCanvas: document.getElementById('ratings-chart'),
       chartTooltip: document.getElementById('chart-tooltip'),
@@ -118,6 +131,30 @@
   }
 
   /**
+   * Lee las preferencias visuales del gráfico guardadas en localStorage.
+   */
+  function loadChartPrefs() {
+    try {
+      const raw = global.localStorage.getItem(model.CHART_PREFS_STORAGE_KEY);
+      if (!raw) return model.sanitizeChartPrefs(null);
+      return model.sanitizeChartPrefs(JSON.parse(raw));
+    } catch {
+      return model.sanitizeChartPrefs(null);
+    }
+  }
+
+  /**
+   * Guarda las preferencias visuales del gráfico en localStorage.
+   */
+  function saveChartPrefs(prefs) {
+    try {
+      global.localStorage.setItem(model.CHART_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }
+
+  /**
    * Construye el contexto compartido entre todos los módulos de la vista.
    */
   function createAppContext() {
@@ -135,9 +172,45 @@
       unsavedRecovery: null,
       chartPoints: [],
       hoveredPointIndex: -1,
+      chartPrefs: loadChartPrefs(),
       toastTimeout: null,
       el: collectDom(),
       api: null
+    };
+
+    ctx.syncChartControlsUi = function syncChartControlsUi() {
+      const prefs = ctx.chartPrefs;
+      if (ctx.el.chartToggleBtns) {
+        ctx.el.chartToggleBtns.forEach((btn) => {
+          const key = btn.dataset.chartToggle;
+          const active = Boolean(prefs[key]);
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+      }
+      if (ctx.el.chartTypeBtns) {
+        ctx.el.chartTypeBtns.forEach((btn) => {
+          const active = btn.dataset.chartType === prefs.chartType;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+      }
+      if (ctx.el.chartScaleBtns) {
+        ctx.el.chartScaleBtns.forEach((btn) => {
+          const active = btn.dataset.chartScale === prefs.yScaleMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+      }
+    };
+
+    ctx.updateChartPref = function updateChartPref(patch) {
+      ctx.chartPrefs = model.sanitizeChartPrefs({ ...ctx.chartPrefs, ...patch });
+      saveChartPrefs(ctx.chartPrefs);
+      ctx.hoveredPointIndex = -1;
+      if (ctx.el.chartTooltip) ctx.el.chartTooltip.hidden = true;
+      ctx.syncChartControlsUi();
+      ctx.refreshAnalyticsAndVisuals();
     };
 
     ctx.playUiPop = function playUiPop() {
@@ -790,6 +863,49 @@
     el.scopeSeasonBtn.addEventListener('click', () => setScope('season'));
     el.scopeSeriesBtn.addEventListener('click', () => setScope('series'));
 
+    // Controles profesionales del gráfico (disponibles también en solo lectura)
+    if (el.chartToggleBtns) {
+      el.chartToggleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.chartToggle;
+          if (!key) return;
+          ctx.playUiPop();
+          ctx.updateChartPref({ [key]: !ctx.chartPrefs[key] });
+        });
+      });
+    }
+
+    if (el.chartTypeBtns) {
+      el.chartTypeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextType = btn.dataset.chartType;
+          if (!nextType || ctx.chartPrefs.chartType === nextType) return;
+          ctx.playUiPop();
+          ctx.updateChartPref({ chartType: nextType });
+        });
+      });
+    }
+
+    if (el.chartScaleBtns) {
+      el.chartScaleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextScale = btn.dataset.chartScale;
+          if (!nextScale || ctx.chartPrefs.yScaleMode === nextScale) return;
+          ctx.playUiPop();
+          ctx.updateChartPref({ yScaleMode: nextScale });
+        });
+      });
+    }
+
+    if (el.chartExportPngBtn) {
+      el.chartExportPngBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        const { series, season } = ctx.getActiveContext();
+        const stats = model.computeStats(series, season, ctx.state.chartScope);
+        chart.exportChartPng(ctx, stats, series, season);
+      });
+    }
+
     el.filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         ctx.playUiPop();
@@ -871,7 +987,21 @@
       const px = clientX - rect.left;
       const py = clientY - rect.top;
 
-      const closestIdx = chart.findClosestChartPoint(ctx.chartPoints, px, py, 24);
+      let closestIdx = -1;
+      if (ctx.chartPrefs && ctx.chartPrefs.chartType === 'bar') {
+        const slotTolerance = Math.max(24, rect.width / Math.max(1, ctx.chartPoints.length) * 0.55);
+        let bestDx = slotTolerance;
+        ctx.chartPoints.forEach((pt, idx) => {
+          const dx = Math.abs(pt.x - px);
+          if (dx <= bestDx) {
+            bestDx = dx;
+            closestIdx = idx;
+          }
+        });
+      } else {
+        closestIdx = chart.findClosestChartPoint(ctx.chartPoints, px, py, 32);
+      }
+
       const { series, season } = ctx.getActiveContext();
       const stats = model.computeStats(series, season, ctx.state.chartScope);
 
@@ -927,6 +1057,7 @@
   async function init(ctx) {
     ctx.session = storage.loadSessionFromStorage();
     ctx.state = model.createDefaultState();
+    ctx.syncChartControlsUi();
     bindEvents(ctx);
     ctx.renderAll();
 

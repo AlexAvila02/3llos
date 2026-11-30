@@ -112,3 +112,48 @@ test('computeStats y computeProfileSummaryClient calculan promedios y extremos c
   assert.equal(summary.avgScore, 8.33);
   assert.equal(summary.topSeriesTitle, 'Andor');
 });
+
+test('computeLinearTrend, computeMovingAverage, computeAnalytics y sanitizeChartPrefs funcionan correctamente', () => {
+  assert.equal(model.computeLinearTrend([]), null);
+  assert.equal(model.computeLinearTrend([8]), null);
+
+  const up = model.computeLinearTrend([6, 7, 8, 9]);
+  assert.equal(up.direction, 'up');
+  assert.equal(Math.round(up.slope * 100) / 100, 1);
+  assert.equal(Math.round(up.startY * 100) / 100, 6);
+  assert.equal(Math.round(up.endY * 100) / 100, 9);
+
+  const down = model.computeLinearTrend([9, 8, 7, 6]);
+  assert.equal(down.direction, 'down');
+  assert.equal(Math.round(down.slope * 100) / 100, -1);
+
+  const flat = model.computeLinearTrend([8, 8, 8]);
+  assert.equal(flat.direction, 'flat');
+  assert.equal(flat.slope, 0);
+
+  const ma = model.computeMovingAverage([6, 8, 10, 8], 3);
+  assert.deepEqual(ma.map((v) => Math.round(v * 100) / 100), [6, 7, 8, 8.67]);
+
+  const analytics = model.computeAnalytics([
+    { score: 6 },
+    { score: 8 },
+    { score: 10 },
+    { score: 8 }
+  ]);
+  assert.equal(analytics.median, 8);
+  assert.equal(analytics.spread, 4);
+  assert.ok(analytics.stdDev > 1.4 && analytics.stdDev < 1.42);
+  assert.equal(analytics.consistencyLabel, 'Variable');
+
+  const prefs = model.sanitizeChartPrefs({
+    showMax: false,
+    showTrend: true,
+    chartType: 'bar',
+    yScaleMode: 'invalid'
+  });
+  assert.equal(prefs.showMax, false);
+  assert.equal(prefs.showMin, true);
+  assert.equal(prefs.showTrend, true);
+  assert.equal(prefs.chartType, 'bar');
+  assert.equal(prefs.yScaleMode, 'fixed');
+});

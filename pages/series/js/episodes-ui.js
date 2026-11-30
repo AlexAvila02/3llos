@@ -40,17 +40,79 @@
     el.statProgressBar.style.width = `${pct}%`;
     el.statProgressSub.textContent = `${pct}% · ${isSeriesScope ? 'Toda la serie' : `Temporada ${activeSeason.number}`}`;
 
+    const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const scaleNote = prefs.yScaleMode === 'auto' ? 'escala automática' : 'escala 0 a 10';
     el.chartSubtitle.textContent = isSeriesScope
-      ? `Evolución completa de la serie (${stats.allRated.length} capítulos puntuados)`
-      : `Temporada ${activeSeason.number} · evolución capítulo a capítulo (0 a 10)`;
+      ? `Evolución completa de la serie · ${stats.allRated.length} capítulos puntuados (${scaleNote})`
+      : `Temporada ${activeSeason.number} · evolución capítulo a capítulo (${scaleNote})`;
 
-    const showSeasonAvg = stats.seasonAvg !== null && !isSeriesScope;
-    const showSeriesAvg = stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope);
+    // Franja analítica (Tendencia, Mediana, Consistencia, Amplitud)
+    const analytics = stats.analytics || {};
+    if (el.insightTrendVal && el.insightTrendChip) {
+      el.insightTrendChip.classList.remove('is-up', 'is-down', 'is-flat');
+      if (analytics.trend) {
+        const { direction, slope } = analytics.trend;
+        const sign = slope >= 0 ? '+' : '';
+        if (direction === 'up') {
+          el.insightTrendVal.textContent = `↗ En alza (${sign}${slope.toFixed(2)}/cap)`;
+          el.insightTrendChip.classList.add('is-up');
+        } else if (direction === 'down') {
+          el.insightTrendVal.textContent = `↘ A la baja (${slope.toFixed(2)}/cap)`;
+          el.insightTrendChip.classList.add('is-down');
+        } else {
+          el.insightTrendVal.textContent = `→ Estable (${sign}${slope.toFixed(2)}/cap)`;
+          el.insightTrendChip.classList.add('is-flat');
+        }
+      } else {
+        el.insightTrendVal.textContent = stats.scopeRated.length === 1 ? 'Requiere 2+ caps' : '—';
+      }
+    }
+
+    if (el.insightMedianVal) {
+      el.insightMedianVal.textContent = analytics.median !== null && analytics.median !== undefined
+        ? model.formatScore(analytics.median)
+        : '—';
+    }
+
+    if (el.insightConsistencyVal) {
+      if (analytics.stdDev !== null && analytics.stdDev !== undefined && stats.scopeRated.length >= 2) {
+        el.insightConsistencyVal.textContent = `${analytics.consistencyLabel} (σ ${analytics.stdDev.toFixed(2)})`;
+      } else {
+        el.insightConsistencyVal.textContent = stats.scopeRated.length === 1 ? '1 capítulo' : '—';
+      }
+    }
+
+    if (el.insightSpreadVal) {
+      if (stats.minScore !== null && stats.maxScore !== null) {
+        el.insightSpreadVal.textContent = `${model.formatScore(stats.minScore)} – ${model.formatScore(stats.maxScore)} (Δ ${analytics.spread.toFixed(1)})`;
+      } else {
+        el.insightSpreadVal.textContent = '—';
+      }
+    }
+
+    // Leyenda dinámica sincronizada con las capas activas
+    const showSeasonAvg = prefs.showAverage && stats.seasonAvg !== null && !isSeriesScope;
+    const showSeriesAvg = prefs.showAverage && stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope);
     if (el.legendSeasonAvgItem) {
       el.legendSeasonAvgItem.style.display = showSeasonAvg ? 'inline-flex' : 'none';
     }
     if (el.legendSeriesAvgItem) {
       el.legendSeriesAvgItem.style.display = showSeriesAvg ? 'inline-flex' : 'none';
+    }
+    if (el.legendTrendItem) {
+      el.legendTrendItem.hidden = !(prefs.showTrend && stats.scopeRated.length >= 2);
+    }
+    if (el.legendMaItem) {
+      el.legendMaItem.hidden = !(prefs.showMovingAvg && stats.scopeRated.length >= 3);
+    }
+    if (el.legendMaxItem) {
+      el.legendMaxItem.style.display = prefs.showMax ? 'inline-flex' : 'none';
+    }
+    if (el.legendMinItem) {
+      el.legendMinItem.style.display = prefs.showMin ? 'inline-flex' : 'none';
+    }
+    if (el.chartExportPngBtn) {
+      el.chartExportPngBtn.disabled = stats.scopeRated.length === 0;
     }
   }
 

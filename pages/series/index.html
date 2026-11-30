@@ -178,26 +178,80 @@
     <!-- Gráfico de avance capítulo a capítulo -->
     <section class="glass-card chart-card">
       <div class="chart-header">
-        <div>
+        <div class="chart-title-block">
           <h2 class="section-title">📈 Avance de Puntuaciones</h2>
           <p class="section-subtitle" id="chart-subtitle">Evolución capítulo a capítulo (escala 0 a 10)</p>
         </div>
-        <div class="chart-legend" aria-label="Leyenda del gráfico">
-          <span class="legend-item">
-            <i class="legend-line legend-score"></i> Puntuación
-          </span>
-          <span class="legend-item" id="legend-season-avg-item">
-            <i class="legend-dash legend-season-avg"></i> Prom. Temporada
-          </span>
-          <span class="legend-item" id="legend-series-avg-item">
-            <i class="legend-dash legend-series-avg"></i> Prom. Serie
-          </span>
-          <span class="legend-item">
-            <i class="legend-dot legend-max"></i> ★ Máximo
-          </span>
-          <span class="legend-item">
-            <i class="legend-dot legend-min"></i> ▼ Mínimo
-          </span>
+
+        <div class="chart-header-actions">
+          <button
+            type="button"
+            class="btn-secondary chart-export-btn"
+            id="chart-export-png-btn"
+            title="Descargar imagen PNG del gráfico actual"
+          >
+            📷 Exportar PNG
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de herramientas profesional del gráfico -->
+      <div class="chart-controls-bar" role="toolbar" aria-label="Opciones del gráfico">
+        <div class="chart-control-group">
+          <span class="chart-control-label">Destacar</span>
+          <div class="chart-toggle-group" role="group" aria-label="Capas del gráfico">
+            <button type="button" class="chart-toggle-btn is-max active" data-chart-toggle="showMax" aria-pressed="true" title="Destacar capítulos con puntuación máxima">
+              <i class="toggle-dot dot-max"></i> Máximos
+            </button>
+            <button type="button" class="chart-toggle-btn is-min active" data-chart-toggle="showMin" aria-pressed="true" title="Destacar capítulos con puntuación mínima">
+              <i class="toggle-dot dot-min"></i> Mínimos
+            </button>
+            <button type="button" class="chart-toggle-btn is-avg active" data-chart-toggle="showAverage" aria-pressed="true" title="Mostrar líneas de promedio">
+              <i class="toggle-dot dot-avg"></i> Promedio
+            </button>
+            <button type="button" class="chart-toggle-btn is-trend" data-chart-toggle="showTrend" aria-pressed="false" title="Mostrar línea de tendencia (regresión lineal)">
+              <i class="toggle-dot dot-trend"></i> Tendencia
+            </button>
+            <button type="button" class="chart-toggle-btn is-ma" data-chart-toggle="showMovingAvg" aria-pressed="false" title="Mostrar curva de media móvil (3 caps)">
+              <i class="toggle-dot dot-ma"></i> Media móvil
+            </button>
+            <button type="button" class="chart-toggle-btn is-values" data-chart-toggle="showValues" aria-pressed="false" title="Mostrar nota sobre cada punto">
+              <i class="toggle-dot dot-values"></i> Valores
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-control-group chart-control-group-right">
+          <div class="chart-segmented" role="group" aria-label="Estilo de gráfico">
+            <button type="button" class="chart-seg-btn active" data-chart-type="smooth" aria-pressed="true" title="Curva suavizada">Suave</button>
+            <button type="button" class="chart-seg-btn" data-chart-type="line" aria-pressed="false" title="Línea recta">Recta</button>
+            <button type="button" class="chart-seg-btn" data-chart-type="bar" aria-pressed="false" title="Barras por capítulo">Barras</button>
+          </div>
+
+          <div class="chart-segmented" role="group" aria-label="Escala del eje Y">
+            <button type="button" class="chart-seg-btn active" data-chart-scale="fixed" aria-pressed="true" title="Escala fija de 0 a 10">0–10</button>
+            <button type="button" class="chart-seg-btn" data-chart-scale="auto" aria-pressed="false" title="Ajustar escala automáticamente al rango de notas">Auto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Franja de analítica rápida -->
+      <div class="chart-insights-strip" id="chart-insights-strip" aria-label="Métricas analíticas del gráfico">
+        <div class="insight-chip" id="insight-trend-chip">
+          <span class="insight-label">Tendencia</span>
+          <strong class="insight-value" id="insight-trend-val">—</strong>
+        </div>
+        <div class="insight-chip">
+          <span class="insight-label">Mediana</span>
+          <strong class="insight-value" id="insight-median-val">—</strong>
+        </div>
+        <div class="insight-chip">
+          <span class="insight-label">Consistencia</span>
+          <strong class="insight-value" id="insight-consistency-val">—</strong>
+        </div>
+        <div class="insight-chip">
+          <span class="insight-label">Amplitud</span>
+          <strong class="insight-value" id="insight-spread-val">—</strong>
         </div>
       </div>
 
@@ -208,6 +262,30 @@
           <p>Aún no hay capítulos puntuados en esta vista.</p>
           <span id="chart-empty-hint">Asigna una nota de 0 a 10 abajo para generar el gráfico.</span>
         </div>
+      </div>
+
+      <div class="chart-legend" aria-label="Leyenda del gráfico">
+        <span class="legend-item">
+          <i class="legend-line legend-score"></i> Puntuación
+        </span>
+        <span class="legend-item" id="legend-season-avg-item">
+          <i class="legend-dash legend-season-avg"></i> Prom. Temporada
+        </span>
+        <span class="legend-item" id="legend-series-avg-item">
+          <i class="legend-dash legend-series-avg"></i> Prom. Serie
+        </span>
+        <span class="legend-item" id="legend-trend-item" hidden>
+          <i class="legend-dash legend-trend"></i> Tendencia lineal
+        </span>
+        <span class="legend-item" id="legend-ma-item" hidden>
+          <i class="legend-line legend-ma"></i> Media móvil (3)
+        </span>
+        <span class="legend-item" id="legend-max-item">
+          <i class="legend-dot legend-max"></i> ★ Máximo
+        </span>
+        <span class="legend-item" id="legend-min-item">
+          <i class="legend-dot legend-min"></i> ▼ Mínimo
+        </span>
       </div>
     </section>
 

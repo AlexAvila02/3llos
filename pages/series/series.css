@@ -135,13 +135,15 @@ body {
 
 /* Tarjetas glassmorphism */
 .glass-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.028));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(255, 255, 255, 0.16);
   border-radius: 20px;
-  padding: 20px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  padding: 22px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* Botones comunes */
@@ -407,42 +409,53 @@ button {
 }
 
 .kpi-card {
-  background: var(--card-bg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
   border: 1px solid var(--card-border);
   border-top: 2px solid rgba(255, 255, 255, 0.22);
   border-radius: 16px;
-  padding: 16px;
-  backdrop-filter: blur(12px);
+  padding: 16px 17px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
 }
 
 .kpi-season { border-top-color: var(--accent-blue); }
 .kpi-series { border-top-color: var(--accent-purple); }
 .kpi-max {
   border-top-color: var(--accent-gold);
-  background: linear-gradient(180deg, rgba(251, 191, 36, 0.08), rgba(255, 255, 255, 0.03));
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.09), rgba(255, 255, 255, 0.025));
 }
 .kpi-min {
   border-top-color: var(--accent-coral);
-  background: linear-gradient(180deg, rgba(248, 113, 113, 0.08), rgba(255, 255, 255, 0.03));
+  background: linear-gradient(180deg, rgba(248, 113, 113, 0.09), rgba(255, 255, 255, 0.025));
 }
 .kpi-progress { border-top-color: var(--accent-emerald); }
 
 .kpi-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .kpi-value {
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 800;
   color: #fff;
-  line-height: 1.15;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
 }
 
 .kpi-max .kpi-value { color: #fde68a; }
@@ -475,19 +488,40 @@ button {
 }
 
 /* Sección de gráfico */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .chart-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+}
+
+.chart-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-export-btn {
+  font-size: 12px;
+  padding: 7px 13px;
+}
+
+.chart-export-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .section-title {
   font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
 }
 
 .section-subtitle {
@@ -496,6 +530,207 @@ button {
   margin-top: 2px;
 }
 
+/* Barra de controles del gráfico */
+.chart-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chart-control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-control-group-right {
+  margin-left: auto;
+}
+
+.chart-control-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  padding-right: 2px;
+}
+
+.chart-toggle-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chart-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.chart-toggle-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.toggle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  opacity: 0.45;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.chart-toggle-btn.active .toggle-dot {
+  opacity: 1;
+}
+
+.dot-max { background: var(--accent-gold); }
+.dot-min { background: var(--accent-coral); }
+.dot-avg { background: var(--accent-blue); }
+.dot-trend { background: var(--accent-emerald); }
+.dot-ma { background: #facc15; }
+.dot-values { background: #e2e8f0; }
+
+.chart-toggle-btn.is-max.active {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.chart-toggle-btn.is-max.active .toggle-dot { box-shadow: 0 0 8px rgba(251, 191, 36, 0.8); }
+
+.chart-toggle-btn.is-min.active {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+.chart-toggle-btn.is-min.active .toggle-dot { box-shadow: 0 0 8px rgba(248, 113, 113, 0.8); }
+
+.chart-toggle-btn.is-avg.active {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.chart-toggle-btn.is-avg.active .toggle-dot { box-shadow: 0 0 8px rgba(56, 189, 248, 0.8); }
+
+.chart-toggle-btn.is-trend.active {
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.48);
+}
+.chart-toggle-btn.is-trend.active .toggle-dot { box-shadow: 0 0 8px rgba(52, 211, 153, 0.85); }
+
+.chart-toggle-btn.is-ma.active {
+  color: #fef08a;
+  background: rgba(250, 204, 21, 0.13);
+  border-color: rgba(250, 204, 21, 0.44);
+}
+.chart-toggle-btn.is-ma.active .toggle-dot { box-shadow: 0 0 8px rgba(250, 204, 21, 0.8); }
+
+.chart-toggle-btn.is-values.active {
+  color: #f8fafc;
+  background: rgba(226, 232, 240, 0.14);
+  border-color: rgba(226, 232, 240, 0.42);
+}
+
+/* Controles segmentados (Tipo de gráfico y Escala Y) */
+.chart-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.chart-seg-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.chart-seg-btn:hover {
+  color: #fff;
+}
+
+.chart-seg-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(192, 132, 252, 0.25));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.18);
+}
+
+/* Franja de analítica rápida */
+.chart-insights-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.insight-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.insight-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.insight-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-chip.is-up {
+  border-color: rgba(52, 211, 153, 0.3);
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.09), rgba(255, 255, 255, 0.02));
+}
+.insight-chip.is-up .insight-value { color: #6ee7b7; }
+
+.insight-chip.is-down {
+  border-color: rgba(251, 113, 133, 0.3);
+  background: linear-gradient(180deg, rgba(251, 113, 133, 0.09), rgba(255, 255, 255, 0.02));
+}
+.insight-chip.is-down .insight-value { color: #fda4af; }
+
+.insight-chip.is-flat .insight-value { color: #cbd5e1; }
+
 .chart-legend {
   display: flex;
   align-items: center;
@@ -503,12 +738,17 @@ button {
   flex-wrap: wrap;
   font-size: 12px;
   color: var(--text-muted);
+  padding-top: 2px;
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.legend-item[hidden] {
+  display: none;
 }
 
 .legend-line {
@@ -522,6 +762,10 @@ button {
   background: linear-gradient(90deg, var(--accent-pink), var(--accent-blue));
 }
 
+.legend-ma {
+  background: rgba(250, 204, 21, 0.9);
+}
+
 .legend-dash {
   width: 18px;
   height: 0;
@@ -531,6 +775,7 @@ button {
 
 .legend-season-avg { border-color: var(--accent-blue); }
 .legend-series-avg { border-color: var(--accent-purple); }
+.legend-trend { border-color: var(--accent-emerald); }
 
 .legend-dot {
   width: 10px;
@@ -552,10 +797,11 @@ button {
 .chart-container {
   position: relative;
   width: 100%;
-  height: 360px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  height: 390px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.05), transparent 65%), rgba(5, 8, 15, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
@@ -1855,8 +2101,16 @@ body.read-only .episode-row {
   .kpi-progress {
     grid-column: 1 / -1;
   }
+  .chart-insights-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chart-control-group-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
   .chart-container {
-    height: 280px;
+    height: 300px;
   }
   .quick-score-buttons {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1866,6 +2120,12 @@ body.read-only .episode-row {
 @media (max-width: 480px) {
   .kpi-grid {
     grid-template-columns: 1fr;
+  }
+  .chart-insights-strip {
+    grid-template-columns: 1fr;
+  }
+  .chart-control-label {
+    display: none;
   }
   body.read-only .episode-row {
     grid-template-columns: 1fr;
