@@ -286,3 +286,122 @@ test('normalizeSeriesTitle, buildSeriesCatalog, groupSharedSeries y computeHeadT
 
   assert.equal(model.computeHeadToHead(catalog[0], catalog[catalog.length - 1]), null);
 });
+
+test('arcos, colores de temporada, segmentos del gráfico y catálogo comparable funcionan correctamente', () => {
+  const sanitized = model.sanitizeState({
+    chartScope: 'compare',
+    seriesList: [
+      {
+        id: 's-op',
+        title: 'One Piece',
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            name: 'East Blue',
+            color: '#38BDF8',
+            arcs: [
+              { id: 'arc1', name: 'Romance Dawn', color: '#f472b6' },
+              { id: 'arc2', name: 'Arlong Park', color: 'color-invalido' }
+            ],
+            episodes: [
+              { id: 'e1', number: 1, title: 'Cap 1', score: 8, arcId: 'arc1' },
+              { id: 'e2', number: 2, title: 'Cap 2', score: 8.5, arcId: 'arc1' },
+              { id: 'e3', number: 3, title: 'Cap 3', score: 9.5, arcId: 'arc2' },
+              { id: 'e4', number: 4, title: 'Cap 4', score: 7, arcId: 'inexistente' }
+            ]
+          },
+          {
+            id: 't2',
+            number: 2,
+            name: 'Alabasta',
+            color: 'invalido',
+            arcs: [],
+            episodes: [
+              { id: 'e5', number: 1, title: 'Cap 5', score: 9, arcId: null }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+
+  assert.equal(sanitized.chartScope, 'compare');
+  const series = sanitized.seriesList[0];
+  const t1 = series.seasons[0];
+  const t2 = series.seasons[1];
+  assert.equal(t1.name, 'East Blue');
+  assert.equal(t1.color, '#38bdf8');
+  assert.equal(t2.color, '');
+  assert.equal(t1.arcs[1].color, model.SEGMENT_PALETTE[1]);
+  assert.equal(t1.episodes[3].arcId, null);
+  assert.equal(model.getSeasonLabel(t1, true), 'T1 · East Blue');
+  assert.equal(model.getSeasonLabel(t1, false), 'T1: East Blue');
+  assert.equal(model.getSeasonColor(t2, 1), model.SEGMENT_PALETTE[1]);
+
+  // assignArcRange y getArcEpisodeRange
+  model.assignArcRange(t1, 'arc2', 3, 4);
+  const arc2Range = model.getArcEpisodeRange(t1, 'arc2');
+  assert.equal(arc2Range.count, 2);
+  assert.equal(arc2Range.startEp, 3);
+  assert.equal(arc2Range.endEp, 4);
+  assert.equal(arc2Range.avgScore, 8.25);
+
+  // computeStats incluye resúmenes de arcos y temporadas
+  const stats = model.computeStats(series, t1, 'season');
+  assert.equal(stats.seasonArcSummaries.length, 2);
+  assert.equal(stats.seasonArcSummaries[0].avgScore, 8.25);
+  assert.equal(stats.allSeasonSummaries.length, 2);
+  assert.equal(stats.allSeasonSummaries[1].avgScore, 9);
+  assert.equal(stats.allArcSummaries.length, 2);
+  assert.equal(stats.seasonRated[0].arcColor, '#f472b6');
+
+  // buildChartSegments en vista temporada y serie completa
+  const seasonSegments = model.buildChartSegments(stats.seasonRated, series, t1, 'season');
+  assert.equal(seasonSegments.length, 2);
+  assert.equal(seasonSegments[0].name, 'Romance Dawn');
+  assert.equal(seasonSegments[0].color, '#f472b6');
+  assert.equal(seasonSegments[1].name, 'Arlong Park');
+
+  const seriesSegments = model.buildChartSegments(stats.allRated, series, t1, 'series');
+  assert.equal(seriesSegments.length, 3);
+  assert.equal(seriesSegments[2].kind, 'season');
+  assert.equal(seriesSegments[2].name, 'T2 · Alabasta');
+
+  // Serie sin arcos y de una sola temporada: no dibuja bandas de segmento
+  const singleSeasonSeries = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's-uni',
+        title: 'Mini Serie',
+        seasons: [
+          {
+            id: 'tu1',
+            number: 1,
+            episodes: [
+              { id: 'eu1', number: 1, title: '', score: 8 },
+              { id: 'eu2', number: 2, title: '', score: 9 }
+            ]
+          }
+        ]
+      }
+    ]
+  }).seriesList[0];
+  const singleStats = model.computeStats(singleSeasonSeries, singleSeasonSeries.seasons[0], 'series');
+  assert.deepEqual(
+    model.buildChartSegments(singleStats.scopeRated, singleSeasonSeries, singleSeasonSeries.seasons[0], 'series'),
+    []
+  );
+
+  // buildCompareItemsCatalog genera series completas, temporadas y arcos
+  const catalog = model.buildSeriesCatalog([
+    { slug: 'alex', displayName: 'Alex', data: sanitized }
+  ]);
+  const cmpItems = model.buildCompareItemsCatalog(catalog);
+  assert.equal(cmpItems.seriesItems.length, 1);
+  assert.equal(cmpItems.seasonItems.length, 2);
+  assert.equal(cmpItems.arcItems.length, 2);
+  assert.equal(cmpItems.allItems.length, 5);
+  assert.ok(cmpItems.byKey.has('alex::s-op::season::t1'));
+  assert.ok(cmpItems.byKey.has('alex::s-op::arc::t1::arc1'));
+});

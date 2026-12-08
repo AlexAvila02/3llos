@@ -133,6 +133,7 @@
         <div class="season-left">
           <div class="tabs-scroll" id="season-tabs" role="tablist" aria-label="Temporadas"></div>
           <button type="button" class="btn-pill edit-only" id="add-season-btn">+ Temporada</button>
+          <button type="button" class="btn-pill edit-only" id="edit-season-btn" title="Editar nombre o color de la temporada actual">🎨 Editar temp</button>
           <button type="button" class="btn-pill btn-pill-danger edit-only" id="delete-season-btn" title="Eliminar temporada actual">
             Eliminar temporada
           </button>
@@ -145,7 +146,17 @@
           <button type="button" class="scope-btn" data-scope="series" id="scope-series-btn">
             Toda la Serie
           </button>
+          <button type="button" class="scope-btn" data-scope="compare" id="scope-compare-btn" title="Comparar temporadas o arcos de esta serie">
+            Comparar Temps
+          </button>
         </div>
+      </div>
+
+      <!-- Barra de arcos de la temporada actual -->
+      <div class="arcs-bar" id="arcs-bar">
+        <span class="arcs-bar-label">Arcos:</span>
+        <div class="arcs-chips" id="arcs-chips" role="group" aria-label="Arcos de la temporada"></div>
+        <button type="button" class="btn-pill edit-only" id="add-arc-btn">+ Arco</button>
       </div>
     </section>
 
@@ -228,6 +239,9 @@
             <button type="button" class="chart-toggle-btn is-values" data-chart-toggle="showValues" aria-pressed="false" title="Mostrar nota sobre cada punto">
               <i class="toggle-dot dot-values"></i> Valores
             </button>
+            <button type="button" class="chart-toggle-btn is-segments active" data-chart-toggle="showSegments" aria-pressed="true" title="Mostrar filtro de color por arco o temporada">
+              <i class="toggle-dot dot-segments"></i> Arcos / Temps
+            </button>
           </div>
         </div>
 
@@ -243,6 +257,24 @@
             <button type="button" class="chart-seg-btn" data-chart-scale="auto" aria-pressed="false" title="Ajustar escala automáticamente al rango de notas">Auto</button>
           </div>
         </div>
+      </div>
+
+      <!-- Barra de comparación interna de temporadas y arcos -->
+      <div class="internal-compare-bar" id="internal-compare-bar" hidden>
+        <div class="internal-compare-left">
+          <div class="chart-segmented" id="internal-compare-target-group" role="group" aria-label="Qué comparar">
+            <button type="button" class="chart-seg-btn active" data-internal-compare="seasons" aria-pressed="true">Temporadas</button>
+            <button type="button" class="chart-seg-btn" data-internal-compare="arcs" aria-pressed="false">Arcos</button>
+          </div>
+          <div class="chart-segmented" id="internal-compare-align-group" role="group" aria-label="Alineación de curvas">
+            <button type="button" class="chart-seg-btn active" data-internal-align="episode" aria-pressed="true">Capítulos</button>
+            <button type="button" class="chart-seg-btn" data-internal-align="progress" aria-pressed="false">Progreso %</button>
+          </div>
+        </div>
+        <div class="internal-compare-chips" id="internal-compare-chips"></div>
+        <button type="button" class="btn-pill" id="internal-open-global-compare-btn" title="Abrir estas temporadas/arcos en el comparador global">
+          ⚖️ Comparador Global
+        </button>
       </div>
 
       <!-- Franja de analítica rápida -->
@@ -297,6 +329,8 @@
           <i class="legend-dot legend-min"></i> ▼ Mínimo
         </span>
       </div>
+
+      <div class="chart-segments-legend" id="chart-segments-legend" hidden></div>
     </section>
 
     <!-- Sección de capítulos y puntuación -->
@@ -447,6 +481,12 @@
             placeholder="Buscar serie o usuario..."
             autocomplete="off"
           >
+          <select id="compare-type-filter" class="field-input compare-select" aria-label="Tipo de elemento">
+            <option value="series">Series completas</option>
+            <option value="season">Temporadas</option>
+            <option value="arc">Arcos</option>
+            <option value="all">Todo (series, temps y arcos)</option>
+          </select>
           <select id="compare-user-filter" class="field-input compare-select" aria-label="Filtrar por usuario">
             <option value="all">Todos los usuarios</option>
           </select>
@@ -640,6 +680,108 @@
     </div>
   </div>
 
+  <!-- Modal para crear o editar un Arco -->
+  <div class="modal-overlay" id="arc-modal" role="dialog" aria-modal="true" aria-labelledby="arc-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="arc-modal-title">🎨 Nuevo Arco</h2>
+          <p class="modal-subtitle">Divide esta temporada en arcos con un nombre, color propio y rango de capítulos.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="arc-close-btn" aria-label="Cerrar ventana de arco">×</button>
+      </div>
+
+      <form class="auth-form" id="arc-form" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="arc-name-input">Nombre del arco</label>
+          <input
+            type="text"
+            id="arc-name-input"
+            class="field-input"
+            placeholder="Ej: Arco de Shibuya, East Blue, Examen..."
+            maxlength="60"
+            required
+          >
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Color del arco en el gráfico</span>
+          <div class="color-palette-wrap">
+            <div class="color-palette-grid" id="arc-color-palette"></div>
+            <label class="color-custom-label" title="Elegir un color personalizado">
+              <span>Otro</span>
+              <input type="color" id="arc-color-custom" class="color-custom-input" value="#38bdf8">
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Rango de capítulos (opcional)</span>
+          <div class="arc-range-grid">
+            <div class="arc-range-field">
+              <label for="arc-start-ep">Desde cap.</label>
+              <input type="number" id="arc-start-ep" class="field-input" min="1" placeholder="1">
+            </div>
+            <div class="arc-range-field">
+              <label for="arc-end-ep">Hasta cap.</label>
+              <input type="number" id="arc-end-ep" class="field-input" min="1" placeholder="12">
+            </div>
+          </div>
+          <span class="arc-range-hint" id="arc-range-hint">También puedes asignar arcos capítulo por capítulo en la lista inferior.</span>
+        </div>
+
+        <div class="form-error" id="arc-error" role="alert" hidden></div>
+
+        <div class="modal-actions-row">
+          <button type="button" class="btn-danger-ghost" id="arc-delete-btn" hidden>Eliminar arco</button>
+          <button type="submit" class="btn-accent auth-submit-btn" id="arc-save-btn">Guardar Arco</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal para editar nombre y color de la Temporada -->
+  <div class="modal-overlay" id="season-modal" role="dialog" aria-modal="true" aria-labelledby="season-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="season-modal-title">🎨 Editar Temporada</h2>
+          <p class="modal-subtitle">Personaliza el nombre y el color de esta temporada en gráficos y comparativas.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="season-close-btn" aria-label="Cerrar ventana de temporada">×</button>
+      </div>
+
+      <form class="auth-form" id="season-form" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="season-name-input">Nombre personalizado (opcional)</label>
+          <input
+            type="text"
+            id="season-name-input"
+            class="field-input"
+            placeholder="Ej: East Blue, Parte 1... (vacío = Temporada N)"
+            maxlength="60"
+          >
+        </div>
+
+        <div class="field-group">
+          <div class="season-color-head">
+            <span class="field-label">Color en gráficos</span>
+            <button type="button" class="btn-pill" id="season-color-auto-btn">Automático</button>
+          </div>
+          <div class="color-palette-wrap">
+            <div class="color-palette-grid" id="season-color-palette"></div>
+            <label class="color-custom-label" title="Elegir un color personalizado">
+              <span>Otro</span>
+              <input type="color" id="season-color-custom" class="color-custom-input" value="#38bdf8">
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-accent auth-submit-btn" id="season-save-btn">Guardar Temporada</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast de confirmación / avisos -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -647,6 +789,7 @@
   <script src="js/model.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/chart.js"></script>
+  <script src="js/arcs-ui.js"></script>
   <script src="js/episodes-ui.js"></script>
   <script src="js/modals-ui.js"></script>
   <script src="js/compare-chart.js"></script>

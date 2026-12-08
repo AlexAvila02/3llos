@@ -3,7 +3,7 @@
  * eventos de interfaz e inicialización.
  */
 (function (global) {
-  const { model, storage, chart, episodesUi, modalsUi, compare } = global.SeriesTracker;
+  const { model, storage, chart, arcsUi, episodesUi, modalsUi, compare } = global.SeriesTracker;
 
   /**
    * Recolecta todas las referencias del DOM utilizadas por la aplicación.
@@ -16,9 +16,14 @@
       deleteSeriesBtn: document.getElementById('delete-series-btn'),
       seasonTabs: document.getElementById('season-tabs'),
       addSeasonBtn: document.getElementById('add-season-btn'),
+      editSeasonBtn: document.getElementById('edit-season-btn'),
       deleteSeasonBtn: document.getElementById('delete-season-btn'),
       scopeSeasonBtn: document.getElementById('scope-season-btn'),
       scopeSeriesBtn: document.getElementById('scope-series-btn'),
+      scopeCompareBtn: document.getElementById('scope-compare-btn'),
+      arcsBar: document.getElementById('arcs-bar'),
+      arcsChips: document.getElementById('arcs-chips'),
+      addArcBtn: document.getElementById('add-arc-btn'),
 
       statSeasonAvg: document.getElementById('stat-season-avg'),
       statSeasonAvgSub: document.getElementById('stat-season-avg-sub'),
@@ -48,6 +53,12 @@
       legendMaItem: document.getElementById('legend-ma-item'),
       legendMaxItem: document.getElementById('legend-max-item'),
       legendMinItem: document.getElementById('legend-min-item'),
+      chartSegmentsLegend: document.getElementById('chart-segments-legend'),
+      internalCompareBar: document.getElementById('internal-compare-bar'),
+      internalCompareTargetGroup: document.getElementById('internal-compare-target-group'),
+      internalCompareAlignGroup: document.getElementById('internal-compare-align-group'),
+      internalCompareChips: document.getElementById('internal-compare-chips'),
+      internalOpenGlobalCompareBtn: document.getElementById('internal-open-global-compare-btn'),
       chartContainer: document.getElementById('chart-container'),
       chartCanvas: document.getElementById('ratings-chart'),
       chartTooltip: document.getElementById('chart-tooltip'),
@@ -121,6 +132,30 @@
       usersEmptyText: document.getElementById('users-empty-text'),
       usersCreateCtaBtn: document.getElementById('users-create-cta-btn'),
 
+      arcModal: document.getElementById('arc-modal'),
+      arcModalTitle: document.getElementById('arc-modal-title'),
+      arcCloseBtn: document.getElementById('arc-close-btn'),
+      arcForm: document.getElementById('arc-form'),
+      arcNameInput: document.getElementById('arc-name-input'),
+      arcColorPalette: document.getElementById('arc-color-palette'),
+      arcColorCustom: document.getElementById('arc-color-custom'),
+      arcStartEp: document.getElementById('arc-start-ep'),
+      arcEndEp: document.getElementById('arc-end-ep'),
+      arcRangeHint: document.getElementById('arc-range-hint'),
+      arcError: document.getElementById('arc-error'),
+      arcDeleteBtn: document.getElementById('arc-delete-btn'),
+      arcSaveBtn: document.getElementById('arc-save-btn'),
+
+      seasonModal: document.getElementById('season-modal'),
+      seasonModalTitle: document.getElementById('season-modal-title'),
+      seasonCloseBtn: document.getElementById('season-close-btn'),
+      seasonForm: document.getElementById('season-form'),
+      seasonNameInput: document.getElementById('season-name-input'),
+      seasonColorPalette: document.getElementById('season-color-palette'),
+      seasonColorCustom: document.getElementById('season-color-custom'),
+      seasonColorAutoBtn: document.getElementById('season-color-auto-btn'),
+      seasonSaveBtn: document.getElementById('season-save-btn'),
+
       exportBtn: document.getElementById('export-btn'),
       importBtn: document.getElementById('import-btn'),
       importFileInput: document.getElementById('import-file-input'),
@@ -172,6 +207,15 @@
       unsavedRecovery: null,
       chartPoints: [],
       hoveredPointIndex: -1,
+      activeArcFilter: null,
+      compareInternalMode: 'seasons',
+      compareInternalAlign: 'episode',
+      hiddenCompareSegments: new Set(),
+      internalCompareHitData: null,
+      internalCompareHover: null,
+      editingArcId: null,
+      arcModalSelectedColor: '#38bdf8',
+      seasonModalSelectedColor: '',
       chartPrefs: loadChartPrefs(),
       toastTimeout: null,
       el: collectDom(),
@@ -423,6 +467,9 @@
         if (options.seriesId && ctx.state.seriesList.some((s) => s.id === options.seriesId)) {
           ctx.state.activeSeriesId = options.seriesId;
         }
+        ctx.activeArcFilter = null;
+        ctx.hiddenCompareSegments.clear();
+        ctx.internalCompareHover = null;
         ctx.hoveredPointIndex = -1;
         ctx.syncStatus = ctx.isReadOnly() ? 'readonly' : (ctx.storageMode === 'local' ? 'local' : 'saved');
         ctx.updateSummaryInDirectory(profile.summary);
@@ -450,12 +497,17 @@
         ? Math.max(...season.episodes.map((ep) => ep.number)) + 1
         : 1;
 
+      const defaultArcId = ctx.activeArcFilter && model.getArcById(season, ctx.activeArcFilter)
+        ? ctx.activeArcFilter
+        : null;
+
       for (let i = 0; i < safeCount; i++) {
         season.episodes.push({
           id: model.generateId('ep'),
           number: nextNumber++,
           title: '',
-          score: null
+          score: null,
+          arcId: defaultArcId
         });
       }
 
@@ -468,7 +520,7 @@
       const { series, season } = ctx.getActiveContext();
       const stats = model.computeStats(series, season, ctx.state.chartScope);
       episodesUi.renderStats(ctx, stats, series, season);
-      chart.renderChart(ctx, stats, series);
+      chart.renderChart(ctx, stats, series, season);
       episodesUi.syncEpisodeRowsVisualState(ctx, stats, season);
       if (!ctx.isReadOnly() && ctx.viewedProfile) {
         modalsUi.renderProfileBanner(ctx);
@@ -485,7 +537,7 @@
       modalsUi.renderProfileBanner(ctx);
       episodesUi.renderSeriesAndSeasons(ctx, series, season);
       episodesUi.renderStats(ctx, stats, series, season);
-      chart.renderChart(ctx, stats, series);
+      chart.renderChart(ctx, stats, series, season);
       episodesUi.renderEpisodesList(ctx);
     };
 
@@ -800,7 +852,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!el.usersModal.hidden) modalsUi.closeUsersModal(ctx);
+        if (el.arcModal && !el.arcModal.hidden) arcsUi.closeArcModal(ctx);
+        else if (el.seasonModal && !el.seasonModal.hidden) arcsUi.closeSeasonModal(ctx);
+        else if (!el.usersModal.hidden) modalsUi.closeUsersModal(ctx);
         else if (!el.authModal.hidden) modalsUi.closeAuthModal(ctx);
         modalsUi.setAccountMenuOpen(ctx, false);
       }
@@ -832,15 +886,21 @@
           {
             id: seasonId,
             number: 1,
+            name: '',
+            color: '',
+            arcs: [],
             episodes: [
-              { id: model.generateId('ep'), number: 1, title: '', score: null },
-              { id: model.generateId('ep'), number: 2, title: '', score: null },
-              { id: model.generateId('ep'), number: 3, title: '', score: null }
+              { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
+              { id: model.generateId('ep'), number: 2, title: '', score: null, arcId: null },
+              { id: model.generateId('ep'), number: 3, title: '', score: null, arcId: null }
             ]
           }
         ]
       });
       ctx.state.activeSeriesId = seriesId;
+      ctx.activeArcFilter = null;
+      ctx.hiddenCompareSegments.clear();
+      ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
@@ -856,6 +916,9 @@
 
       ctx.state.seriesList = ctx.state.seriesList.filter((item) => item.id !== series.id);
       ctx.state.activeSeriesId = ctx.state.seriesList[0].id;
+      ctx.activeArcFilter = null;
+      ctx.hiddenCompareSegments.clear();
+      ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
@@ -873,13 +936,17 @@
       series.seasons.push({
         id: newSeasonId,
         number: nextNum,
+        name: '',
+        color: '',
+        arcs: [],
         episodes: [
-          { id: model.generateId('ep'), number: 1, title: '', score: null },
-          { id: model.generateId('ep'), number: 2, title: '', score: null },
-          { id: model.generateId('ep'), number: 3, title: '', score: null }
+          { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
+          { id: model.generateId('ep'), number: 2, title: '', score: null, arcId: null },
+          { id: model.generateId('ep'), number: 3, title: '', score: null, arcId: null }
         ]
       });
       series.activeSeasonId = newSeasonId;
+      ctx.activeArcFilter = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
@@ -897,6 +964,7 @@
         item.number = idx + 1;
       });
       series.activeSeasonId = series.seasons[0].id;
+      ctx.activeArcFilter = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
@@ -908,12 +976,21 @@
       ctx.playUiPop();
       ctx.state.chartScope = scope;
       ctx.hoveredPointIndex = -1;
+      ctx.internalCompareHover = null;
+      if (el.chartTooltip) el.chartTooltip.hidden = true;
       if (!ctx.isReadOnly()) ctx.saveState();
       ctx.renderAll();
     };
 
     el.scopeSeasonBtn.addEventListener('click', () => setScope('season'));
     el.scopeSeriesBtn.addEventListener('click', () => setScope('series'));
+    if (el.scopeCompareBtn) {
+      el.scopeCompareBtn.addEventListener('click', () => setScope('compare'));
+    }
+
+    if (arcsUi) {
+      arcsUi.bindArcEvents(ctx);
+    }
 
     // Controles profesionales del gráfico (disponibles también en solo lectura)
     if (el.chartToggleBtns) {
@@ -1018,6 +1095,9 @@
             throw new Error('Formato JSON inválido');
           }
           ctx.state = model.sanitizeState(parsed);
+          ctx.activeArcFilter = null;
+          ctx.hiddenCompareSegments.clear();
+          ctx.internalCompareHover = null;
           ctx.hoveredPointIndex = -1;
           ctx.saveState({ immediate: true });
           ctx.renderAll();
@@ -1034,6 +1114,28 @@
 
     // Interactividad del gráfico (hover y toque)
     const handlePointerMove = (clientX, clientY) => {
+      if (ctx.state.chartScope === 'compare') {
+        if (!ctx.internalCompareHitData) return;
+        const rect = el.chartCanvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const nextHover = chart.resolveInternalCompareHover(ctx.internalCompareHitData, px, py);
+        const prevKey = ctx.internalCompareHover ? ctx.internalCompareHover.key : null;
+        const nextKey = nextHover ? nextHover.key : null;
+        if (prevKey !== nextKey) {
+          ctx.internalCompareHover = nextHover;
+          const { series, season } = ctx.getActiveContext();
+          const stats = model.computeStats(series, season, ctx.state.chartScope);
+          chart.renderChart(ctx, stats, series, season);
+        }
+        if (nextHover) {
+          chart.showInternalCompareTooltip(ctx, nextHover);
+        } else {
+          el.chartTooltip.hidden = true;
+        }
+        return;
+      }
+
       if (ctx.chartPoints.length === 0) return;
       const rect = el.chartCanvas.getBoundingClientRect();
       const px = clientX - rect.left;
@@ -1059,7 +1161,7 @@
 
       if (closestIdx !== ctx.hoveredPointIndex) {
         ctx.hoveredPointIndex = closestIdx;
-        chart.renderChart(ctx, stats, series);
+        chart.renderChart(ctx, stats, series, season);
       }
 
       if (closestIdx !== -1 && ctx.chartPoints[closestIdx]) {
@@ -1074,11 +1176,21 @@
     });
 
     el.chartCanvas.addEventListener('mouseleave', () => {
+      if (ctx.state.chartScope === 'compare') {
+        if (ctx.internalCompareHover) {
+          ctx.internalCompareHover = null;
+          const { series, season } = ctx.getActiveContext();
+          const stats = model.computeStats(series, season, ctx.state.chartScope);
+          chart.renderChart(ctx, stats, series, season);
+        }
+        el.chartTooltip.hidden = true;
+        return;
+      }
       if (ctx.hoveredPointIndex !== -1) {
         ctx.hoveredPointIndex = -1;
         const { series, season } = ctx.getActiveContext();
         const stats = model.computeStats(series, season, ctx.state.chartScope);
-        chart.renderChart(ctx, stats, series);
+        chart.renderChart(ctx, stats, series, season);
       }
       el.chartTooltip.hidden = true;
     });
@@ -1097,7 +1209,7 @@
       }
       const { series, season } = ctx.getActiveContext();
       const stats = model.computeStats(series, season, ctx.state.chartScope);
-      chart.renderChart(ctx, stats, series);
+      chart.renderChart(ctx, stats, series, season);
     });
 
     window.addEventListener('beforeunload', () => {

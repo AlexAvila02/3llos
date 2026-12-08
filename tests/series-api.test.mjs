@@ -213,10 +213,10 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   });
   assert.equal(badTokenPut.status, 401);
 
-  // 7. PUT autorizado guarda cambios
+  // 7. PUT autorizado guarda cambios (incluyendo arcos, colores y nombre de temporada)
   const updatedPayload = {
     activeSeriesId: 's1',
-    chartScope: 'season',
+    chartScope: 'compare',
     episodeFilter: 'all',
     seriesList: [
       {
@@ -227,7 +227,15 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
           {
             id: 't1',
             number: 1,
-            episodes: [{ id: 'e1', number: 1, title: 'Piloto', score: 9.5 }]
+            name: 'Acto I',
+            color: '#f472b6',
+            arcs: [
+              { id: 'arc-1', name: 'Piltover y Zaun', color: '#38bdf8' }
+            ],
+            episodes: [
+              { id: 'e1', number: 1, title: 'Piloto', score: 9.5, arcId: 'arc-1' },
+              { id: 'e2', number: 2, title: 'Segundo', score: 8.5, arcId: 'arc-fantasma' }
+            ]
           }
         ]
       }
@@ -247,7 +255,19 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   const putBody = await validPut.json();
   assert.equal(putBody.ok, true);
   assert.equal(putBody.summary.topSeriesTitle, 'Arcane');
-  assert.equal(putBody.summary.avgScore, 9.5);
+  assert.equal(putBody.summary.avgScore, 9);
+
+  const afterPutGet = await seriesUser.onRequestGet({
+    env,
+    params: { username: 'calipso' }
+  });
+  const afterPutBody = await afterPutGet.json();
+  const savedSeason = afterPutBody.profile.data.seriesList[0].seasons[0];
+  assert.equal(savedSeason.name, 'Acto I');
+  assert.equal(savedSeason.color, '#f472b6');
+  assert.equal(savedSeason.arcs.length, 1);
+  assert.equal(savedSeason.episodes[0].arcId, 'arc-1');
+  assert.equal(savedSeason.episodes[1].arcId, null);
 
   // 8. Login rechaza PIN incorrecto y emite token válido con PIN correcto
   const badLogin = await seriesLogin.onRequestPost({

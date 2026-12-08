@@ -512,9 +512,23 @@
 
 .compare-catalog-toolbar {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr auto;
+  grid-template-columns: 1.4fr 0.95fr 0.95fr 0.95fr auto;
   gap: 10px;
   align-items: center;
+}
+
+.compare-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(192, 132, 252, 0.16);
+  border: 1px solid rgba(192, 132, 252, 0.38);
+  color: #e9d5ff;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
 .compare-select {
@@ -663,6 +677,64 @@
   gap: 8px;
 }
 
+.catalog-subitems-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.catalog-subitems-row[hidden] {
+  display: none;
+}
+
+.catalog-subitem-btn {
+  --sub-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sub-color) 42%, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--sub-color) 11%, rgba(9, 13, 22, 0.65));
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.catalog-subitem-btn:hover {
+  border-color: var(--sub-color);
+  background: color-mix(in srgb, var(--sub-color) 20%, rgba(9, 13, 22, 0.78));
+  color: #fff;
+}
+
+.catalog-subitem-btn.is-active {
+  border-color: var(--sub-color);
+  background: color-mix(in srgb, var(--sub-color) 26%, rgba(9, 13, 22, 0.85));
+  color: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--sub-color) 25%, transparent);
+}
+
+.catalog-subitem-btn.is-bulk {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+}
+
+.catalog-subitem-btn.is-bulk:hover {
+  background: rgba(251, 191, 36, 0.22);
+}
+
+.catalog-subitem-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sub-color);
+  flex-shrink: 0;
+}
+
 .catalog-compare-btn {
   flex: 1;
 }
@@ -688,7 +760,7 @@
 }
 
 /* Responsivo */
-@media (max-width: 900px) {
+@media (max-width: 1020px) {
   .compare-catalog-toolbar {
     grid-template-columns: 1fr 1fr;
   }

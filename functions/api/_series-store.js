@@ -34,6 +34,19 @@ export const PBKDF2_ITERATIONS = 100000;
 const MAX_SERIES = 200;
 const MAX_SEASONS_PER_SERIES = 50;
 const MAX_EPISODES_PER_SEASON = 500;
+const MAX_ARCS_PER_SEASON = 40;
+const SEGMENT_PALETTE = [
+  '#38bdf8',
+  '#f472b6',
+  '#a78bfa',
+  '#34d399',
+  '#fbbf24',
+  '#fb923c',
+  '#f87171',
+  '#2dd4bf',
+  '#818cf8',
+  '#e879f9'
+];
 
 const textEncoder = new TextEncoder();
 
@@ -182,6 +195,15 @@ export async function readJsonBody(request) {
 }
 
 /**
+ * Normaliza un color hexadecimal #rrggbb o devuelve cadena vacía si no es válido.
+ */
+function sanitizeHexColor(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().toLowerCase();
+  return /^#[0-9a-f]{6}$/i.test(trimmed) ? trimmed : '';
+}
+
+/**
  * Normaliza una puntuación numérica al rango [0, 10] con hasta 2 decimales.
  */
 function normalizeScore(rawValue) {
@@ -213,10 +235,13 @@ export function createEmptyTrackerData() {
           {
             id: season1Id,
             number: 1,
+            name: '',
+            color: '',
+            arcs: [],
             episodes: [
-              { id: generateId('ep'), number: 1, title: '', score: null },
-              { id: generateId('ep'), number: 2, title: '', score: null },
-              { id: generateId('ep'), number: 3, title: '', score: null }
+              { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
+              { id: generateId('ep'), number: 2, title: '', score: null, arcId: null },
+              { id: generateId('ep'), number: 3, title: '', score: null, arcId: null }
             ]
           }
         ]
@@ -254,12 +279,40 @@ export function sanitizeTrackerData(raw) {
       const seasonNum = Number.isFinite(Number(seaSrc.number)) && Number(seaSrc.number) > 0
         ? Math.floor(Number(seaSrc.number))
         : seaIdx + 1;
+      const seasonName = typeof seaSrc.name === 'string'
+        ? seaSrc.name.trim().slice(0, 60)
+        : '';
+      const seasonColor = sanitizeHexColor(seaSrc.color);
+
+      const seenArcIds = new Set();
+      const rawArcs = Array.isArray(seaSrc.arcs) ? seaSrc.arcs.slice(0, MAX_ARCS_PER_SEASON) : [];
+      const arcs = [];
+      rawArcs.forEach((arc, arcIdx) => {
+        const arcSrc = arc && typeof arc === 'object' ? arc : {};
+        let arcId = typeof arcSrc.id === 'string' && arcSrc.id.trim()
+          ? arcSrc.id.trim().slice(0, 64)
+          : generateId('arc');
+        if (seenArcIds.has(arcId)) {
+          arcId = generateId('arc');
+        }
+        seenArcIds.add(arcId);
+
+        const rawArcName = typeof arcSrc.name === 'string' ? arcSrc.name.trim().slice(0, 60) : '';
+        const arcName = rawArcName || `Arco ${arcIdx + 1}`;
+        const arcColor = sanitizeHexColor(arcSrc.color) || SEGMENT_PALETTE[arcIdx % SEGMENT_PALETTE.length];
+        arcs.push({ id: arcId, name: arcName, color: arcColor });
+      });
+
+      const validArcIds = new Set(arcs.map((a) => a.id));
       const rawEps = Array.isArray(seaSrc.episodes)
         ? seaSrc.episodes.slice(0, MAX_EPISODES_PER_SEASON)
         : [];
 
       const episodes = rawEps.map((ep, epIdx) => {
         const epSrc = ep && typeof ep === 'object' ? ep : {};
+        const arcId = typeof epSrc.arcId === 'string' && validArcIds.has(epSrc.arcId)
+          ? epSrc.arcId
+          : null;
         return {
           id: typeof epSrc.id === 'string' && epSrc.id.trim()
             ? epSrc.id.trim().slice(0, 64)
@@ -268,11 +321,12 @@ export function sanitizeTrackerData(raw) {
             ? Math.floor(Number(epSrc.number))
             : epIdx + 1,
           title: typeof epSrc.title === 'string' ? epSrc.title.slice(0, 120) : '',
-          score: normalizeScore(epSrc.score)
+          score: normalizeScore(epSrc.score),
+          arcId
         };
       });
 
-      return { id: seasonId, number: seasonNum, episodes };
+      return { id: seasonId, number: seasonNum, name: seasonName, color: seasonColor, arcs, episodes };
     });
 
     const hasActiveSeason = seasons.some((sea) => sea.id === src.activeSeasonId);
@@ -285,7 +339,7 @@ export function sanitizeTrackerData(raw) {
   });
 
   const hasActiveSeries = sanitizedSeries.some((s) => s.id === raw.activeSeriesId);
-  const chartScope = raw.chartScope === 'series' ? 'series' : 'season';
+  const chartScope = ['season', 'series', 'compare'].includes(raw.chartScope) ? raw.chartScope : 'season';
   const episodeFilter = ['all', 'rated', 'unrated'].includes(raw.episodeFilter)
     ? raw.episodeFilter
     : 'all';

@@ -674,26 +674,34 @@
     let html = '';
     if (hitData.mode === 'summary' && hoverState.bar) {
       const { entry, color } = hoverState.bar;
+      const typeLabel = entry.itemType && entry.itemType !== 'series'
+        ? ` · ${entry.badgeLabel || (entry.itemType === 'arc' ? 'Arco' : 'Temporada')}`
+        : '';
       html = `
         <div class="tooltip-head">
           <span style="color:${color}">${model.escapeHtml(entry.title)}</span>
           <span class="tooltip-score" style="color:${color}">${entry.avgScore.toFixed(2)} / 10</span>
         </div>
-        <div class="tooltip-diff">@${model.escapeHtml(entry.userDisplayName)} · ${entry.ratedCount} caps puntuados</div>
+        <div class="tooltip-diff">@${model.escapeHtml(entry.userDisplayName)} · ${entry.ratedCount} caps puntuados${model.escapeHtml(typeLabel)}</div>
         <div class="tooltip-diff">Máx: ${model.formatScore(entry.maxScore)} · Mín: ${model.formatScore(entry.minScore)}</div>
       `;
     } else if (hoverState.activePoints && hoverState.activePoints.length > 0) {
       const sorted = [...hoverState.activePoints].sort((a, b) => b.score - a.score);
-      const rowsHtml = sorted.map((pt) => `
+      const rowsHtml = sorted.map((pt) => {
+        const typeSuffix = pt.entry.itemType && pt.entry.itemType !== 'series'
+          ? ` · ${pt.entry.itemType === 'arc' ? 'Arco' : 'Temp'}`
+          : '';
+        return `
         <div class="compare-tooltip-row">
           <span class="compare-tooltip-series">
             <i class="compare-tooltip-dot" style="background:${pt.color}"></i>
             <span>${model.escapeHtml(pt.entry.title)}</span>
-            <small>@${model.escapeHtml(pt.entry.userSlug)}</small>
+            <small>@${model.escapeHtml(pt.entry.userSlug)}${typeSuffix}</small>
           </span>
           <strong class="compare-tooltip-val" style="color:${pt.color}">${model.formatScore(pt.score)}</strong>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       const detailNote = sorted.length === 1
         ? `<div class="tooltip-diff">${model.escapeHtml(sorted[0].subtitle)}</div>`

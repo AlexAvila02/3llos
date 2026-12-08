@@ -47,6 +47,7 @@
       compareTableWrap: document.getElementById('compare-table-wrap'),
 
       compareSearchInput: document.getElementById('compare-search-input'),
+      compareTypeFilter: document.getElementById('compare-type-filter'),
       compareUserFilter: document.getElementById('compare-user-filter'),
       compareSortSelect: document.getElementById('compare-sort-select'),
       compareOnlyRated: document.getElementById('compare-only-rated'),
@@ -57,12 +58,14 @@
   }
 
   /**
-   * Devuelve las entradas seleccionadas con su color asignado de la paleta.
+   * Devuelve las entradas seleccionadas (series, temporadas o arcos) con su color asignado.
    */
   function getSelectedEntries(ctx) {
     const cmp = ctx.compare;
     if (!cmp) return [];
-    const byKey = new Map(cmp.catalog.map((entry) => [entry.key, entry]));
+    const byKey = cmp.itemsCatalog && cmp.itemsCatalog.byKey
+      ? cmp.itemsCatalog.byKey
+      : new Map(cmp.catalog.map((entry) => [entry.key, entry]));
     const selected = [];
     cmp.selectedKeys.forEach((key, idx) => {
       const entry = byKey.get(key);
@@ -74,6 +77,18 @@
       }
     });
     return selected;
+  }
+
+  /**
+   * Devuelve el conjunto de elementos del catálogo correspondiente al filtro de tipo activo.
+   */
+  function getActiveCatalogSource(ctx) {
+    const cmp = ctx.compare;
+    if (!cmp || !cmp.itemsCatalog) return cmp?.catalog || [];
+    if (cmp.typeFilter === 'season') return cmp.itemsCatalog.seasonItems;
+    if (cmp.typeFilter === 'arc') return cmp.itemsCatalog.arcItems;
+    if (cmp.typeFilter === 'all') return cmp.itemsCatalog.allItems;
+    return cmp.itemsCatalog.seriesItems;
   }
 
   /**
@@ -175,8 +190,12 @@
           chip.style.setProperty('--series-color', entry.color);
 
           const avgText = model.isRated(entry.avgScore) ? entry.avgScore.toFixed(2) : '—';
+          const typeTagHtml = entry.itemType && entry.itemType !== 'series'
+            ? `<span class="compare-type-badge">${entry.itemType === 'arc' ? 'Arco' : 'Temp'}</span>`
+            : '';
           chip.innerHTML = `
             <span class="compare-chip-dot"></span>
+            ${typeTagHtml}
             <span>${model.escapeHtml(entry.title)}</span>
             <span class="compare-chip-user">@${model.escapeHtml(entry.userSlug)}</span>
             <span class="compare-chip-avg">${avgText}</span>
@@ -359,6 +378,10 @@
         ? `${entry.consistencyLabel} (σ ${entry.stdDev.toFixed(2)})`
         : entry.consistencyLabel;
 
+      const typeNote = entry.itemType && entry.itemType !== 'series'
+        ? ` · ${entry.itemType === 'arc' ? 'Arco' : 'Temporada'}`
+        : '';
+
       return `
         <tr>
           <td>
@@ -366,7 +389,7 @@
               <span class="compare-table-dot" style="background:${entry.color}"></span>
               <div>
                 <div class="compare-table-title">${model.escapeHtml(entry.title)}</div>
-                <div class="compare-table-user">@${model.escapeHtml(entry.userDisplayName)}</div>
+                <div class="compare-table-user">@${model.escapeHtml(entry.userDisplayName)}${typeNote}</div>
               </div>
             </div>
           </td>
@@ -439,13 +462,15 @@
 
     const colorByKey = new Map(selectedEntries.map((e) => [e.key, e.color]));
     const query = (cmp.searchQuery || '').trim().toLowerCase();
+    const sourceItems = getActiveCatalogSource(ctx);
 
-    const filtered = cmp.catalog.filter((entry) => {
+    const filtered = sourceItems.filter((entry) => {
       if (cmp.onlyRated && entry.ratedCount === 0) return false;
       if (cmp.userFilter !== 'all' && entry.userSlug !== cmp.userFilter) return false;
       if (query) {
         const matches =
           entry.title.toLowerCase().includes(query) ||
+          (entry.seriesTitle && entry.seriesTitle.toLowerCase().includes(query)) ||
           entry.userDisplayName.toLowerCase().includes(query) ||
           entry.userSlug.toLowerCase().includes(query);
         if (!matches) return false;
@@ -510,12 +535,19 @@
       const avgLabel = entry.avgScore !== null ? entry.avgScore.toFixed(2) : '—';
       const maxPill = entry.maxScore !== null ? `Máx ${model.formatScore(entry.maxScore)}` : 'Sin notas';
       const minPill = entry.minScore !== null ? `Mín ${model.formatScore(entry.minScore)}` : 'Sin mín';
+      const typePillHtml = entry.itemType && entry.itemType !== 'series'
+        ? `<span class="compare-type-badge">${model.escapeHtml(entry.badgeLabel || (entry.itemType === 'arc' ? 'Arco' : 'Temp'))}</span>`
+        : '';
+      const seasonCountMetric = entry.itemType === 'series'
+        ? `<span class="catalog-metric-pill">${entry.seasonsCount} ${entry.seasonsCount === 1 ? 'temp.' : 'temps.'}</span>`
+        : '';
 
       card.innerHTML = `
         <div class="catalog-card-top">
           <div class="catalog-rank-title">
             <div class="catalog-rank-row">
               <span class="catalog-rank-badge${rankClass}">#${idx + 1}</span>
+              ${typePillHtml}
               <span class="catalog-user-link">@${model.escapeHtml(entry.userDisplayName)}</span>
             </div>
             <h3 class="catalog-series-title" title="${model.escapeHtml(entry.title)}">${model.escapeHtml(entry.title)}</h3>
@@ -525,10 +557,12 @@
 
         <div class="catalog-metrics-row">
           <span class="catalog-metric-pill">${entry.ratedCount} / ${entry.totalEpisodes} caps</span>
-          <span class="catalog-metric-pill">${entry.seasonsCount} ${entry.seasonsCount === 1 ? 'temp.' : 'temps.'}</span>
+          ${seasonCountMetric}
           <span class="catalog-metric-pill">${model.escapeHtml(maxPill)}</span>
           <span class="catalog-metric-pill">${model.escapeHtml(minPill)}</span>
         </div>
+
+        <div class="catalog-subitems-row" hidden></div>
 
         <div class="catalog-card-actions">
           <button
@@ -543,6 +577,78 @@
           </button>
         </div>
       `;
+
+      // En tarjetas de serie completa, permitir añadir/comparar rápidamente sus temporadas y arcos
+      const subRow = card.querySelector('.catalog-subitems-row');
+      if (subRow && (!entry.itemType || entry.itemType === 'series')) {
+        const seaSummaries = Array.isArray(entry.seasonSummaries) ? entry.seasonSummaries : [];
+        const arcSummaries = Array.isArray(entry.arcSummaries) ? entry.arcSummaries : [];
+        const hasMultipleSeasons = seaSummaries.length > 1;
+        const hasArcs = arcSummaries.length > 0;
+
+        if (hasMultipleSeasons || hasArcs) {
+          subRow.hidden = false;
+          const ratedSeasons = seaSummaries.filter((s) => s.ratedCount > 0);
+          if (ratedSeasons.length >= 2) {
+            const compareSeasonsBtn = document.createElement('button');
+            compareSeasonsBtn.type = 'button';
+            compareSeasonsBtn.className = 'catalog-subitem-btn is-bulk';
+            compareSeasonsBtn.textContent = '⚖️ Sus temps';
+            compareSeasonsBtn.title = 'Comparar todas las temporadas de esta serie';
+            compareSeasonsBtn.addEventListener('click', () => {
+              ctx.playUiPop();
+              cmp.selectedKeys = ratedSeasons
+                .slice(0, model.MAX_COMPARE_ITEMS)
+                .map((s) => `${entry.userSlug}::${entry.seriesId}::season::${s.id}`);
+              cmp.hoverState = null;
+              renderCompareAll(ctx);
+            });
+            subRow.appendChild(compareSeasonsBtn);
+          }
+
+          if (hasMultipleSeasons) {
+            seaSummaries.forEach((sea) => {
+              if (sea.ratedCount === 0) return;
+              const seaKey = `${entry.userSlug}::${entry.seriesId}::season::${sea.id}`;
+              const seaSelected = colorByKey.has(seaKey);
+              const subBtn = document.createElement('button');
+              subBtn.type = 'button';
+              subBtn.className = `catalog-subitem-btn${seaSelected ? ' is-active' : ''}`;
+              subBtn.style.setProperty('--sub-color', seaSelected ? colorByKey.get(seaKey) : (sea.color || '#38bdf8'));
+              subBtn.innerHTML = `<i class="catalog-subitem-dot"></i><span>${model.escapeHtml(sea.shortLabel)} · ${sea.avgScore.toFixed(1)}</span>`;
+              subBtn.title = `${seaSelected ? 'Quitar' : 'Comparar'} ${sea.label}`;
+              subBtn.addEventListener('click', () => {
+                ctx.playUiPop();
+                toggleSeriesSelection(ctx, seaKey);
+              });
+              subRow.appendChild(subBtn);
+            });
+          }
+
+          if (hasArcs) {
+            arcSummaries.forEach((arc) => {
+              if (arc.ratedCount === 0) return;
+              const arcKey = `${entry.userSlug}::${entry.seriesId}::arc::${arc.seasonId}::${arc.id}`;
+              const arcSelected = colorByKey.has(arcKey);
+              const subBtn = document.createElement('button');
+              subBtn.type = 'button';
+              subBtn.className = `catalog-subitem-btn is-arc${arcSelected ? ' is-active' : ''}`;
+              subBtn.style.setProperty('--sub-color', arcSelected ? colorByKey.get(arcKey) : (arc.color || '#f472b6'));
+              subBtn.innerHTML = `<i class="catalog-subitem-dot"></i><span>${model.escapeHtml(arc.name)} · ${arc.avgScore.toFixed(1)}</span>`;
+              subBtn.title = `${arcSelected ? 'Quitar' : 'Comparar'} arco ${arc.name}`;
+              subBtn.addEventListener('click', () => {
+                ctx.playUiPop();
+                toggleSeriesSelection(ctx, arcKey);
+              });
+              subRow.appendChild(subBtn);
+            });
+          }
+
+          if (subRow.children.length === 0) {
+            subRow.hidden = true;
+          }
+        }
+      }
 
       card.querySelector('.catalog-compare-btn').addEventListener('click', () => {
         ctx.playUiPop();
@@ -655,14 +761,29 @@
     }
 
     cmp.catalog = model.buildSeriesCatalog(profiles);
+    cmp.itemsCatalog = model.buildCompareItemsCatalog(cmp.catalog);
     cmp.sharedGroups = model.groupSharedSeries(cmp.catalog);
 
+    if (options.typeFilter && ['series', 'season', 'arc', 'all'].includes(options.typeFilter)) {
+      cmp.typeFilter = options.typeFilter;
+      if (cmp.dom.compareTypeFilter) {
+        cmp.dom.compareTypeFilter.value = cmp.typeFilter;
+      }
+    }
+
     // Conservar solo claves existentes tras recargar
-    const validKeys = new Set(cmp.catalog.map((e) => e.key));
+    const validKeys = cmp.itemsCatalog.byKey;
     cmp.selectedKeys = cmp.selectedKeys.filter((k) => validKeys.has(k));
 
-    if (options.preselectKey && validKeys.has(options.preselectKey)) {
-      const targetEntry = cmp.catalog.find((e) => e.key === options.preselectKey);
+    if (Array.isArray(options.preselectKeys) && options.preselectKeys.length > 0) {
+      const nextPreselected = options.preselectKeys
+        .filter((k) => validKeys.has(k))
+        .slice(0, model.MAX_COMPARE_ITEMS);
+      if (nextPreselected.length > 0) {
+        cmp.selectedKeys = nextPreselected;
+      }
+    } else if (options.preselectKey && validKeys.has(options.preselectKey)) {
+      const targetEntry = validKeys.get(options.preselectKey);
       const nextKeys = [options.preselectKey];
       if (options.includeSameTitle && targetEntry && targetEntry.normalizedTitle) {
         cmp.catalog.forEach((entry) => {
@@ -745,6 +866,7 @@
     ctx.compare = {
       open: false,
       catalog: [],
+      itemsCatalog: null,
       sharedGroups: [],
       selectedKeys: [],
       mode: 'episode',
@@ -752,6 +874,7 @@
       yScaleMode: 'fixed',
       showAverages: false,
       searchQuery: '',
+      typeFilter: 'series',
       userFilter: 'all',
       sortBy: 'avg_desc',
       onlyRated: true,
@@ -779,7 +902,8 @@
     if (dom.compareTop4Btn) {
       dom.compareTop4Btn.addEventListener('click', () => {
         ctx.playUiPop();
-        const topRated = ctx.compare.catalog.filter((e) => e.ratedCount > 0).slice(0, 4);
+        const source = getActiveCatalogSource(ctx);
+        const topRated = source.filter((e) => e.ratedCount > 0).slice(0, 4);
         ctx.compare.selectedKeys = topRated.map((e) => e.key);
         ctx.compare.hoverState = null;
         renderCompareAll(ctx);
@@ -854,6 +978,14 @@
     if (dom.compareSearchInput) {
       dom.compareSearchInput.addEventListener('input', (e) => {
         ctx.compare.searchQuery = e.target.value;
+        renderCatalog(ctx, getSelectedEntries(ctx));
+      });
+    }
+
+    if (dom.compareTypeFilter) {
+      dom.compareTypeFilter.addEventListener('change', (e) => {
+        ctx.playUiPop();
+        ctx.compare.typeFilter = e.target.value;
         renderCatalog(ctx, getSelectedEntries(ctx));
       });
     }

@@ -9,17 +9,20 @@
    */
   function renderStats(ctx, stats, series, activeSeason) {
     const { el, state } = ctx;
+    const arcsUi = global.SeriesTracker.arcsUi;
     const isSeriesScope = state.chartScope === 'series';
+    const isCompareScope = state.chartScope === 'compare';
+    const useSeriesSummary = isSeriesScope || (isCompareScope && series.seasons.length > 1);
 
     el.statSeasonAvg.textContent = stats.seasonAvg !== null ? stats.seasonAvg.toFixed(2) : '—';
-    el.statSeasonAvgSub.textContent = `${stats.seasonRated.length} / ${stats.seasonTotalEpisodes} caps en Temp ${activeSeason.number}`;
+    el.statSeasonAvgSub.textContent = `${stats.seasonRated.length} / ${stats.seasonTotalEpisodes} caps en ${model.getSeasonLabel(activeSeason, true)}`;
 
     el.statSeriesAvg.textContent = stats.seriesAvg !== null ? stats.seriesAvg.toFixed(2) : '—';
     el.statSeriesAvgSub.textContent = `${stats.allRated.length} / ${stats.totalSeriesEpisodes} caps en ${series.seasons.length} temp.`;
 
     if (stats.maxScore !== null) {
       el.statMaxEp.textContent = model.formatScore(stats.maxScore);
-      el.statMaxEpSub.textContent = model.formatExtremumLabels(stats.maxEpisodes, isSeriesScope || series.seasons.length > 1);
+      el.statMaxEpSub.textContent = model.formatExtremumLabels(stats.maxEpisodes, useSeriesSummary || series.seasons.length > 1);
     } else {
       el.statMaxEp.textContent = '—';
       el.statMaxEpSub.textContent = 'Sin puntuaciones';
@@ -27,7 +30,7 @@
 
     if (stats.minScore !== null) {
       el.statMinEp.textContent = model.formatScore(stats.minScore);
-      el.statMinEpSub.textContent = model.formatExtremumLabels(stats.minEpisodes, isSeriesScope || series.seasons.length > 1);
+      el.statMinEpSub.textContent = model.formatExtremumLabels(stats.minEpisodes, useSeriesSummary || series.seasons.length > 1);
     } else {
       el.statMinEp.textContent = '—';
       el.statMinEpSub.textContent = 'Sin puntuaciones';
@@ -38,13 +41,18 @@
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     el.statProgress.textContent = `${done} / ${total}`;
     el.statProgressBar.style.width = `${pct}%`;
-    el.statProgressSub.textContent = `${pct}% · ${isSeriesScope ? 'Toda la serie' : `Temporada ${activeSeason.number}`}`;
+    el.statProgressSub.textContent = `${pct}% · ${useSeriesSummary ? 'Toda la serie' : model.getSeasonLabel(activeSeason, true)}`;
 
     const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
     const scaleNote = prefs.yScaleMode === 'auto' ? 'escala automática' : 'escala 0 a 10';
-    el.chartSubtitle.textContent = isSeriesScope
-      ? `Evolución completa de la serie · ${stats.allRated.length} capítulos puntuados (${scaleNote})`
-      : `Temporada ${activeSeason.number} · evolución capítulo a capítulo (${scaleNote})`;
+    if (isCompareScope) {
+      const targetLabel = ctx.compareInternalMode === 'arcs' ? 'arcos' : 'temporadas';
+      el.chartSubtitle.textContent = `Comparativa de ${targetLabel} dentro de la serie (${scaleNote})`;
+    } else {
+      el.chartSubtitle.textContent = isSeriesScope
+        ? `Evolución completa de la serie · ${stats.allRated.length} capítulos puntuados (${scaleNote})`
+        : `${model.getSeasonLabel(activeSeason, false)} · evolución capítulo a capítulo (${scaleNote})`;
+    }
 
     // Franja analítica (Tendencia, Mediana, Consistencia, Amplitud)
     const analytics = stats.analytics || {};
@@ -91,8 +99,8 @@
     }
 
     // Leyenda dinámica sincronizada con las capas activas
-    const showSeasonAvg = prefs.showAverage && stats.seasonAvg !== null && !isSeriesScope;
-    const showSeriesAvg = prefs.showAverage && stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope);
+    const showSeasonAvg = !isCompareScope && prefs.showAverage && stats.seasonAvg !== null && !isSeriesScope;
+    const showSeriesAvg = !isCompareScope && prefs.showAverage && stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope);
     if (el.legendSeasonAvgItem) {
       el.legendSeasonAvgItem.style.display = showSeasonAvg ? 'inline-flex' : 'none';
     }
@@ -100,19 +108,28 @@
       el.legendSeriesAvgItem.style.display = showSeriesAvg ? 'inline-flex' : 'none';
     }
     if (el.legendTrendItem) {
-      el.legendTrendItem.hidden = !(prefs.showTrend && stats.scopeRated.length >= 2);
+      el.legendTrendItem.hidden = isCompareScope || !(prefs.showTrend && stats.scopeRated.length >= 2);
     }
     if (el.legendMaItem) {
-      el.legendMaItem.hidden = !(prefs.showMovingAvg && stats.scopeRated.length >= 3);
+      el.legendMaItem.hidden = isCompareScope || !(prefs.showMovingAvg && stats.scopeRated.length >= 3);
     }
     if (el.legendMaxItem) {
-      el.legendMaxItem.style.display = prefs.showMax ? 'inline-flex' : 'none';
+      el.legendMaxItem.style.display = !isCompareScope && prefs.showMax ? 'inline-flex' : 'none';
     }
     if (el.legendMinItem) {
-      el.legendMinItem.style.display = prefs.showMin ? 'inline-flex' : 'none';
+      el.legendMinItem.style.display = !isCompareScope && prefs.showMin ? 'inline-flex' : 'none';
     }
     if (el.chartExportPngBtn) {
-      el.chartExportPngBtn.disabled = stats.scopeRated.length === 0;
+      const compareHasData = isCompareScope && global.SeriesTracker.chart?.getVisibleInternalCompareItems
+        ? global.SeriesTracker.chart.getVisibleInternalCompareItems(ctx, stats, series, activeSeason).items.length > 0
+        : false;
+      el.chartExportPngBtn.disabled = isCompareScope ? !compareHasData : stats.scopeRated.length === 0;
+    }
+
+    if (arcsUi) {
+      arcsUi.renderArcsBar(ctx, stats, series, activeSeason);
+      arcsUi.renderInternalCompareBar(ctx, stats, series, activeSeason);
+      arcsUi.renderChartSegmentsLegend(ctx, stats, series, activeSeason);
     }
   }
 
@@ -132,6 +149,9 @@
         if (state.activeSeriesId !== item.id) {
           ctx.playUiPop();
           state.activeSeriesId = item.id;
+          ctx.activeArcFilter = null;
+          if (ctx.hiddenCompareSegments) ctx.hiddenCompareSegments.clear();
+          ctx.internalCompareHover = null;
           ctx.hoveredPointIndex = -1;
           if (!ctx.isReadOnly()) ctx.saveState();
           ctx.renderAll();
@@ -147,15 +167,24 @@
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 
     el.seasonTabs.innerHTML = '';
-    series.seasons.forEach((sea) => {
+    series.seasons.forEach((sea, seaIdx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `tab-btn${sea.id === activeSeason.id ? ' active' : ''}`;
-      btn.textContent = `Temporada ${sea.number}`;
+      btn.className = `tab-btn season-tab-btn${sea.id === activeSeason.id ? ' active' : ''}`;
+      if (series.seasons.length > 1 || model.isValidHexColor(sea.color)) {
+        const dot = document.createElement('span');
+        dot.className = 'season-tab-dot';
+        dot.style.background = model.getSeasonColor(sea, seaIdx);
+        btn.appendChild(dot);
+      }
+      const txt = document.createElement('span');
+      txt.textContent = sea.name ? `T${sea.number} · ${sea.name}` : `Temporada ${sea.number}`;
+      btn.appendChild(txt);
       btn.addEventListener('click', () => {
         if (series.activeSeasonId !== sea.id) {
           ctx.playUiPop();
           series.activeSeasonId = sea.id;
+          ctx.activeArcFilter = null;
           ctx.hoveredPointIndex = -1;
           if (!ctx.isReadOnly()) ctx.saveState();
           ctx.renderAll();
@@ -168,6 +197,13 @@
 
     el.scopeSeasonBtn.classList.toggle('active', state.chartScope === 'season');
     el.scopeSeriesBtn.classList.toggle('active', state.chartScope === 'series');
+    if (el.scopeCompareBtn) {
+      el.scopeCompareBtn.classList.toggle('active', state.chartScope === 'compare');
+      const hasArcsInSeason = Array.isArray(activeSeason.arcs) && activeSeason.arcs.length >= 2;
+      el.scopeCompareBtn.textContent = series.seasons.length <= 1 && hasArcsInSeason
+        ? 'Comparar Arcos'
+        : 'Comparar Temps';
+    }
   }
 
   /**
@@ -224,13 +260,36 @@
         qBtn.classList.toggle('active', isExact);
         qBtn.classList.toggle('active-base', isBase);
       });
+
+      const arc = ep.arcId ? model.getArcById(activeSeason, ep.arcId) : null;
+      row.classList.toggle('has-arc', Boolean(arc));
+      if (arc) {
+        row.style.setProperty('--ep-arc-color', arc.color);
+      } else {
+        row.style.removeProperty('--ep-arc-color');
+      }
+
+      const arcSelect = row.querySelector('.ep-arc-select');
+      if (arcSelect) {
+        arcSelect.value = arc ? arc.id : '';
+      }
+      const arcBadge = row.querySelector('.ep-arc-badge');
+      if (arcBadge) {
+        if (arc) {
+          arcBadge.hidden = false;
+          arcBadge.textContent = arc.name;
+          arcBadge.style.setProperty('--ep-arc-color', arc.color);
+        } else {
+          arcBadge.hidden = true;
+        }
+      }
     });
   }
 
   /**
    * Crea el elemento DOM de una fila de capítulo (solo lectura o editable según permisos).
    */
-  function createEpisodeRow(ctx, ep) {
+  function createEpisodeRow(ctx, ep, activeSeason) {
     const { state } = ctx;
     const ro = ctx.isReadOnly();
     const row = document.createElement('div');
@@ -254,6 +313,53 @@
 
     head.appendChild(numBadge);
     head.appendChild(extremumBadge);
+
+    const arcs = Array.isArray(activeSeason?.arcs) ? activeSeason.arcs : [];
+    if (arcs.length > 0) {
+      if (ro) {
+        const arcBadge = document.createElement('span');
+        arcBadge.className = 'ep-arc-badge';
+        const epArc = ep.arcId ? model.getArcById(activeSeason, ep.arcId) : null;
+        if (epArc) {
+          arcBadge.textContent = epArc.name;
+          arcBadge.style.setProperty('--ep-arc-color', epArc.color);
+        } else {
+          arcBadge.hidden = true;
+        }
+        head.appendChild(arcBadge);
+      } else {
+        const arcSelect = document.createElement('select');
+        arcSelect.className = 'ep-arc-select edit-only';
+        arcSelect.setAttribute('aria-label', `Arco del capítulo ${ep.number}`);
+
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = 'Sin arco';
+        arcSelect.appendChild(noneOpt);
+
+        arcs.forEach((arc) => {
+          const opt = document.createElement('option');
+          opt.value = arc.id;
+          opt.textContent = arc.name;
+          arcSelect.appendChild(opt);
+        });
+
+        arcSelect.value = ep.arcId || '';
+        arcSelect.addEventListener('change', (e) => {
+          if (ctx.isReadOnly()) return;
+          ctx.playUiPop();
+          ep.arcId = e.target.value || null;
+          ctx.saveState();
+          if (ctx.activeArcFilter) {
+            ctx.renderAll();
+          } else {
+            ctx.refreshAnalyticsAndVisuals();
+          }
+        });
+        head.appendChild(arcSelect);
+      }
+    }
+
     infoCol.appendChild(head);
 
     if (ro) {
@@ -460,18 +566,29 @@
     const { series, season } = ctx.getActiveContext();
     const stats = model.computeStats(series, season, state.chartScope);
 
-    el.episodesSectionTitle.textContent = `🎬 Capítulos · Temporada ${season.number}`;
-    el.episodesCountBadge.textContent = `${season.episodes.length} ${season.episodes.length === 1 ? 'capítulo' : 'capítulos'}`;
+    const activeArc = ctx.activeArcFilter ? model.getArcById(season, ctx.activeArcFilter) : null;
+    if (ctx.activeArcFilter && !activeArc) {
+      ctx.activeArcFilter = null;
+    }
+
+    el.episodesSectionTitle.textContent = activeArc
+      ? `🎬 Capítulos · ${model.getSeasonLabel(season, true)} · ${activeArc.name}`
+      : `🎬 Capítulos · ${model.getSeasonLabel(season, false)}`;
 
     el.filterBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.filter === state.episodeFilter);
     });
 
     const filtered = season.episodes.filter((ep) => {
+      if (ctx.activeArcFilter && ep.arcId !== ctx.activeArcFilter) return false;
       if (state.episodeFilter === 'rated') return model.isRated(ep.score);
       if (state.episodeFilter === 'unrated') return !model.isRated(ep.score);
       return true;
     });
+
+    el.episodesCountBadge.textContent = ctx.activeArcFilter
+      ? `${filtered.length} de ${season.episodes.length} capítulos`
+      : `${season.episodes.length} ${season.episodes.length === 1 ? 'capítulo' : 'capítulos'}`;
 
     el.episodesList.innerHTML = '';
 
@@ -482,14 +599,16 @@
         ? (ctx.isReadOnly()
           ? 'Esta temporada aún no tiene capítulos cargados.'
           : 'Esta temporada aún no tiene capítulos. Usa "+ Añadir Capítulo" o el generador rápido.')
-        : 'No hay capítulos que coincidan con el filtro seleccionado.';
+        : (ctx.activeArcFilter
+          ? 'No hay capítulos asignados a este arco con el filtro seleccionado.'
+          : 'No hay capítulos que coincidan con el filtro seleccionado.');
       el.episodesList.appendChild(empty);
       return;
     }
 
     const fragment = document.createDocumentFragment();
     filtered.forEach((ep) => {
-      fragment.appendChild(createEpisodeRow(ctx, ep));
+      fragment.appendChild(createEpisodeRow(ctx, ep, season));
     });
     el.episodesList.appendChild(fragment);
 

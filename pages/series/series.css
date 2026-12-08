@@ -401,6 +401,148 @@ button {
   box-shadow: 0 2px 10px rgba(56, 189, 248, 0.2);
 }
 
+.season-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.season-tab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* Barra de arcos */
+.arcs-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.arcs-bar[hidden] {
+  display: none;
+}
+
+.arcs-bar-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.arcs-chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 180px;
+}
+
+.arcs-empty-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.arc-chip {
+  --arc-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--arc-color) 42%, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--arc-color) 11%, rgba(255, 255, 255, 0.03));
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.16s ease;
+  overflow: hidden;
+}
+
+.arc-chip:hover {
+  border-color: color-mix(in srgb, var(--arc-color) 75%, rgba(255, 255, 255, 0.25));
+  background: color-mix(in srgb, var(--arc-color) 18%, rgba(255, 255, 255, 0.05));
+}
+
+.arc-chip.active {
+  border-color: var(--arc-color);
+  background: color-mix(in srgb, var(--arc-color) 24%, rgba(9, 13, 22, 0.72));
+  color: #fff;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--arc-color) 28%, transparent);
+}
+
+.arc-chip-all {
+  padding: 5px 12px;
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+
+.arc-chip-all.active {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: rgba(56, 189, 248, 0.2);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+}
+
+.arc-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.arc-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--arc-color);
+  box-shadow: 0 0 8px var(--arc-color);
+  flex-shrink: 0;
+}
+
+.arc-chip-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.arc-chip-avg {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.36);
+  color: var(--arc-color);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.arc-chip-edit {
+  padding: 5px 8px 5px 6px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.arc-chip-edit:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
 /* Grid de KPIs */
 .kpi-grid {
   display: grid;
@@ -609,6 +751,13 @@ button {
 .dot-trend { background: var(--accent-emerald); }
 .dot-ma { background: #facc15; }
 .dot-values { background: #e2e8f0; }
+.dot-segments { background: conic-gradient(#f472b6, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6); }
+
+.chart-toggle-btn.is-segments.active {
+  color: #f8fafc;
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(56, 189, 248, 0.16), rgba(52, 211, 153, 0.14));
+  border-color: rgba(192, 132, 252, 0.5);
+}
 
 .chart-toggle-btn.is-max.active {
   color: #fde68a;
@@ -649,6 +798,64 @@ button {
   color: #f8fafc;
   background: rgba(226, 232, 240, 0.14);
   border-color: rgba(226, 232, 240, 0.42);
+}
+
+/* Barra de comparación interna de temporadas/arcos */
+.internal-compare-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(56, 189, 248, 0.06);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.internal-compare-bar[hidden] {
+  display: none;
+}
+
+.internal-compare-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.internal-compare-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.internal-compare-chip {
+  --seg-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--seg-color) 52%, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--seg-color) 14%, rgba(9, 13, 22, 0.72));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.16s ease;
+}
+
+.internal-compare-chip small {
+  color: var(--seg-color);
+  font-weight: 800;
+}
+
+.internal-compare-chip.is-hidden {
+  opacity: 0.42;
+  filter: grayscale(0.6);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* Controles segmentados (Tipo de gráfico y Escala Y) */
@@ -792,6 +999,99 @@ button {
 .legend-min {
   background: var(--accent-coral);
   box-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
+}
+
+/* Leyenda de filtros por arco/temporada */
+.chart-segments-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.chart-segments-legend[hidden] {
+  display: none;
+}
+
+.segments-legend-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-soft);
+  margin-right: 2px;
+}
+
+.segment-legend-chip {
+  --seg-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--seg-color) 46%, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--seg-color) 12%, rgba(9, 13, 22, 0.65));
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+button.segment-legend-chip:hover {
+  border-color: var(--seg-color);
+  background: color-mix(in srgb, var(--seg-color) 20%, rgba(9, 13, 22, 0.72));
+  color: #fff;
+}
+
+.segment-legend-chip.is-active {
+  border-color: var(--seg-color);
+  background: color-mix(in srgb, var(--seg-color) 26%, rgba(9, 13, 22, 0.78));
+  color: #fff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--seg-color) 28%, transparent);
+}
+
+.segment-legend-chip.is-dimmed {
+  opacity: 0.45;
+}
+
+.segment-legend-chip small {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--seg-color);
+  box-shadow: 0 0 7px var(--seg-color);
+  flex-shrink: 0;
+}
+
+.tooltip-arc-pill {
+  --arc-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arc-color) 18%, rgba(9, 13, 22, 0.85));
+  border: 1px solid color-mix(in srgb, var(--arc-color) 55%, transparent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tooltip-arc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--arc-color);
+  flex-shrink: 0;
 }
 
 .chart-container {
@@ -1023,6 +1323,45 @@ button {
 
 .episode-row:hover {
   background: rgba(255, 255, 255, 0.05);
+}
+
+.episode-row.has-arc {
+  border-left: 3px solid var(--ep-arc-color, #38bdf8);
+}
+
+.ep-arc-badge {
+  --ep-arc-color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: color-mix(in srgb, var(--ep-arc-color) 18%, rgba(9, 13, 22, 0.72));
+  border: 1px solid color-mix(in srgb, var(--ep-arc-color) 52%, transparent);
+}
+
+.ep-arc-badge[hidden] {
+  display: none;
+}
+
+.ep-arc-select {
+  max-width: 170px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.36);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.ep-arc-select:focus {
+  border-color: var(--accent-blue);
 }
 
 .episode-row.is-max {
@@ -2032,6 +2371,105 @@ button {
   display: none;
 }
 
+/* Modales de Arcos y Temporadas */
+.color-palette-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.color-palette-grid {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.color-swatch-btn {
+  --swatch-color: #38bdf8;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: var(--swatch-color);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.color-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.color-swatch-btn.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25), 0 0 14px var(--swatch-color);
+  transform: scale(1.12);
+}
+
+.color-custom-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.color-custom-input {
+  width: 24px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.arc-range-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.arc-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arc-range-field label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.arc-range-hint {
+  font-size: 11px;
+  color: var(--text-soft);
+}
+
+.modal-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-actions-row .auth-submit-btn {
+  flex: 1;
+}
+
+.season-color-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 /* Modo Solo Lectura */
 .ep-title-readonly {
   font-size: 13px;
@@ -2136,6 +2574,7 @@ body.read-only .episode-row {
   .scope-switch {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
   .scope-label {
     display: none;
@@ -2143,5 +2582,7 @@ body.read-only .episode-row {
   .scope-btn {
     flex: 1;
     text-align: center;
+    padding: 6px 8px;
+    font-size: 11px;
   }
 }
