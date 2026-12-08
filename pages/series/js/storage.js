@@ -116,6 +116,13 @@
       return { users };
     },
 
+    async listAllProfiles() {
+      const db = readLocalDb();
+      const profiles = Object.values(db.users).map((rec) => toPublicLocalProfile(rec));
+      profiles.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+      return { profiles };
+    },
+
     async getProfile(slug) {
       const db = readLocalDb();
       const rec = db.users[slug];
@@ -312,6 +319,15 @@
       return ctx.directoryUsers;
     }
 
+    async function apiListCompareProfiles() {
+      if (ctx.storageMode === 'local') {
+        const res = await localDbApi.listAllProfiles();
+        return Array.isArray(res.profiles) ? res.profiles : [];
+      }
+      const res = await requestApiJson('/api/series/compare');
+      return Array.isArray(res.profiles) ? res.profiles : [];
+    }
+
     async function apiGetProfile(slug) {
       if (ctx.storageMode === 'local') {
         return localDbApi.getProfile(slug);
@@ -373,6 +389,7 @@
     return {
       detectBackend,
       apiListUsers,
+      apiListCompareProfiles,
       apiGetProfile,
       apiRegister,
       apiLogin,

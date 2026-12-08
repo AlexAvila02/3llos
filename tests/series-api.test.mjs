@@ -6,6 +6,7 @@ import * as seriesRegister from '../functions/api/series/register.js';
 import * as seriesLogin from '../functions/api/series/login.js';
 import * as seriesLogout from '../functions/api/series/logout.js';
 import * as seriesUser from '../functions/api/series/[username].js';
+import * as seriesCompare from '../functions/api/series/compare.js';
 
 /**
  * Crea un mock en memoria compatible con la API de Cloudflare KV usada por _series-store.js.
@@ -52,6 +53,79 @@ test('GET /api/series devuelve 503 cuando falta SERIES_KV', async () => {
   assert.equal(res.status, 503);
   const body = await res.json();
   assert.equal(body.code, 'KV_NOT_CONFIGURED');
+});
+
+test('GET /api/series/compare devuelve 503 sin KV y devuelve perfiles públicos completos con KV', async () => {
+  const noKvRes = await seriesCompare.onRequestGet({ env: {} });
+  assert.equal(noKvRes.status, 503);
+  const noKvBody = await noKvRes.json();
+  assert.equal(noKvBody.code, 'KV_NOT_CONFIGURED');
+
+  const kv = createMemoryKv();
+  const env = { SERIES_KV: kv };
+
+  // Rechaza registrar el slug reservado 'compare'
+  const reservedCompare = await seriesRegister.onRequestPost({
+    env,
+    request: jsonRequest('https://example.com/api/series/register', 'POST', {
+      username: 'compare',
+      pin: '1234'
+    })
+  });
+  assert.equal(reservedCompare.status, 400);
+
+  // Registrar 2 usuarios con series puntuadas
+  await seriesRegister.onRequestPost({
+    env,
+    request: jsonRequest('https://example.com/api/series/register', 'POST', {
+      username: 'Alex',
+      pin: '1234',
+      data: {
+        seriesList: [
+          {
+            id: 's1',
+            title: 'Andor',
+            seasons: [
+              { id: 't1', number: 1, episodes: [{ id: 'e1', number: 1, title: 'Kassa', score: 9 }] }
+            ]
+          }
+        ]
+      }
+    })
+  });
+
+  await seriesRegister.onRequestPost({
+    env,
+    request: jsonRequest('https://example.com/api/series/register', 'POST', {
+      username: 'Danilo',
+      pin: '5678',
+      data: {
+        seriesList: [
+          {
+            id: 's2',
+            title: 'Andor',
+            seasons: [
+              { id: 't2', number: 1, episodes: [{ id: 'e2', number: 1, title: '', score: 8.5 }] }
+            ]
+          }
+        ]
+      }
+    })
+  });
+
+  const cmpRes = await seriesCompare.onRequestGet({ env });
+  assert.equal(cmpRes.status, 200);
+  const cmpBody = await cmpRes.json();
+  assert.equal(cmpBody.profiles.length, 2);
+  for (const p of cmpBody.profiles) {
+    assert.ok(p.slug);
+    assert.ok(p.displayName);
+    assert.ok(p.summary);
+    assert.ok(Array.isArray(p.data.seriesList));
+    assert.equal(p.pinHash, undefined);
+    assert.equal(p.pinSalt, undefined);
+    assert.equal(p.sessions, undefined);
+  }
 });
 
 test('Flujo completo de Series API: register, list, get, put, login y logout', async () => {

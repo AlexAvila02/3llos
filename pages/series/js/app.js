@@ -3,7 +3,7 @@
  * eventos de interfaz e inicialización.
  */
 (function (global) {
-  const { model, storage, chart, episodesUi, modalsUi } = global.SeriesTracker;
+  const { model, storage, chart, episodesUi, modalsUi, compare } = global.SeriesTracker;
 
   /**
    * Recolecta todas las referencias del DOM utilizadas por la aplicación.
@@ -406,7 +406,7 @@
       }
     };
 
-    ctx.openProfile = async function openProfile(slug) {
+    ctx.openProfile = async function openProfile(slug, options = {}) {
       await ctx.flushPendingSave();
 
       try {
@@ -420,9 +420,15 @@
           summary: profile.summary
         };
         ctx.state = model.sanitizeState(profile.data);
+        if (options.seriesId && ctx.state.seriesList.some((s) => s.id === options.seriesId)) {
+          ctx.state.activeSeriesId = options.seriesId;
+        }
         ctx.hoveredPointIndex = -1;
         ctx.syncStatus = ctx.isReadOnly() ? 'readonly' : (ctx.storageMode === 'local' ? 'local' : 'saved');
         ctx.updateSummaryInDirectory(profile.summary);
+        if (ctx.compare && ctx.compare.open) {
+          compare.closeCompareView(ctx, { skipRender: true, skipUrl: true });
+        }
         ctx.updateUrlForUser(profile.slug);
         ctx.renderAll();
         return true;
@@ -522,6 +528,52 @@
         modalsUi.setAccountMenuOpen(ctx, false);
       }
     });
+
+    compare.initCompare(ctx);
+
+    const openCompareBtn = document.getElementById('open-compare-btn');
+    if (openCompareBtn) {
+      openCompareBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        if (ctx.compare && ctx.compare.open) {
+          compare.closeCompareView(ctx);
+        } else {
+          compare.openCompareView(ctx);
+        }
+      });
+    }
+
+    const bannerCompareBtn = document.getElementById('banner-compare-btn');
+    if (bannerCompareBtn) {
+      bannerCompareBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        compare.openCompareView(ctx);
+      });
+    }
+
+    const compareCurrentSeriesBtn = document.getElementById('compare-current-series-btn');
+    if (compareCurrentSeriesBtn) {
+      compareCurrentSeriesBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        const { series } = ctx.getActiveContext();
+        const preselectKey = ctx.viewedProfile && series
+          ? `${ctx.viewedProfile.slug}::${series.id}`
+          : null;
+        compare.openCompareView(ctx, {
+          preselectKey,
+          includeSameTitle: true
+        });
+      });
+    }
+
+    const authCompareBtn = document.getElementById('auth-compare-btn');
+    if (authCompareBtn) {
+      authCompareBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        modalsUi.closeAuthModal(ctx);
+        compare.openCompareView(ctx);
+      });
+    }
 
     el.openUsersBtn.addEventListener('click', () => {
       ctx.playUiPop();
@@ -1039,6 +1091,10 @@
 
     window.addEventListener('resize', () => {
       if (!ctx.state) return;
+      if (ctx.compare && ctx.compare.open) {
+        compare.handleResize(ctx);
+        return;
+      }
       const { series, season } = ctx.getActiveContext();
       const stats = model.computeStats(series, season, ctx.state.chartScope);
       chart.renderChart(ctx, stats, series);
@@ -1063,6 +1119,7 @@
 
     const params = new URLSearchParams(window.location.search);
     const requestedUser = (params.get('user') || '').trim().replace(/^@+/, '');
+    const requestedView = (params.get('view') || '').trim().toLowerCase();
 
     await ctx.api.detectBackend();
     modalsUi.renderTopbarAccount(ctx);
@@ -1086,6 +1143,11 @@
         storage.persistSession(ctx, null);
         ctx.updateUrlForUser(null);
       }
+    }
+
+    if (requestedView === 'compare') {
+      await compare.openCompareView(ctx);
+      return;
     }
 
     if (!opened) {

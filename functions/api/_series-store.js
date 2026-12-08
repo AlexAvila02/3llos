@@ -22,7 +22,8 @@ export const RESERVED_SLUGS = new Set([
   'admin',
   'api',
   'new',
-  'create'
+  'create',
+  'compare'
 ]);
 
 export const MAX_BODY_BYTES = 512 * 1024;
@@ -542,6 +543,49 @@ export async function listAllProfiles(kv) {
     listComplete = Boolean(page?.list_complete);
     cursor = page?.cursor;
     if (!cursor && !listComplete) break;
+  }
+
+  profiles.sort((a, b) => {
+    const ta = a?.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+    const tb = b?.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+    return tb - ta;
+  });
+
+  return profiles;
+}
+
+/**
+ * Obtiene todos los perfiles públicos completos (incluyendo sus series) para el comparador.
+ * Nunca expone credenciales ni tokens de sesión.
+ */
+export async function listAllPublicProfiles(kv) {
+  const userKeys = [];
+  let cursor;
+  let listComplete = false;
+
+  while (!listComplete) {
+    const page = await kv.list({ prefix: 'user:', cursor });
+    const keys = Array.isArray(page?.keys) ? page.keys : [];
+    for (const keyEntry of keys) {
+      if (typeof keyEntry.name === 'string' && keyEntry.name.startsWith('user:')) {
+        userKeys.push(keyEntry.name);
+      }
+    }
+    listComplete = Boolean(page?.list_complete);
+    cursor = page?.cursor;
+    if (!cursor && !listComplete) break;
+  }
+
+  const profiles = [];
+  const BATCH_SIZE = 15;
+  for (let i = 0; i < userKeys.length; i += BATCH_SIZE) {
+    const chunk = userKeys.slice(i, i + BATCH_SIZE);
+    const records = await Promise.all(chunk.map((key) => kv.get(key, 'json')));
+    for (const record of records) {
+      if (record && record.slug) {
+        profiles.push(toPublicUserPayload(record));
+      }
+    }
   }
 
   profiles.sort((a, b) => {

@@ -14,6 +14,7 @@ test('normalizeUsernameClient normaliza acentos, espacios y rechaza reservados/c
   assert.equal(model.normalizeUsernameClient('a').ok, false);
   assert.equal(model.normalizeUsernameClient('admin').ok, false);
   assert.equal(model.normalizeUsernameClient('register').ok, false);
+  assert.equal(model.normalizeUsernameClient('compare').ok, false);
 });
 
 test('isRated, normalizeScore y formatScore manejan 0, 10, comas y valores inválidos', () => {
@@ -156,4 +157,132 @@ test('computeLinearTrend, computeMovingAverage, computeAnalytics y sanitizeChart
   assert.equal(prefs.showTrend, true);
   assert.equal(prefs.chartType, 'bar');
   assert.equal(prefs.yScaleMode, 'fixed');
+});
+
+test('normalizeSeriesTitle, buildSeriesCatalog, groupSharedSeries y computeHeadToHead funcionan correctamente', () => {
+  assert.equal(model.normalizeSeriesTitle('  Breaking   Bad!! '), 'breaking bad');
+  assert.equal(model.normalizeSeriesTitle('Shingeki no Kyojin: Época'), 'shingeki no kyojin epoca');
+
+  const profiles = [
+    {
+      slug: 'alex',
+      displayName: 'Alex',
+      updatedAt: '2026-02-01T10:00:00.000Z',
+      data: {
+        seriesList: [
+          {
+            id: 's-arcane-a',
+            title: 'Arcane',
+            seasons: [
+              {
+                id: 't1',
+                number: 1,
+                episodes: [
+                  { id: 'e1', number: 1, title: 'Uno', score: 9 },
+                  { id: 'e2', number: 2, title: 'Dos', score: 10 }
+                ]
+              },
+              {
+                id: 't2',
+                number: 2,
+                episodes: [
+                  { id: 'e3', number: 1, title: 'Tres', score: 8 }
+                ]
+              }
+            ]
+          },
+          {
+            id: 's-empty',
+            title: 'Sin ver',
+            seasons: [
+              {
+                id: 't1b',
+                number: 1,
+                episodes: [{ id: 'e4', number: 1, title: '', score: null }]
+              }
+            ]
+          },
+          {
+            id: 's-default',
+            title: 'Mi primera serie',
+            seasons: [
+              {
+                id: 't1c',
+                number: 1,
+                episodes: [{ id: 'e5', number: 1, title: '', score: 7 }]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      slug: 'calipso',
+      displayName: 'Calipso',
+      updatedAt: '2026-02-02T10:00:00.000Z',
+      data: {
+        seriesList: [
+          {
+            id: 's-arcane-c',
+            title: '  Árcane ',
+            seasons: [
+              {
+                id: 't1d',
+                number: 1,
+                episodes: [
+                  { id: 'e6', number: 1, title: '', score: 9 },
+                  { id: 'e7', number: 2, title: '', score: 8 },
+                  { id: 'e8', number: 3, title: '', score: 9.5 }
+                ]
+              }
+            ]
+          },
+          {
+            id: 's-default-c',
+            title: 'Mi primera serie',
+            seasons: [
+              {
+                id: 't1e',
+                number: 1,
+                episodes: [{ id: 'e9', number: 1, title: '', score: 8 }]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ];
+
+  const catalog = model.buildSeriesCatalog(profiles);
+  assert.equal(catalog.length, 5);
+  // Ordenados por ratedCount>0 y mejor promedio primero: Alex Arcane (9.00) luego Calipso Arcane (8.83)
+  assert.equal(catalog[0].key, 'alex::s-arcane-a');
+  assert.equal(catalog[0].avgScore, 9);
+  assert.equal(catalog[0].seasonsCount, 2);
+  assert.equal(catalog[0].maxScore, 10);
+  assert.equal(catalog[0].minScore, 8);
+  assert.equal(catalog[0].ratedPoints.length, 3);
+  assert.equal(catalog[1].key, 'calipso::s-arcane-c');
+  assert.equal(catalog[1].avgScore, 8.83);
+  // La serie sin notas debe quedar al final
+  assert.equal(catalog[catalog.length - 1].ratedCount, 0);
+  assert.equal(catalog[catalog.length - 1].avgScore, null);
+
+  // groupSharedSeries agrupa Arcane entre 2 usuarios e ignora "Mi primera serie"
+  const shared = model.groupSharedSeries(catalog);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].normalizedTitle, 'arcane');
+  assert.equal(shared[0].userCount, 2);
+  assert.equal(shared[0].entries.length, 2);
+
+  // computeHeadToHead
+  const h2h = model.computeHeadToHead(catalog[0], catalog[1]);
+  assert.equal(h2h.sameTitle, true);
+  assert.equal(h2h.avgDiff, 0.17);
+  assert.equal(h2h.commonCount, 3);
+  assert.equal(h2h.ties, 1);  // Cap 1: 9 vs 9
+  assert.equal(h2h.winsA, 1); // Cap 2: 10 vs 8
+  assert.equal(h2h.winsB, 1); // Cap 3: 8 vs 9.5
+
+  assert.equal(model.computeHeadToHead(catalog[0], catalog[catalog.length - 1]), null);
 });

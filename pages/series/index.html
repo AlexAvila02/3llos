@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Series Tracker · Papubanda</title>
   <link rel="stylesheet" href="series.css">
+  <link rel="stylesheet" href="compare.css">
 </head>
 <body>
   <div class="bg"></div>
@@ -18,6 +19,10 @@
 
     <div class="topbar-actions">
       <span class="sync-badge is-local" id="sync-status-badge" title="Estado de sincronización">● Listo</span>
+
+      <button type="button" class="btn-secondary topbar-compare-btn" id="open-compare-btn" title="Comparar puntuaciones de todas las series subidas">
+        ⚖️ Comparar
+      </button>
 
       <button type="button" class="btn-secondary topbar-users-btn" id="open-users-btn" title="Ver perfiles de otros usuarios">
         👥 Usuarios <span class="users-count-badge" id="users-count-badge">0</span>
@@ -75,48 +80,53 @@
       <button type="button" class="btn-pill" id="storage-notice-close" aria-label="Cerrar aviso">Entendido</button>
     </div>
 
-    <!-- Banner del perfil visualizado (solo lectura o propietario) -->
-    <section class="profile-banner is-readonly" id="profile-banner" hidden>
-      <div class="profile-banner-info">
-        <span class="profile-banner-badge" id="profile-banner-badge">👁️ Solo lectura</span>
-        <div class="profile-banner-texts">
-          <h2 class="profile-banner-title" id="profile-banner-title">Series Tracker</h2>
-          <p class="profile-banner-sub" id="profile-banner-sub"></p>
+    <div id="tracker-view" class="tracker-view">
+      <!-- Banner del perfil visualizado (solo lectura o propietario) -->
+      <section class="profile-banner is-readonly" id="profile-banner" hidden>
+        <div class="profile-banner-info">
+          <span class="profile-banner-badge" id="profile-banner-badge">👁️ Solo lectura</span>
+          <div class="profile-banner-texts">
+            <h2 class="profile-banner-title" id="profile-banner-title">Series Tracker</h2>
+            <p class="profile-banner-sub" id="profile-banner-sub"></p>
+          </div>
         </div>
-      </div>
-      <div class="profile-banner-actions">
-        <button type="button" class="btn-accent" id="banner-my-tracker-btn" hidden>← Volver a mi tracker</button>
-        <button type="button" class="btn-accent" id="banner-auth-btn" hidden>Crear mi tracker / Entrar</button>
-        <button type="button" class="btn-secondary" id="banner-users-btn">👥 Ver otros usuarios</button>
-        <button type="button" class="btn-secondary" id="banner-share-btn">🔗 Copiar enlace</button>
-      </div>
-    </section>
-
-    <!-- Selector y cabecera de la serie activa -->
-    <section class="glass-card series-header-card">
-      <div class="series-tabs-bar">
-        <div class="tabs-scroll" id="series-tabs" role="tablist" aria-label="Series guardadas"></div>
-        <button type="button" class="btn-accent edit-only" id="add-series-btn">+ Nueva Serie</button>
-      </div>
-
-      <div class="series-title-row">
-        <div class="title-input-group">
-          <label for="series-title-input" class="sr-only">Nombre de la serie</label>
-          <input
-            type="text"
-            id="series-title-input"
-            class="series-title-input"
-            placeholder="Nombre de la serie..."
-            maxlength="80"
-            autocomplete="off"
-          >
+        <div class="profile-banner-actions">
+          <button type="button" class="btn-accent" id="banner-my-tracker-btn" hidden>← Volver a mi tracker</button>
+          <button type="button" class="btn-accent" id="banner-auth-btn" hidden>Crear mi tracker / Entrar</button>
+          <button type="button" class="btn-secondary" id="banner-compare-btn">⚖️ Comparar series</button>
+          <button type="button" class="btn-secondary" id="banner-users-btn">👥 Ver otros usuarios</button>
+          <button type="button" class="btn-secondary" id="banner-share-btn">🔗 Copiar enlace</button>
         </div>
-        <div class="series-meta-actions edit-only">
-          <button type="button" class="btn-danger-ghost" id="delete-series-btn" title="Eliminar serie actual">
-            Eliminar serie
+      </section>
+
+      <!-- Selector y cabecera de la serie activa -->
+      <section class="glass-card series-header-card">
+        <div class="series-tabs-bar">
+          <div class="tabs-scroll" id="series-tabs" role="tablist" aria-label="Series guardadas"></div>
+          <button type="button" class="btn-accent edit-only" id="add-series-btn">+ Nueva Serie</button>
+        </div>
+
+        <div class="series-title-row">
+          <div class="title-input-group">
+            <label for="series-title-input" class="sr-only">Nombre de la serie</label>
+            <input
+              type="text"
+              id="series-title-input"
+              class="series-title-input"
+              placeholder="Nombre de la serie..."
+              maxlength="80"
+              autocomplete="off"
+            >
+          </div>
+          <button type="button" class="btn-secondary series-compare-btn" id="compare-current-series-btn" title="Comparar esta serie con las demás">
+            ⚖️ Comparar esta serie
           </button>
+          <div class="series-meta-actions edit-only">
+            <button type="button" class="btn-danger-ghost" id="delete-series-btn" title="Eliminar serie actual">
+              Eliminar serie
+            </button>
+          </div>
         </div>
-      </div>
 
       <!-- Selector de temporadas y alcance del gráfico -->
       <div class="season-bar">
@@ -323,6 +333,142 @@
 
       <div class="episodes-list" id="episodes-list"></div>
     </section>
+    </div>
+
+    <!-- Vista del Comparador de Series -->
+    <section id="compare-view" class="compare-view" hidden aria-label="Comparador de puntuaciones de series">
+      <div class="glass-card compare-header-card">
+        <div class="compare-header-info">
+          <h1 class="compare-title">⚖️ Comparador de Series</h1>
+          <p class="compare-subtitle">Compara puntuaciones capítulo a capítulo, por progreso o promedio entre todas las series subidas a la página.</p>
+          <span class="compare-meta-pill" id="compare-meta-pill">0 series · 0 usuarios</span>
+        </div>
+        <div class="compare-header-actions">
+          <button type="button" class="btn-secondary" id="compare-refresh-btn">↻ Actualizar</button>
+          <button type="button" class="btn-accent" id="compare-back-btn">← Volver al Tracker</button>
+        </div>
+      </div>
+
+      <div class="glass-card compare-selection-card">
+        <div class="compare-selection-head">
+          <div class="compare-selection-title-wrap">
+            <h2 class="section-title">Series en comparación</h2>
+            <span class="episodes-count-badge" id="compare-count-label">0 / 6 seleccionadas</span>
+          </div>
+          <div class="compare-selection-actions">
+            <button type="button" class="btn-pill" id="compare-top4-btn">🏆 Top 4 mejores</button>
+            <button type="button" class="btn-pill btn-pill-danger" id="compare-clear-btn">🧹 Limpiar</button>
+          </div>
+        </div>
+
+        <div class="compare-selected-chips" id="compare-selected-chips"></div>
+
+        <div class="compare-shared-wrap" id="compare-shared-wrap" hidden>
+          <span class="compare-shared-label">⚡ Series puntuadas por varios usuarios (comparación directa):</span>
+          <div class="compare-shared-list" id="compare-shared-list"></div>
+        </div>
+      </div>
+
+      <div class="glass-card compare-chart-card">
+        <div class="chart-header">
+          <div class="chart-title-block">
+            <h2 class="section-title">📊 Gráfico Comparativo</h2>
+            <p class="section-subtitle" id="compare-chart-subtitle">Puntuación capítulo a capítulo en orden de emisión (escala 0–10)</p>
+          </div>
+          <div class="chart-header-actions">
+            <button type="button" class="btn-secondary chart-export-btn" id="compare-export-png-btn">
+              📷 Exportar PNG
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-controls-bar compare-chart-controls" role="toolbar" aria-label="Opciones del gráfico comparativo">
+          <div class="chart-control-group">
+            <span class="chart-control-label">Modo</span>
+            <div class="chart-segmented" role="group" aria-label="Modo de comparación">
+              <button type="button" class="chart-seg-btn active" data-compare-mode="episode" aria-pressed="true">Capítulos</button>
+              <button type="button" class="chart-seg-btn" data-compare-mode="progress" aria-pressed="false">Progreso %</button>
+              <button type="button" class="chart-seg-btn" data-compare-mode="season" aria-pressed="false">Temporadas</button>
+              <button type="button" class="chart-seg-btn" data-compare-mode="summary" aria-pressed="false">Promedios</button>
+            </div>
+          </div>
+
+          <div class="chart-control-group chart-control-group-right">
+            <button type="button" class="chart-toggle-btn is-avg" id="compare-avg-toggle-btn" aria-pressed="false" title="Mostrar líneas horizontales con el promedio de cada serie">
+              <i class="toggle-dot dot-avg"></i> Promedios
+            </button>
+
+            <div class="chart-segmented" id="compare-line-group" role="group" aria-label="Estilo de línea">
+              <button type="button" class="chart-seg-btn active" data-compare-line="smooth" aria-pressed="true">Suave</button>
+              <button type="button" class="chart-seg-btn" data-compare-line="line" aria-pressed="false">Recta</button>
+            </div>
+
+            <div class="chart-segmented" role="group" aria-label="Escala vertical">
+              <button type="button" class="chart-seg-btn active" data-compare-scale="fixed" aria-pressed="true">0–10</button>
+              <button type="button" class="chart-seg-btn" data-compare-scale="auto" aria-pressed="false">Auto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-container" id="compare-chart-container">
+          <canvas id="compare-chart"></canvas>
+          <div id="compare-chart-tooltip" class="chart-tooltip" hidden></div>
+          <div id="compare-chart-empty" class="chart-empty" hidden>
+            <p>Selecciona al menos una serie con capítulos puntuados.</p>
+            <span>Elige series del catálogo inferior para dibujar la comparativa.</span>
+          </div>
+        </div>
+
+        <div class="compare-chart-legend" id="compare-chart-legend" hidden></div>
+      </div>
+
+      <article class="glass-card compare-h2h-card" id="compare-h2h-card" hidden>
+        <div id="compare-h2h-body"></div>
+      </article>
+
+      <article class="glass-card compare-table-card" id="compare-table-card" hidden>
+        <h2 class="section-title">📋 Tabla Comparativa</h2>
+        <div class="compare-table-scroll" id="compare-table-wrap"></div>
+      </article>
+
+      <div class="glass-card compare-catalog-card">
+        <div class="compare-catalog-head">
+          <div class="toolbar-title-group">
+            <h2 class="section-title">🗂️ Catálogo y Ranking Global de Series</h2>
+            <span class="episodes-count-badge" id="compare-catalog-count">0 resultados</span>
+          </div>
+        </div>
+
+        <div class="compare-catalog-toolbar">
+          <input
+            type="search"
+            id="compare-search-input"
+            class="field-input"
+            placeholder="Buscar serie o usuario..."
+            autocomplete="off"
+          >
+          <select id="compare-user-filter" class="field-input compare-select" aria-label="Filtrar por usuario">
+            <option value="all">Todos los usuarios</option>
+          </select>
+          <select id="compare-sort-select" class="field-input compare-select" aria-label="Ordenar catálogo">
+            <option value="avg_desc">Mejor promedio</option>
+            <option value="avg_asc">Menor promedio</option>
+            <option value="rated_desc">Más caps puntuados</option>
+            <option value="max_desc">Mejor capítulo (Máx)</option>
+            <option value="title_asc">Nombre (A–Z)</option>
+          </select>
+          <label class="compare-only-rated-label">
+            <input type="checkbox" id="compare-only-rated" checked>
+            <span>Solo con notas</span>
+          </label>
+        </div>
+
+        <div class="compare-catalog-grid" id="compare-catalog-list"></div>
+        <div class="compare-catalog-empty" id="compare-catalog-empty" hidden>
+          No se encontraron series que coincidan con los filtros actuales.
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer" id="tracker-footer">
@@ -452,8 +598,11 @@
 
       <div class="auth-modal-footer">
         <div class="auth-browse-row">
-          <span>¿Solo querés ver puntajes de otros?</span>
-          <button type="button" class="btn-pill" id="browse-others-btn">Explorar usuarios →</button>
+          <span>¿Solo querés ver o comparar puntajes?</span>
+          <div class="auth-browse-actions">
+            <button type="button" class="btn-pill" id="auth-compare-btn">⚖️ Comparar series</button>
+            <button type="button" class="btn-pill" id="browse-others-btn">Explorar usuarios →</button>
+          </div>
         </div>
         <div class="auth-quick-profiles" id="auth-quick-profiles" hidden></div>
       </div>
@@ -500,6 +649,8 @@
   <script src="js/chart.js"></script>
   <script src="js/episodes-ui.js"></script>
   <script src="js/modals-ui.js"></script>
+  <script src="js/compare-chart.js"></script>
+  <script src="js/compare.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
