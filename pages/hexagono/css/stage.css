@@ -1,0 +1,298 @@
+﻿/* Grilla principal y escenario interactivo del hexÃ¡gono */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(320px, 0.92fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.stage-card {
+  padding: 14px;
+  overflow: hidden;
+}
+
+.hex-stage {
+  --active-accent: #818cf8;
+  --active-accent-soft: rgba(129, 140, 248, 0.22);
+  --spot-x: 50%;
+  --spot-y: 50%;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 860 / 650;
+  min-height: 360px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--active-accent-soft), rgba(8, 12, 24, 0.75) 68%),
+    rgba(6, 10, 20, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  user-select: none;
+  transition: background 0.35s ease;
+}
+
+.hex-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--spot-x) var(--spot-y),
+    color-mix(in srgb, var(--active-accent) 28%, transparent),
+    transparent 70%
+  );
+  transition: opacity 0.28s ease;
+}
+
+.hex-stage.is-pointer-inside .hex-spotlight {
+  opacity: 1;
+}
+
+.hex-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hex-tilt-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hex-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Elementos SVG animados */
+.hex-orbit-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  transform-origin: 0 0;
+}
+
+.hex-orbit-ring.is-outer {
+  stroke-width: 1.2;
+  stroke-dasharray: 8 10 2 10;
+  animation: hexSpin 56s linear infinite;
+}
+
+.hex-orbit-ring.is-inner {
+  stroke-width: 1;
+  stroke-dasharray: 3 9;
+  stroke: rgba(129, 140, 248, 0.22);
+  animation: hexSpinReverse 38s linear infinite;
+}
+
+@keyframes hexSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hexSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+.hex-center-label {
+  fill: rgba(226, 232, 240, 0.55);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.hex-sector {
+  cursor: pointer;
+  outline: none;
+}
+
+.hex-sector-poly {
+  opacity: 0.26;
+  transition: opacity 0.28s ease, filter 0.28s ease;
+}
+
+.hex-sector-edge {
+  opacity: 0.16;
+  transition: opacity 0.28s ease, stroke-width 0.28s ease;
+}
+
+.hex-sector:hover .hex-sector-poly,
+.hex-sector.is-active .hex-sector-poly {
+  opacity: 0.84;
+  filter: url(#hex-glow-soft);
+}
+
+.hex-sector:hover .hex-sector-edge,
+.hex-sector.is-active .hex-sector-edge {
+  opacity: 1;
+  stroke-width: 3.6;
+}
+
+.hex-vertex {
+  cursor: pointer;
+  outline: none;
+}
+
+.hex-vertex-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.hex-vertex-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.hex-vertex:hover .hex-vertex-halo,
+.hex-vertex.is-active .hex-vertex-halo {
+  transform: scale(1.28);
+  animation: hexPulse 1.8s ease-in-out infinite;
+}
+
+.hex-vertex:hover .hex-vertex-core,
+.hex-vertex.is-active .hex-vertex-core {
+  transform: scale(1.14);
+  filter: url(#hex-glow-soft);
+}
+
+@keyframes hexPulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
+}
+
+.hex-vertex-emoji {
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.hex-vertex-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  transition: fill 0.2s ease;
+}
+
+.hex-vertex-dim {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.hex-tether {
+  animation: dashFlow 1.5s linear infinite;
+}
+
+@keyframes dashFlow {
+  to { stroke-dashoffset: -24; }
+}
+
+.hex-node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.26s ease;
+}
+
+.hex-node.is-editable {
+  cursor: grab;
+}
+
+.hex-node.is-dragging {
+  cursor: grabbing;
+}
+
+.hex-node.is-dimmed {
+  opacity: 0.32;
+}
+
+.hex-node-ring,
+.hex-node-circle,
+.hex-node-pill {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.2s ease, filter 0.24s ease;
+}
+
+.hex-node:hover .hex-node-circle,
+.hex-node.is-hovered .hex-node-circle,
+.hex-node.is-selected .hex-node-circle {
+  transform: scale(1.16);
+  filter: url(#hex-glow-soft);
+}
+
+.hex-node:hover .hex-node-ring,
+.hex-node.is-hovered .hex-node-ring,
+.hex-node.is-selected .hex-node-ring {
+  transform: scale(1.28);
+}
+
+.hex-node-emoji {
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.hex-node-label {
+  fill: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.hex-tooltip {
+  --tip-accent: #818cf8;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  width: 230px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(9, 14, 28, 0.92);
+  border: 1px solid color-mix(in srgb, var(--tip-accent) 55%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), 0 0 22px color-mix(in srgb, var(--tip-accent) 26%, transparent);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  transition: transform 0.12s ease-out;
+}
+
+.hex-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hex-tip-emoji { font-size: 20px; }
+.hex-tip-name { font-weight: 800; font-size: 14px; }
+.hex-tip-alias { font-size: 11.5px; color: var(--text-muted); }
+
+.hex-tip-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hex-tip-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pill-color) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pill-color) 48%, transparent);
+}
+
+.hex-tip-pill.is-secondary { opacity: 0.85; }
+.hex-tip-hint { margin-top: 7px; font-size: 10.5px; color: var(--text-soft); }
+
+.stage-legend {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+

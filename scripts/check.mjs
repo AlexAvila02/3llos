@@ -2,9 +2,10 @@
  * Verificador estático del proyecto Papubanda:
  * 1. Sintaxis de todos los .js / .mjs propios.
  * 2. Imports y exports ES relativos existentes.
- * 3. Referencias locales (src/href) existentes en HTML.
- * 4. Handlers inline (onclick/onchange/oninput) definidos en el HTML o en sus scripts.
- * 5. Reporte informativo de archivos mayores a 650 líneas.
+ * 3. Imports CSS (@import) relativos existentes.
+ * 4. Referencias locales (src/href) existentes en HTML.
+ * 5. Handlers inline (onclick/onchange/oninput) definidos en el HTML o en sus scripts.
+ * 6. Reporte informativo de archivos mayores a 650 líneas.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -90,6 +91,28 @@ function checkEsImports(files, errors) {
       const target = path.resolve(path.dirname(fullPath), spec);
       if (!fs.existsSync(target)) {
         errors.push(`[IMPORT ROTO] ${relPosix} -> ${spec}`);
+      }
+    }
+  }
+  return checked;
+}
+
+function checkCssImports(files, errors) {
+  const cssImportRe = /@import\s+(?:url\(\s*['"]?([^'")]+)['"]?\s*\)|['"]([^'"]+)['"])/gi;
+  let checked = 0;
+  for (const { fullPath, relPosix } of files) {
+    if (!relPosix.endsWith('.css')) continue;
+    const css = fs.readFileSync(fullPath, 'utf8');
+    let match;
+    while ((match = cssImportRe.exec(css))) {
+      const rawSpec = (match[1] || match[2] || '').split(/[?#]/)[0].trim();
+      if (!rawSpec || /^(https?:|data:)/i.test(rawSpec)) continue;
+      checked += 1;
+      const target = rawSpec.startsWith('/')
+        ? path.resolve(ROOT, rawSpec.slice(1))
+        : path.resolve(path.dirname(fullPath), rawSpec);
+      if (!fs.existsSync(target)) {
+        errors.push(`[CSS IMPORT ROTO] ${relPosix} -> ${rawSpec}`);
       }
     }
   }
@@ -215,11 +238,12 @@ function main() {
 
   const jsCount = checkJsSyntax(files, errors);
   const importCount = checkEsImports(files, errors);
+  const cssImportCount = checkCssImports(files, errors);
   const refCount = checkHtmlReferences(files, errors, warnings);
   const handlerCount = checkInlineHandlers(files, errors);
   const largeFiles = reportLargeFiles(files);
 
-  console.log(`check.mjs: ${jsCount} JS/MJS, ${importCount} imports ES, ${refCount} refs HTML, ${handlerCount} handlers inline.`);
+  console.log(`check.mjs: ${jsCount} JS/MJS, ${importCount} imports ES, ${cssImportCount} imports CSS, ${refCount} refs HTML, ${handlerCount} handlers inline.`);
 
   for (const w of warnings) {
     console.warn(w);
