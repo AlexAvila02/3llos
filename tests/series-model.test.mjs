@@ -517,6 +517,83 @@ test('selección de 1 o varias temporadas y resolución de nota final funcionan 
   assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'series', 'season').score, 8.2);
 });
 
+test('extraScores (banda sonora, opening, animacion) se sanean y resuelven por temporada o serie', () => {
+  assert.deepEqual(model.createEmptyExtraScores(), {
+    soundtrack: null,
+    opening: null,
+    animation: null
+  });
+  assert.equal(model.hasAnyExtraScores(model.createEmptyExtraScores()), false);
+  assert.equal(model.hasAnyExtraScores({ soundtrack: 0, opening: null, animation: null }), true);
+
+  const sanitizedExtra = model.sanitizeExtraScores({
+    soundtrack: '9,25',
+    opening: '14',
+    animation: 'abc'
+  });
+  assert.deepEqual(sanitizedExtra, {
+    soundtrack: 9.25,
+    opening: 10,
+    animation: null
+  });
+
+  const sanitized = model.sanitizeState({
+    chartScope: 'seasons',
+    seriesList: [
+      {
+        id: 's-mob',
+        title: 'Mob Psycho 100',
+        extraScores: { soundtrack: '9,4', opening: 10, animation: '9,85' },
+        activeSeasonId: 't1',
+        selectedSeasonIds: ['t1', 't2'],
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            extraScores: { soundtrack: 8.5, opening: '9,5', animation: 9.2 },
+            episodes: [{ id: 'e1', number: 1, title: '', score: 8.5 }]
+          },
+          {
+            id: 't2',
+            number: 2,
+            episodes: [{ id: 'e2', number: 1, title: '', score: 9.5 }]
+          }
+        ]
+      }
+    ]
+  });
+
+  const series = sanitized.seriesList[0];
+  assert.deepEqual(series.extraScores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
+  assert.deepEqual(series.seasons[0].extraScores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
+  assert.deepEqual(series.seasons[1].extraScores, { soundtrack: null, opening: null, animation: null });
+
+  const seasonAuto = model.getEffectiveExtraScores(series, series.seasons[0], 'season');
+  assert.equal(seasonAuto.targetType, 'season');
+  assert.equal(seasonAuto.hasAny, true);
+  assert.deepEqual(seasonAuto.scores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
+
+  const seasonsMultiAuto = model.getEffectiveExtraScores(series, series.seasons[0], 'seasons');
+  assert.equal(seasonsMultiAuto.targetType, 'series');
+  assert.deepEqual(seasonsMultiAuto.scores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
+
+  series.selectedSeasonIds = ['t2'];
+  const seasonsSingleEmpty = model.getEffectiveExtraScores(series, series.seasons[0], 'seasons');
+  assert.equal(seasonsSingleEmpty.targetType, 'season');
+  assert.equal(seasonsSingleEmpty.season.id, 't2');
+  assert.equal(seasonsSingleEmpty.hasAny, false);
+
+  const manualSeries = model.getEffectiveExtraScores(series, series.seasons[0], 'season', 'series');
+  assert.equal(manualSeries.targetType, 'series');
+  assert.equal(manualSeries.badge, 'Serie');
+  assert.deepEqual(manualSeries.scores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
+
+  const manualSeason = model.getEffectiveExtraScores(series, series.seasons[0], 'series', 'season');
+  assert.equal(manualSeason.targetType, 'season');
+  assert.equal(manualSeason.badge, 'T1');
+  assert.deepEqual(manualSeason.scores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
+});
+
 test('soporte de juegos (por avance y por aspectos), etiquetas dinámicas y catálogo separado funcionan correctamente', () => {
   const gameAspects = model.createMediaItem({
     title: 'Elden Ring',

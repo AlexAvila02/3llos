@@ -408,6 +408,76 @@
       });
     }
 
+    const applyEffectiveExtraScore = (key, nextVal) => {
+      if (!key) return;
+      const { series, season } = ctx.getActiveContext();
+      const resolved = model.getEffectiveExtraScores(series, season, ctx.state.chartScope, ctx.extraScoresTarget);
+      const targetObj = resolved.targetType === 'season' && resolved.season ? resolved.season : series;
+      targetObj.extraScores = model.sanitizeExtraScores(targetObj.extraScores);
+      targetObj.extraScores[key] = nextVal;
+      episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+      ctx.saveState();
+    };
+
+    const setExtraScoresTarget = (target) => {
+      const { series, season } = ctx.getActiveContext();
+      const current = model.getEffectiveExtraScores(series, season, ctx.state.chartScope, ctx.extraScoresTarget);
+      if (current.targetType === target && ctx.extraScoresTarget === target) return;
+      ctx.playUiPop();
+      ctx.extraScoresTarget = target;
+      episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+    };
+
+    if (el.extraScoresSeasonBtn) {
+      el.extraScoresSeasonBtn.addEventListener('click', () => setExtraScoresTarget('season'));
+    }
+
+    if (el.extraScoresSeriesBtn) {
+      el.extraScoresSeriesBtn.addEventListener('click', () => setExtraScoresTarget('series'));
+    }
+
+    if (el.extraScoreInputs) {
+      el.extraScoreInputs.forEach((input) => {
+        const key = input.dataset.extraKey;
+        input.addEventListener('input', (e) => {
+          if (ctx.isReadOnly()) return;
+          const raw = e.target.value.trim();
+          if (raw === '') {
+            applyEffectiveExtraScore(key, null);
+            return;
+          }
+          const normalizedText = raw.replace(',', '.');
+          if (normalizedText === '.') return;
+          const val = model.normalizeScore(normalizedText);
+          if (val !== null) {
+            applyEffectiveExtraScore(key, val);
+          }
+        });
+
+        input.addEventListener('blur', () => {
+          const { series, season } = ctx.getActiveContext();
+          const resolved = model.getEffectiveExtraScores(series, season, ctx.state.chartScope, ctx.extraScoresTarget);
+          const val = key ? resolved.scores[key] : null;
+          input.value = model.isRated(val) ? String(val) : '';
+          episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+        });
+      });
+    }
+
+    if (el.extraScoreClearBtns) {
+      el.extraScoreClearBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (ctx.isReadOnly()) return;
+          const key = btn.dataset.extraClear;
+          if (!key) return;
+          ctx.playUiPop();
+          const matchingInput = Array.from(el.extraScoreInputs || []).find((inp) => inp.dataset.extraKey === key);
+          if (matchingInput) matchingInput.value = '';
+          applyEffectiveExtraScore(key, null);
+        });
+      });
+    }
+
     el.addSeriesBtn.addEventListener('click', () => {
       if (ctx.isReadOnly()) return;
       ctx.playUiPop();
@@ -426,6 +496,7 @@
       }
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
+      ctx.extraScoresTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -458,6 +529,7 @@
       }
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
+      ctx.extraScoresTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -494,6 +566,7 @@
         name: labels.ratingMode === 'aspects' ? `DLC / Parte ${nextNum}` : '',
         color: '',
         finalScore: null,
+        extraScores: model.createEmptyExtraScores(),
         arcs: [],
         episodes: initialEpisodes
       });
@@ -596,6 +669,8 @@
           }
           ctx.state = model.sanitizeState(parsed);
           ctx.activeArcFilter = null;
+          ctx.finalScoreTarget = 'auto';
+          ctx.extraScoresTarget = 'auto';
           ctx.hiddenCompareSegments.clear();
           ctx.internalCompareHover = null;
           ctx.hoveredPointIndex = -1;
@@ -624,6 +699,7 @@
       ctx.playUiPop();
       ctx.state.chartScope = scope;
       ctx.finalScoreTarget = 'auto';
+      ctx.extraScoresTarget = 'auto';
       ctx.hoveredPointIndex = -1;
       ctx.internalCompareHover = null;
       if (el.chartTooltip) el.chartTooltip.hidden = true;

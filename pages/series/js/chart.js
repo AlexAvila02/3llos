@@ -111,6 +111,93 @@
   }
 
   /**
+   * Resuelve las puntuaciones extra (banda sonora, opening, animación) para exportar PNG,
+   * respetando el alcance activo y usando respaldo automático en obras de 1 sola sección.
+   */
+  function resolveExportExtraScores(appCtx, series, targetSeason, defaultScope) {
+    if (appCtx.extraScoresTarget === 'season' || appCtx.extraScoresTarget === 'series') {
+      const manual = model.getEffectiveExtraScores(
+        series,
+        targetSeason,
+        appCtx.state.chartScope,
+        appCtx.extraScoresTarget
+      );
+      if (manual.hasAny) return manual;
+    }
+
+    const resolved = model.getEffectiveExtraScores(series, targetSeason, defaultScope, 'auto');
+    if (resolved.hasAny) return resolved;
+
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    if (seasons.length === 1) {
+      const fallbackScope = defaultScope === 'series' ? 'season' : 'series';
+      const singleFallback = model.getEffectiveExtraScores(series, seasons[0], fallbackScope, 'auto');
+      if (singleFallback.hasAny) return singleFallback;
+    }
+
+    return resolved;
+  }
+
+  /**
+   * Dibuja una fila centrada de píldoras con las notas extra puntuadas debajo del marco del gráfico.
+   */
+  function drawExportExtraScoresBar(c, width, barY, extraScores) {
+    const fields = (model.EXTRA_RATING_FIELDS || []).filter((f) => model.isRated(extraScores?.[f.key]));
+    if (fields.length === 0) return;
+
+    const pillH = 34;
+    const gap = 14;
+    const padX = 16;
+    const items = fields.map((field) => {
+      const val = extraScores[field.key];
+      const labelText = `${field.icon} ${field.label}`;
+      const scoreText = model.formatScore(val);
+      c.font = '700 13px system-ui, -apple-system, sans-serif';
+      const labelW = c.measureText(labelText).width;
+      c.font = '800 14px system-ui, -apple-system, sans-serif';
+      const scoreW = c.measureText(scoreText).width;
+      const innerGap = 10;
+      const pillW = padX * 2 + labelW + innerGap + scoreW;
+      return {
+        labelText,
+        scoreText,
+        labelW,
+        innerGap,
+        pillW,
+        scoreHex: model.getScoreHexColor(val)
+      };
+    });
+
+    const totalW = items.reduce((acc, it) => acc + it.pillW, 0) + gap * (items.length - 1);
+    let cursorX = Math.max(36, (width - totalW) / 2);
+
+    c.save();
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const centerY = barY + pillH / 2;
+
+    items.forEach((it) => {
+      c.fillStyle = 'rgba(255, 255, 255, 0.055)';
+      c.strokeStyle = cc.hexToRgba(it.scoreHex, 0.48);
+      c.lineWidth = 1.2;
+      cc.drawRoundedRect(c, cursorX, barY, it.pillW, pillH, 10);
+      c.fill();
+      c.stroke();
+
+      c.font = '700 13px system-ui, -apple-system, sans-serif';
+      c.fillStyle = '#cbd5e1';
+      c.fillText(it.labelText, cursorX + padX, centerY);
+
+      c.font = '800 14px system-ui, -apple-system, sans-serif';
+      c.fillStyle = it.scoreHex;
+      c.fillText(it.scoreText, cursorX + padX + it.labelW + it.innerGap, centerY);
+
+      cursorX += it.pillW + gap;
+    });
+    c.restore();
+  }
+
+  /**
    * Exporta el gráfico actual a un archivo PNG de alta resolución listo para compartir.
    */
   function exportChartPng(appCtx, stats, series, season) {
@@ -130,15 +217,6 @@
       return;
     }
 
-    const width = 1280;
-    const height = 680;
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
-    const c = offscreen.getContext('2d');
-
-    cc.drawExportBackdrop(c, width, height);
-
     // Cabecera del PNG: nombre de la obra, sección correspondiente, promedio y nota final
     const chartScope = appCtx.state.chartScope;
     const isSeriesScope = chartScope === 'series';
@@ -148,6 +226,7 @@
     let scopeLabel;
     let activeAvg;
     let effectiveFinal;
+    let effectiveExtra;
     let exportFilenameScope = chartScope;
     let exportSingleSeason = season;
 
@@ -163,10 +242,14 @@
         effectiveFinal = visibleSeasons.length === 1
           ? resolveExportFinalScore(appCtx, series, visibleSeasons[0], 'season')
           : resolveExportFinalScore(appCtx, series, season, 'series');
+        effectiveExtra = visibleSeasons.length === 1
+          ? resolveExportExtraScores(appCtx, series, visibleSeasons[0], 'season')
+          : resolveExportExtraScores(appCtx, series, season, 'series');
       } else {
         scopeLabel = `${model.getSeasonLabel(season, false, series)} · ${labels.groupPluralCap}`;
         activeAvg = stats.seasonAvg;
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'season');
+        effectiveExtra = resolveExportExtraScores(appCtx, series, season, 'season');
       }
     } else {
       const ratedSeasonIds = Array.isArray(stats?.scopeRated)
@@ -190,17 +273,31 @@
       if (appCtx.finalScoreTarget === 'season' && singlePlottedSeason) {
         scopeLabel = model.getSeasonLabel(singlePlottedSeason, false, series);
         effectiveFinal = resolveExportFinalScore(appCtx, series, singlePlottedSeason, 'season');
+        effectiveExtra = resolveExportExtraScores(appCtx, series, singlePlottedSeason, 'season');
         exportFilenameScope = 'season';
         exportSingleSeason = singlePlottedSeason;
       } else if (appCtx.finalScoreTarget === 'series' && allSeriesRatedPlotted) {
         scopeLabel = labels.wholeLabel;
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'series');
+        effectiveExtra = resolveExportExtraScores(appCtx, series, season, 'series');
         exportFilenameScope = 'series';
       } else {
         scopeLabel = model.formatSeasonsScopeLabel(series, season, chartScope, stats.selectedSeasons);
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, chartScope);
+        effectiveExtra = resolveExportExtraScores(appCtx, series, season, chartScope);
       }
     }
+
+    const width = 1280;
+    const baseHeight = 680;
+    const extraBarH = effectiveExtra && effectiveExtra.hasAny ? 54 : 0;
+    const height = baseHeight + extraBarH;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = width;
+    offscreen.height = height;
+    const c = offscreen.getContext('2d');
+
+    cc.drawExportBackdrop(c, width, height);
 
     const avgText = `Prom: ${activeAvg !== null ? activeAvg.toFixed(2) : '—'}`;
     const hasFinalScore = model.isRated(effectiveFinal.score);
@@ -258,7 +355,7 @@
     c.fillStyle = 'rgba(0, 0, 0, 0.26)';
     c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
     c.lineWidth = 1.5;
-    cc.drawRoundedRect(c, 36, 94, width - 72, height - 130, 18);
+    cc.drawRoundedRect(c, 36, 94, width - 72, baseHeight - 130, 18);
     c.fill();
     c.stroke();
 
@@ -292,7 +389,7 @@
         alignMode: appCtx.compareInternalAlign || 'episode',
         prefs,
         hoverState: null,
-        padOverride: { top: 144, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 144, right: 68, bottom: 78 + extraBarH, left: 88 }
       });
     } else {
       core.drawChartCore(c, {
@@ -305,8 +402,12 @@
         chartScope: appCtx.state.chartScope,
         prefs,
         hoveredPointIndex: -1,
-        padOverride: { top: 134, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 134, right: 68, bottom: 78 + extraBarH, left: 88 }
       });
+    }
+
+    if (effectiveExtra && effectiveExtra.hasAny) {
+      drawExportExtraScoresBar(c, width, baseHeight - 20, effectiveExtra.scores);
     }
 
     const slugTitle = title

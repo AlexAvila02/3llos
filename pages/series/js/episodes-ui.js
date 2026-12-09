@@ -145,6 +145,7 @@
     }
 
     syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
+    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
 
     if (arcsUi) {
       arcsUi.renderArcsBar(ctx, stats, series, activeSeason);
@@ -216,6 +217,71 @@
   }
 
   /**
+   * Actualiza los botones de ámbito y los valores de Banda sonora, Opening y Animación.
+   */
+  function syncExtraScoresUi(el, series, activeSeason, chartScope = 'season', extraScoresTarget = 'auto', isReadOnly = false) {
+    if (!el.extraScoresBar || !el.extraScoreInputs) return;
+
+    const labels = model.getMediaLabels(series);
+    const resolved = model.getEffectiveExtraScores(series, activeSeason, chartScope, extraScoresTarget);
+    const selectedSeasons = model.getSelectedSeasons(series, activeSeason, chartScope);
+    const seasonForBtn = (resolved.targetType === 'season' && resolved.season)
+      ? resolved.season
+      : (chartScope === 'seasons' && selectedSeasons.length === 1 ? selectedSeasons[0] : activeSeason)
+        || (Array.isArray(series?.seasons) ? series.seasons[0] : null);
+    const seasonTitle = seasonForBtn ? model.getSeasonLabel(seasonForBtn, false, series) : 'la sección actual';
+    const seasonHasAny = model.hasAnyExtraScores(seasonForBtn?.extraScores);
+    const seriesHasAny = model.hasAnyExtraScores(series?.extraScores);
+
+    el.extraScoresBar.hidden = Boolean(isReadOnly && !seasonHasAny && !seriesHasAny);
+
+    if (el.extraScoresSeasonBtn) {
+      const isSeasonActive = resolved.targetType === 'season';
+      el.extraScoresSeasonBtn.textContent = seasonForBtn
+        ? `${labels.sectionPrefix}${seasonForBtn.number}`
+        : labels.sectionShort;
+      el.extraScoresSeasonBtn.classList.toggle('active', isSeasonActive);
+      el.extraScoresSeasonBtn.classList.toggle('has-score', seasonHasAny);
+      el.extraScoresSeasonBtn.setAttribute('aria-pressed', String(isSeasonActive));
+      el.extraScoresSeasonBtn.title = `Puntuar banda sonora, opening y animación de ${seasonTitle}`;
+    }
+
+    if (el.extraScoresSeriesBtn) {
+      const isSeriesActive = resolved.targetType === 'series';
+      el.extraScoresSeriesBtn.textContent = labels.wholeScopeShort;
+      el.extraScoresSeriesBtn.classList.toggle('active', isSeriesActive);
+      el.extraScoresSeriesBtn.classList.toggle('has-score', seriesHasAny);
+      el.extraScoresSeriesBtn.setAttribute('aria-pressed', String(isSeriesActive));
+      el.extraScoresSeriesBtn.title = `Puntuar banda sonora, opening y animación de ${labels.wholeLabel.toLowerCase()}`;
+    }
+
+    const clearBtnByKey = new Map();
+    if (el.extraScoreClearBtns) {
+      el.extraScoreClearBtns.forEach((btn) => {
+        if (btn.dataset.extraClear) {
+          clearBtnByKey.set(btn.dataset.extraClear, btn);
+        }
+      });
+    }
+
+    el.extraScoreInputs.forEach((input) => {
+      const key = input.dataset.extraKey;
+      const val = key ? resolved.scores[key] : null;
+      const rated = model.isRated(val);
+
+      if (document.activeElement !== input) {
+        input.value = rated ? String(val) : '';
+      }
+      input.className = `extra-score-input ${model.getScoreColorClass(val)}`;
+
+      const clearBtn = key ? clearBtnByKey.get(key) : null;
+      if (clearBtn) {
+        clearBtn.hidden = !rated;
+      }
+    });
+  }
+
+  /**
    * Renderiza las pestañas de series/juegos y sus secciones (temporadas, partes o evaluaciones).
    */
   function renderSeriesAndSeasons(ctx, series, activeSeason) {
@@ -273,6 +339,7 @@
             state.activeSeriesId = item.id;
             ctx.activeArcFilter = null;
             ctx.finalScoreTarget = 'auto';
+            ctx.extraScoresTarget = 'auto';
             if (ctx.hiddenCompareSegments) ctx.hiddenCompareSegments.clear();
             ctx.internalCompareHover = null;
             ctx.hoveredPointIndex = -1;
@@ -291,6 +358,7 @@
       el.seriesTitleInput.value = series.title;
     }
     syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
+    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
 
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 
@@ -770,6 +838,7 @@
     renderStats,
     renderSeriesAndSeasons,
     syncSeriesFinalScoreUi,
+    syncExtraScoresUi,
     syncEpisodeRowsVisualState,
     createEpisodeRow,
     renderEpisodesList
