@@ -37,6 +37,15 @@ body.read-only .series-final-score-input::-webkit-outer-spin-button {
   margin: 0;
 }
 
+body.read-only .extra-score-input {
+  pointer-events: none;
+  border-color: transparent;
+  background: transparent;
+  width: auto;
+  min-width: 34px;
+  padding: 2px 4px;
+}
+
 body.read-only .episode-row {
   grid-template-columns: 1fr auto;
 }
@@ -98,12 +107,23 @@ body.read-only .episode-row {
   .quick-score-buttons {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+  .extra-scores-grid {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .extra-score-item {
+    flex: 1 1 160px;
+    justify-content: space-between;
+  }
 }
 
 @media (max-width: 480px) {
   .series-final-score-box {
     max-width: 100%;
     flex-wrap: wrap;
+  }
+  .extra-score-item {
+    flex: 1 1 100%;
   }
   .kpi-grid {
     grid-template-columns: 1fr;

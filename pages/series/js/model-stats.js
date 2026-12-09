@@ -24,6 +24,9 @@
       showSegments: typeof src.showSegments === 'boolean' ? src.showSegments : defaults.showSegments,
       showSeasonPrefix: typeof src.showSeasonPrefix === 'boolean' ? src.showSeasonPrefix : defaults.showSeasonPrefix,
       chartType: ['smooth', 'line', 'bar'].includes(src.chartType) ? src.chartType : defaults.chartType,
+      aspectsChartType: ['smooth', 'line', 'bar'].includes(src.aspectsChartType)
+        ? src.aspectsChartType
+        : defaults.aspectsChartType,
       yScaleMode: ['fixed', 'auto'].includes(src.yScaleMode) ? src.yScaleMode : defaults.yScaleMode
     };
   }
@@ -135,7 +138,7 @@
   /**
    * Construye resúmenes de arcos de una temporada a partir de sus episodios y puntos puntuados.
    */
-  function buildSeasonArcSummaries(season, seasonIdx, seasonRatedPoints) {
+  function buildSeasonArcSummaries(season, seasonIdx, seasonRatedPoints, series = null) {
     const arcs = Array.isArray(season?.arcs) ? season.arcs : [];
     return arcs.map((arc) => {
       const range = core.getArcEpisodeRange(season, arc.id);
@@ -144,7 +147,7 @@
         id: arc.id,
         seasonId: season.id,
         seasonNumber: season.number,
-        seasonLabel: core.getSeasonLabel(season, true),
+        seasonLabel: core.getSeasonLabel(season, true, series),
         seasonIdx,
         name: arc.name,
         color: arc.color,
@@ -255,8 +258,8 @@
         id: sea.id,
         number: sea.number,
         name: seaName,
-        label: core.getSeasonLabel(sea, false),
-        shortLabel: core.getSeasonLabel(sea, true),
+        label: core.getSeasonLabel(sea, false, series),
+        shortLabel: core.getSeasonLabel(sea, true, series),
         color: seaColor,
         totalEpisodes: sea.episodes.length,
         ratedCount: seaRatedPoints.length,
@@ -266,10 +269,10 @@
         ratedPoints: seaRatedPoints
       });
 
-      allArcSummaries.push(...buildSeasonArcSummaries(sea, seaIdx, seaRatedPoints));
+      allArcSummaries.push(...buildSeasonArcSummaries(sea, seaIdx, seaRatedPoints, series));
     });
 
-    const seasonArcSummaries = buildSeasonArcSummaries(activeSeason, activeSeasonIdx, seasonRated);
+    const seasonArcSummaries = buildSeasonArcSummaries(activeSeason, activeSeasonIdx, seasonRated, series);
 
     const seasonAvg = seasonRated.length
       ? seasonRated.reduce((acc, item) => acc + item.score, 0) / seasonRated.length
@@ -366,6 +369,10 @@
 
     const hasAnyArcInScope = pointsData.some((p) => Boolean(p.arcId));
     const seasonById = new Map(seasons.map((sea) => [sea.id, sea]));
+    const labels = typeof core.getMediaLabels === 'function' ? core.getMediaLabels(series) : null;
+    const defaultGroupName = labels ? labels.groupSingularCap : 'Arco';
+    const unassignedLabel = labels ? `Sin ${labels.groupSingular}` : 'Sin arco';
+    const sectionPrefix = labels ? labels.sectionPrefix : 'T';
     const palette = core.SEGMENT_PALETTE;
     const segments = [];
 
@@ -381,13 +388,13 @@
           key = `arc:${item.arcId}`;
           kind = 'arc';
           id = item.arcId;
-          name = item.arcName || 'Arco';
+          name = item.arcName || defaultGroupName;
           color = item.arcColor || palette[0];
         } else {
           key = '__none__';
           kind = 'unassigned';
           id = null;
-          name = 'Sin arco';
+          name = unassignedLabel;
           color = null;
         }
       } else if (hasAnyArcInScope) {
@@ -395,20 +402,20 @@
           key = `arc:${item.seasonId}:${item.arcId}`;
           kind = 'arc';
           id = item.arcId;
-          name = item.arcName || 'Arco';
+          name = item.arcName || defaultGroupName;
           color = item.arcColor || item.seasonColor || palette[0];
         } else if (visibleSeasonCount > 1) {
           const seaObj = seasonById.get(item.seasonId);
           key = `season:${item.seasonId}`;
           kind = 'season';
           id = item.seasonId;
-          name = seaObj ? core.getSeasonLabel(seaObj, true) : `T${item.seasonNumber}`;
+          name = seaObj ? core.getSeasonLabel(seaObj, true, series) : `${sectionPrefix}${item.seasonNumber}`;
           color = item.seasonColor || palette[0];
         } else {
           key = '__none__';
           kind = 'unassigned';
           id = null;
-          name = 'Sin arco';
+          name = unassignedLabel;
           color = null;
         }
       } else {
@@ -416,7 +423,7 @@
         key = `season:${item.seasonId}`;
         kind = 'season';
         id = item.seasonId;
-        name = seaObj ? core.getSeasonLabel(seaObj, true) : `T${item.seasonNumber}`;
+        name = seaObj ? core.getSeasonLabel(seaObj, true, series) : `${sectionPrefix}${item.seasonNumber}`;
         color = item.seasonColor || palette[0];
       }
 
@@ -448,17 +455,35 @@
   }
 
   /**
-   * Formatea la lista de capítulos que obtuvieron el máximo o mínimo.
+   * Formatea la lista de capítulos, misiones o aspectos que obtuvieron el máximo o mínimo.
    */
-  function formatExtremumLabels(items, includeSeason) {
+  function formatExtremumLabels(items, includeSeason, series = null) {
     if (!items || items.length === 0) return 'Sin puntuaciones';
-    const labels = items.slice(0, 3).map((item) =>
-      includeSeason ? `T${item.seasonNumber} Cap ${item.number}` : `Cap ${item.number}`
-    );
+    const labels = typeof core.getMediaLabels === 'function' ? core.getMediaLabels(series) : null;
+    const isAspects = Boolean(labels && labels.ratingMode === 'aspects');
+    const isGameProgress = Boolean(labels && labels.mediaType === 'game' && labels.ratingMode === 'progress');
+
+    const formatted = items.slice(0, 3).map((item) => {
+      if (isAspects) {
+        const aspectName = typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim()
+          : `Aspecto ${item.number}`;
+        if (!includeSeason) return aspectName;
+        const secLabel = item.seasonName && item.seasonName.trim()
+          ? item.seasonName.trim()
+          : `Eval ${item.seasonNumber}`;
+        return `${secLabel} · ${aspectName}`;
+      }
+      if (isGameProgress) {
+        return includeSeason ? `P${item.seasonNumber} Misión ${item.number}` : `Misión ${item.number}`;
+      }
+      return includeSeason ? `T${item.seasonNumber} Cap ${item.number}` : `Cap ${item.number}`;
+    });
+
     if (items.length > 3) {
-      labels.push(`+${items.length - 3} más`);
+      formatted.push(`+${items.length - 3} más`);
     }
-    return labels.join(', ');
+    return formatted.join(', ');
   }
 
   const statsExports = {

@@ -40,10 +40,10 @@
     }
 
     const modeSubtitles = {
-      episode: 'Puntuación capítulo a capítulo en orden de emisión',
-      progress: 'Evolución normalizada del 0% al 100% de cada serie (ideal para comparar series de distinta duración)',
-      season: 'Promedio por temporada de las series seleccionadas',
-      summary: 'Promedio general y rango mínimo–máximo de cada serie'
+      episode: 'Puntuación elemento a elemento en orden',
+      progress: 'Evolución normalizada del 0% al 100% (ideal para comparar títulos de distinta duración)',
+      season: 'Promedio por temporada o parte de los títulos seleccionados',
+      summary: 'Promedio general y rango mínimo–máximo de cada título'
     };
     if (dom.compareChartSubtitle) {
       const scaleDesc = cmp.yScaleMode === 'auto' ? 'escala automática' : 'escala 0–10';
@@ -58,12 +58,19 @@
     const cmp = ctx.compare;
     const dom = cmp.dom;
     const uniqueUsers = new Set(cmp.catalog.map((e) => e.userSlug));
+    const seriesTotal = cmp.catalog.filter((e) => (e.mediaType || 'series') !== 'game').length;
+    const gamesTotal = cmp.catalog.filter((e) => e.mediaType === 'game').length;
 
     if (dom.compareMetaPill) {
-      dom.compareMetaPill.textContent = `${cmp.catalog.length} ${cmp.catalog.length === 1 ? 'serie' : 'series'} · ${uniqueUsers.size} ${uniqueUsers.size === 1 ? 'usuario' : 'usuarios'}`;
+      const parts = [`${seriesTotal} ${seriesTotal === 1 ? 'serie' : 'series'}`];
+      if (gamesTotal > 0) {
+        parts.push(`${gamesTotal} ${gamesTotal === 1 ? 'juego' : 'juegos'}`);
+      }
+      parts.push(`${uniqueUsers.size} ${uniqueUsers.size === 1 ? 'usuario' : 'usuarios'}`);
+      dom.compareMetaPill.textContent = parts.join(' · ');
     }
     if (dom.compareCountLabel) {
-      dom.compareCountLabel.textContent = `${selectedEntries.length} / ${model.MAX_COMPARE_ITEMS} seleccionadas`;
+      dom.compareCountLabel.textContent = `${selectedEntries.length} / ${model.MAX_COMPARE_ITEMS} seleccionados`;
     }
     if (dom.compareClearBtn) {
       dom.compareClearBtn.disabled = selectedEntries.length === 0;
@@ -74,7 +81,7 @@
       if (selectedEntries.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'compare-empty-selection';
-        empty.textContent = 'Elige hasta 6 series del catálogo de abajo (o pulsa "Top 4 mejores") para compararlas en el gráfico.';
+        empty.textContent = 'Elige hasta 6 series o juegos del catálogo de abajo (o pulsa "Top 4 mejores") para compararlos en el gráfico.';
         dom.compareSelectedChips.appendChild(empty);
       } else {
         selectedEntries.forEach((entry) => {
@@ -82,12 +89,15 @@
           chip.className = 'compare-chip';
           chip.style.setProperty('--series-color', entry.color);
 
+          const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
           const avgText = model.isRated(entry.avgScore) ? entry.avgScore.toFixed(2) : '—';
+          const mediaTagHtml = `<span class="compare-media-badge ${labels.mediaType === 'game' ? 'is-game' : 'is-series'}">${labels.icon}</span>`;
           const typeTagHtml = entry.itemType && entry.itemType !== 'series'
-            ? `<span class="compare-type-badge">${entry.itemType === 'arc' ? 'Arco' : 'Temp'}</span>`
+            ? `<span class="compare-type-badge">${entry.itemType === 'arc' ? labels.groupSingularCap : labels.sectionShort}</span>`
             : '';
           chip.innerHTML = `
             <span class="compare-chip-dot"></span>
+            ${mediaTagHtml}
             ${typeTagHtml}
             <span>${model.escapeHtml(entry.title)}</span>
             <span class="compare-chip-user">@${model.escapeHtml(entry.userSlug)}</span>
@@ -105,7 +115,7 @@
       }
     }
 
-    // Coincidencias de la misma serie puntuada por múltiples usuarios
+    // Coincidencias de la misma serie o juego puntuado por múltiples usuarios
     if (dom.compareSharedWrap && dom.compareSharedList) {
       if (cmp.sharedGroups.length === 0) {
         dom.compareSharedWrap.hidden = true;
@@ -117,8 +127,9 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'compare-shared-btn';
-          btn.textContent = `⚡ ${group.displayTitle} (${group.userCount} usuarios)`;
-          btn.title = 'Comparar las notas de todos los usuarios para esta serie';
+          const icon = group.mediaType === 'game' ? '🎮' : '📺';
+          btn.textContent = `${icon} ${group.displayTitle} (${group.userCount} usuarios)`;
+          btn.title = 'Comparar las notas de todos los usuarios para este título';
           btn.addEventListener('click', () => {
             ctx.playUiPop();
             cmp.selectedKeys = group.entries.slice(0, model.MAX_COMPARE_ITEMS).map((e) => e.key);
@@ -193,8 +204,11 @@
     const pctB = Math.round((h2h.winsB / totalCommon) * 100);
     const pctTie = Math.max(0, 100 - pctA - pctB);
 
+    const labelsA = model.getMediaLabels(entryA.mediaType, entryA.ratingMode);
+    const labelsB = model.getMediaLabels(entryB.mediaType, entryB.ratingMode);
+    const sameMedia = labelsA.mediaType === labelsB.mediaType;
     const sameBadgeHtml = h2h.sameTitle
-      ? '<span class="h2h-same-badge">Misma serie · Opiniones enfrentadas</span>'
+      ? `<span class="h2h-same-badge">${sameMedia && labelsA.mediaType === 'game' ? 'Mismo juego' : 'Misma obra'} · Opiniones enfrentadas</span>`
       : '';
 
     dom.compareH2hBody.innerHTML = `
@@ -204,17 +218,17 @@
       </div>
       <div class="h2h-grid">
         <div class="h2h-side" style="--series-color:${entryA.color}">
-          <span class="h2h-series-name">${model.escapeHtml(entryA.title)}</span>
-          <span class="h2h-user">@${model.escapeHtml(entryA.userDisplayName)} · ${entryA.ratedCount} caps</span>
+          <span class="h2h-series-name">${labelsA.icon} ${model.escapeHtml(entryA.title)}</span>
+          <span class="h2h-user">@${model.escapeHtml(entryA.userDisplayName)} · ${entryA.ratedCount} ${labelsA.unitShortPlural}</span>
           <strong class="h2h-score">${entryA.avgScore.toFixed(2)}</strong>
         </div>
         <div class="h2h-center">
           <span class="h2h-diff-pill">${model.escapeHtml(diffHeadline)}</span>
-          <span class="h2h-sub">En ${h2h.commonCount} ${h2h.commonCount === 1 ? 'capítulo comparable' : 'capítulos comparables'}</span>
+          <span class="h2h-sub">En ${h2h.commonCount} ${h2h.commonCount === 1 ? 'elemento comparable' : 'elementos comparables'}</span>
         </div>
         <div class="h2h-side is-right" style="--series-color:${entryB.color}">
-          <span class="h2h-series-name">${model.escapeHtml(entryB.title)}</span>
-          <span class="h2h-user">@${model.escapeHtml(entryB.userDisplayName)} · ${entryB.ratedCount} caps</span>
+          <span class="h2h-series-name">${labelsB.icon} ${model.escapeHtml(entryB.title)}</span>
+          <span class="h2h-user">@${model.escapeHtml(entryB.userDisplayName)} · ${entryB.ratedCount} ${labelsB.unitShortPlural}</span>
           <strong class="h2h-score">${entryB.avgScore.toFixed(2)}</strong>
         </div>
       </div>
@@ -255,6 +269,7 @@
     const bestMin = canHighlightBest ? Math.max(...rated.map((e) => e.minScore)) : null;
 
     const rowsHtml = selectedEntries.map((entry) => {
+      const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
       const avgCellClass = canHighlightBest && entry.avgScore === bestAvg ? ' class="is-best"' : '';
       const medianCellClass = canHighlightBest && entry.median === bestMedian ? ' class="is-best"' : '';
       const maxCellClass = canHighlightBest && entry.maxScore === bestMax ? ' class="is-best"' : '';
@@ -264,7 +279,7 @@
       if (entry.trend) {
         const arrow = entry.trend.direction === 'up' ? '↗' : (entry.trend.direction === 'down' ? '↘' : '→');
         const sign = entry.trend.slope >= 0 ? '+' : '';
-        trendText = `${arrow} ${sign}${entry.trend.slope.toFixed(2)}/cap`;
+        trendText = `${arrow} ${sign}${entry.trend.slope.toFixed(2)}${labels.unitPer}`;
       }
 
       const consistencyText = entry.ratedCount >= 2 && entry.stdDev !== null
@@ -272,8 +287,8 @@
         : entry.consistencyLabel;
 
       const typeNote = entry.itemType && entry.itemType !== 'series'
-        ? ` · ${entry.itemType === 'arc' ? 'Arco' : 'Temporada'}`
-        : '';
+        ? ` · ${entry.itemType === 'arc' ? labels.groupSingularCap : labels.sectionSingularCap}`
+        : ` · ${labels.entitySingularCap}`;
 
       return `
         <tr>
@@ -281,7 +296,7 @@
             <div class="compare-table-series">
               <span class="compare-table-dot" style="background:${entry.color}"></span>
               <div>
-                <div class="compare-table-title">${model.escapeHtml(entry.title)}</div>
+                <div class="compare-table-title">${labels.icon} ${model.escapeHtml(entry.title)}</div>
                 <div class="compare-table-user">@${model.escapeHtml(entry.userDisplayName)}${typeNote}</div>
               </div>
             </div>
@@ -292,7 +307,7 @@
           <td${minCellClass}>${entry.minScore !== null ? `${model.formatScore(entry.minScore)} (${model.escapeHtml(entry.minLabel)})` : '—'}</td>
           <td>${model.escapeHtml(consistencyText)}</td>
           <td>${model.escapeHtml(trendText)}</td>
-          <td>${entry.ratedCount} / ${entry.totalEpisodes} caps · ${entry.seasonsCount} temp.</td>
+          <td>${entry.ratedCount} / ${entry.totalEpisodes} ${labels.unitShortPlural} · ${entry.seasonsCount} ${entry.seasonsCount === 1 ? labels.sectionShort.toLowerCase() : labels.sectionShortPlural}</td>
         </tr>
       `;
     }).join('');
@@ -301,11 +316,11 @@
       <table class="compare-table">
         <thead>
           <tr>
-            <th>Serie / Usuario</th>
+            <th>Título / Usuario</th>
             <th>Promedio</th>
             <th>Mediana</th>
-            <th>Mejor Cap</th>
-            <th>Peor Cap</th>
+            <th>Mejor Nota</th>
+            <th>Peor Nota</th>
             <th>Consistencia</th>
             <th>Tendencia</th>
             <th>Avance</th>
@@ -423,15 +438,17 @@
           ? ' is-top2'
           : (idx === 2 && cmp.sortBy === 'avg_desc' && entry.ratedCount > 0 ? ' is-top3' : ''));
 
+      const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
       const scoreClass = model.getScoreColorClass(entry.avgScore);
       const avgLabel = entry.avgScore !== null ? entry.avgScore.toFixed(2) : '—';
       const maxPill = entry.maxScore !== null ? `Máx ${model.formatScore(entry.maxScore)}` : 'Sin notas';
       const minPill = entry.minScore !== null ? `Mín ${model.formatScore(entry.minScore)}` : 'Sin mín';
+      const mediaBadgeHtml = `<span class="compare-media-badge ${labels.mediaType === 'game' ? 'is-game' : 'is-series'}">${labels.icon} ${labels.entitySingularCap}</span>`;
       const typePillHtml = entry.itemType && entry.itemType !== 'series'
-        ? `<span class="compare-type-badge">${model.escapeHtml(entry.badgeLabel || (entry.itemType === 'arc' ? 'Arco' : 'Temp'))}</span>`
+        ? `<span class="compare-type-badge">${model.escapeHtml(entry.badgeLabel || (entry.itemType === 'arc' ? labels.groupSingularCap : labels.sectionShort))}</span>`
         : '';
       const seasonCountMetric = entry.itemType === 'series'
-        ? `<span class="catalog-metric-pill">${entry.seasonsCount} ${entry.seasonsCount === 1 ? 'temp.' : 'temps.'}</span>`
+        ? `<span class="catalog-metric-pill">${entry.seasonsCount} ${entry.seasonsCount === 1 ? labels.sectionShort.toLowerCase() : labels.sectionShortPlural}</span>`
         : '';
 
       card.innerHTML = `
@@ -439,6 +456,7 @@
           <div class="catalog-rank-title">
             <div class="catalog-rank-row">
               <span class="catalog-rank-badge${rankClass}">#${idx + 1}</span>
+              ${mediaBadgeHtml}
               ${typePillHtml}
               <span class="catalog-user-link">@${model.escapeHtml(entry.userDisplayName)}</span>
             </div>
@@ -448,7 +466,7 @@
         </div>
 
         <div class="catalog-metrics-row">
-          <span class="catalog-metric-pill">${entry.ratedCount} / ${entry.totalEpisodes} caps</span>
+          <span class="catalog-metric-pill">${entry.ratedCount} / ${entry.totalEpisodes} ${labels.unitShortPlural}</span>
           ${seasonCountMetric}
           <span class="catalog-metric-pill">${model.escapeHtml(maxPill)}</span>
           <span class="catalog-metric-pill">${model.escapeHtml(minPill)}</span>
@@ -464,13 +482,13 @@
           >
             ${isSelected ? '✓ En comparativa' : '+ Comparar'}
           </button>
-          <button type="button" class="btn-pill catalog-open-profile-btn" title="Abrir esta serie en el perfil de @${model.escapeHtml(entry.userSlug)}">
-            Ver serie →
+          <button type="button" class="btn-pill catalog-open-profile-btn" title="Abrir este ${labels.entitySingular} en el perfil de @${model.escapeHtml(entry.userSlug)}">
+            Ver ${labels.entitySingular} →
           </button>
         </div>
       `;
 
-      // En tarjetas de serie completa, permitir añadir/comparar rápidamente sus temporadas y arcos
+      // En tarjetas principales, permitir añadir/comparar rápidamente sus secciones y grupos
       const subRow = card.querySelector('.catalog-subitems-row');
       if (subRow && (!entry.itemType || entry.itemType === 'series')) {
         const seaSummaries = Array.isArray(entry.seasonSummaries) ? entry.seasonSummaries : [];
@@ -485,8 +503,8 @@
             const compareSeasonsBtn = document.createElement('button');
             compareSeasonsBtn.type = 'button';
             compareSeasonsBtn.className = 'catalog-subitem-btn is-bulk';
-            compareSeasonsBtn.textContent = '⚖️ Sus temps';
-            compareSeasonsBtn.title = 'Comparar todas las temporadas de esta serie';
+            compareSeasonsBtn.textContent = `⚖️ Sus ${labels.sectionPlural}`;
+            compareSeasonsBtn.title = `Comparar todas las ${labels.sectionPlural} de este ${labels.entitySingular}`;
             compareSeasonsBtn.addEventListener('click', () => {
               ctx.playUiPop();
               cmp.selectedKeys = ratedSeasons

@@ -32,6 +32,8 @@
     const isSingleSelectedSeason = isSeasonsScope && selectedSeasons.length === 1;
     const isMultiSeasonScope = isSeriesScope || (isSeasonsScope && selectedSeasons.length > 1);
     const isBarChart = prefs.chartType === 'bar';
+    const labels = typeof model.getMediaLabels === 'function' ? model.getMediaLabels(series) : null;
+    const isAspectsMode = Boolean(labels && labels.ratingMode === 'aspects');
     const pad = padOverride || { top: 44, right: 28, bottom: 44, left: 46 };
     const plotW = Math.max(80, width - pad.left - pad.right);
     const plotH = Math.max(80, height - pad.top - pad.bottom);
@@ -365,22 +367,27 @@
       pillOverlays.push({ y: lineY, labelText, color, labelOnLeft });
     };
 
+    const chartSectionAvgLabel = labels ? labels.chartSectionAvg : 'Prom. Temp';
+    const chartEntityAvgLabel = labels ? labels.chartEntityAvg : 'Prom. Serie';
+    const wholeScopeLabel = labels ? labels.wholeLabel : 'Toda la serie';
+    const unitPerLabel = labels ? labels.unitPer : '/cap';
+
     if (prefs.showAverage) {
       if (isSeasonsScope) {
         if (isSingleSelectedSeason) {
           const singleAvg = stats.selectionAvg !== undefined ? stats.selectionAvg : stats.seasonAvg;
           if (singleAvg !== null) {
-            drawHorizontalRefLine(singleAvg, `Prom. Temp: ${singleAvg.toFixed(2)}`, '#38bdf8', false);
+            drawHorizontalRefLine(singleAvg, `${chartSectionAvgLabel}: ${singleAvg.toFixed(2)}`, '#38bdf8', false);
           }
           if (stats.seriesAvg !== null && series.seasons.length > 1) {
             const placeLeft = singleAvg !== null && Math.abs(stats.seriesAvg - singleAvg) < (ySpan * 0.14);
-            drawHorizontalRefLine(stats.seriesAvg, `Prom. Serie: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
+            drawHorizontalRefLine(stats.seriesAvg, `${chartEntityAvgLabel}: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
           }
         } else {
           const selAvg = stats.selectionAvg !== undefined ? stats.selectionAvg : stats.seriesAvg;
           if (selAvg !== null) {
             const allSelected = selectedSeasons.length >= series.seasons.length;
-            drawHorizontalRefLine(selAvg, `${allSelected ? 'Prom. Serie' : 'Prom. Selección'}: ${selAvg.toFixed(2)}`, '#c084fc', false);
+            drawHorizontalRefLine(selAvg, `${allSelected ? chartEntityAvgLabel : 'Prom. Selección'}: ${selAvg.toFixed(2)}`, '#c084fc', false);
           }
         }
       } else {
@@ -388,11 +395,11 @@
         const showSeriesAvgLine = stats.seriesAvg !== null && (isSeriesScope || series.seasons.length > 1);
 
         if (showSeasonAvgLine) {
-          drawHorizontalRefLine(stats.seasonAvg, `Prom. Temp: ${stats.seasonAvg.toFixed(2)}`, '#38bdf8', false);
+          drawHorizontalRefLine(stats.seasonAvg, `${chartSectionAvgLabel}: ${stats.seasonAvg.toFixed(2)}`, '#38bdf8', false);
         }
         if (showSeriesAvgLine) {
           const placeLeft = showSeasonAvgLine && Math.abs(stats.seriesAvg - stats.seasonAvg) < (ySpan * 0.14);
-          drawHorizontalRefLine(stats.seriesAvg, `Prom. Serie: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
+          drawHorizontalRefLine(stats.seriesAvg, `${chartEntityAvgLabel}: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
         }
       }
     }
@@ -435,7 +442,7 @@
       const slopeSign = trend.slope >= 0 ? '+' : '';
       pillOverlays.push({
         y: y2,
-        labelText: `${arrowSym} Tend. ${slopeSign}${trend.slope.toFixed(2)}/cap`,
+        labelText: `${arrowSym} Tend. ${slopeSign}${trend.slope.toFixed(2)}${unitPerLabel}`,
         color: trendColor,
         labelOnLeft: false
       });
@@ -480,21 +487,38 @@
     }
 
     // 8. Etiquetas del eje X espaciadas según ancho disponible
-    const maxLabels = Math.max(2, Math.floor(plotW / 62));
-    const step = Math.max(1, Math.ceil(points.length / maxLabels));
+    const maxLabels = isAspectsMode
+      ? Math.max(2, Math.floor(plotW / 72))
+      : Math.max(2, Math.floor(plotW / 62));
+    const step = isAspectsMode && points.length <= maxLabels
+      ? 1
+      : Math.max(1, Math.ceil(points.length / maxLabels));
     canvasCtx.save();
     canvasCtx.font = '600 11px system-ui, sans-serif';
     canvasCtx.textAlign = 'center';
     canvasCtx.textBaseline = 'top';
 
+    const secPrefix = labels ? labels.sectionPrefix : 'T';
+    const unitPrefix = labels ? labels.unitShortPrefix : 'C';
+    const unitShort = labels ? labels.unitShort : 'Cap';
+
     points.forEach((p, idx) => {
       if (idx % step === 0 || idx === points.length - 1) {
-        const displayEpNum = isMultiSeasonScope && Number.isFinite(p.data.seriesNumber)
-          ? p.data.seriesNumber
-          : p.data.number;
-        const xLabel = prefs.showSeasonPrefix
-          ? `T${p.data.seasonNumber}·C${p.data.number}`
-          : `Cap ${displayEpNum}`;
+        let xLabel;
+        if (isAspectsMode) {
+          const rawAspect = p.data.title && p.data.title.trim()
+            ? p.data.title.trim()
+            : `Asp ${p.data.number}`;
+          const maxAspectW = Math.max(46, Math.floor((plotW / Math.max(1, Math.min(points.length, maxLabels))) - 8));
+          xLabel = cc.fitCanvasText(canvasCtx, rawAspect, maxAspectW);
+        } else {
+          const displayEpNum = isMultiSeasonScope && Number.isFinite(p.data.seriesNumber)
+            ? p.data.seriesNumber
+            : p.data.number;
+          xLabel = prefs.showSeasonPrefix
+            ? `${secPrefix}${p.data.seasonNumber}·${unitPrefix}${p.data.number}`
+            : `${unitShort} ${displayEpNum}`;
+        }
         canvasCtx.fillStyle = idx === hoveredPointIndex
           ? '#ffffff'
           : 'rgba(238, 242, 248, 0.55)';

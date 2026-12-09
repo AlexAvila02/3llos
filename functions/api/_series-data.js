@@ -49,6 +49,26 @@ function normalizeScore(rawValue) {
   return Math.round(clamped * 100) / 100;
 }
 
+function createEmptyExtraScores() {
+  return {
+    soundtrack: null,
+    opening: null,
+    animation: null
+  };
+}
+
+/**
+ * Sanea puntuaciones extra (banda sonora, opening, animación) en [0, 10] o null.
+ */
+function sanitizeExtraScores(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    soundtrack: normalizeScore(src.soundtrack),
+    opening: normalizeScore(src.opening),
+    animation: normalizeScore(src.animation)
+  };
+}
+
 /**
  * Crea un estado inicial limpio sin calificaciones pre-cargadas.
  */
@@ -62,8 +82,11 @@ export function createEmptyTrackerData() {
     seriesList: [
       {
         id: series1Id,
+        mediaType: 'series',
+        ratingMode: 'progress',
         title: 'Mi primera serie',
         finalScore: null,
+        extraScores: createEmptyExtraScores(),
         activeSeasonId: season1Id,
         selectedSeasonIds: [season1Id],
         seasons: [
@@ -73,6 +96,7 @@ export function createEmptyTrackerData() {
             name: '',
             color: '',
             finalScore: null,
+            extraScores: createEmptyExtraScores(),
             arcs: [],
             episodes: [
               { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -99,9 +123,12 @@ export function sanitizeTrackerData(raw) {
     const seriesId = typeof src.id === 'string' && src.id.trim()
       ? src.id.trim().slice(0, 64)
       : generateId('series');
+    const mediaType = src.mediaType === 'game' ? 'game' : 'series';
+    const ratingMode = mediaType === 'game' && src.ratingMode === 'aspects' ? 'aspects' : 'progress';
+    const defaultTitle = mediaType === 'game' ? `Juego ${sIdx + 1}` : `Serie ${sIdx + 1}`;
     const title = typeof src.title === 'string'
       ? src.title.slice(0, 80)
-      : `Serie ${sIdx + 1}`;
+      : defaultTitle;
 
     const rawSeasons = Array.isArray(src.seasons) && src.seasons.length > 0
       ? src.seasons.slice(0, MAX_SEASONS_PER_SERIES)
@@ -168,6 +195,7 @@ export function sanitizeTrackerData(raw) {
         name: seasonName,
         color: seasonColor,
         finalScore: normalizeScore(seaSrc.finalScore),
+        extraScores: sanitizeExtraScores(seaSrc.extraScores),
         arcs,
         episodes
       };
@@ -191,8 +219,11 @@ export function sanitizeTrackerData(raw) {
 
     return {
       id: seriesId,
+      mediaType,
+      ratingMode,
       title,
       finalScore: normalizeScore(src.finalScore),
+      extraScores: sanitizeExtraScores(src.extraScores),
       activeSeasonId,
       selectedSeasonIds,
       seasons
@@ -221,10 +252,17 @@ export function computeProfileSummary(slug, displayName, data, createdAt, update
   let ratedCount = 0;
   let totalEpisodes = 0;
   let scoreSum = 0;
+  let gamesCount = 0;
+  let onlySeriesCount = 0;
   let topSeriesTitle = '';
+  let topSeriesMediaType = 'series';
   let topSeriesRatedCount = -1;
 
   for (const series of seriesList) {
+    const itemMediaType = series?.mediaType === 'game' ? 'game' : 'series';
+    if (itemMediaType === 'game') gamesCount += 1;
+    else onlySeriesCount += 1;
+
     let seriesRated = 0;
     const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
     for (const season of seasons) {
@@ -242,6 +280,7 @@ export function computeProfileSummary(slug, displayName, data, createdAt, update
     if (candidateTitle && seriesRated > topSeriesRatedCount) {
       topSeriesRatedCount = seriesRated;
       topSeriesTitle = candidateTitle;
+      topSeriesMediaType = itemMediaType;
     }
   }
 
@@ -249,10 +288,13 @@ export function computeProfileSummary(slug, displayName, data, createdAt, update
     slug,
     displayName,
     seriesCount: seriesList.length,
+    onlySeriesCount,
+    gamesCount,
     ratedCount,
     totalEpisodes,
     avgScore: ratedCount > 0 ? Math.round((scoreSum / ratedCount) * 100) / 100 : null,
     topSeriesTitle: topSeriesTitle.slice(0, 40),
+    topSeriesMediaType,
     createdAt,
     updatedAt
   };

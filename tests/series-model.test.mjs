@@ -516,3 +516,123 @@ test('selección de 1 o varias temporadas y resolución de nota final funcionan 
   assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'season', 'series').score, 9.5);
   assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'series', 'season').score, 8.2);
 });
+
+test('soporte de juegos (por avance y por aspectos), etiquetas dinámicas y catálogo separado funcionan correctamente', () => {
+  const gameAspects = model.createMediaItem({
+    title: 'Elden Ring',
+    mediaType: 'game',
+    ratingMode: 'aspects',
+    aspectNames: ['Jugabilidad', 'Exploración', 'Banda sonora']
+  });
+  assert.equal(gameAspects.mediaType, 'game');
+  assert.equal(gameAspects.ratingMode, 'aspects');
+  assert.equal(gameAspects.seasons[0].name, 'Juego base');
+  assert.deepEqual(
+    gameAspects.seasons[0].episodes.map((ep) => ep.title),
+    ['Jugabilidad', 'Exploración', 'Banda sonora']
+  );
+
+  const gameProgress = model.createMediaItem({
+    title: 'The Last of Us',
+    mediaType: 'game',
+    ratingMode: 'progress'
+  });
+  assert.equal(gameProgress.mediaType, 'game');
+  assert.equal(gameProgress.ratingMode, 'progress');
+  assert.equal(gameProgress.seasons[0].episodes.length, 3);
+
+  // Saneamiento seguro: valores desconocidos caen a series/progress; series no puede tener ratingMode='aspects'
+  const sanitized = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's1',
+        mediaType: 'series',
+        ratingMode: 'aspects',
+        title: 'Arcane',
+        seasons: [{ id: 't1', number: 1, episodes: [{ id: 'e1', number: 1, score: 9 }] }]
+      },
+      {
+        id: 'g1',
+        mediaType: 'game',
+        ratingMode: 'aspects',
+        title: 'Hollow Knight',
+        finalScore: 9.8,
+        seasons: [
+          {
+            id: 'eval1',
+            number: 1,
+            name: 'Juego base',
+            finalScore: 9.7,
+            episodes: [
+              { id: 'ga1', number: 1, title: 'Jugabilidad', score: 9.8 },
+              { id: 'ga2', number: 2, title: 'Historia', score: 8.5 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'g2',
+        mediaType: 'game',
+        ratingMode: 'progress',
+        title: 'Arcane',
+        seasons: [
+          {
+            id: 'p1',
+            number: 1,
+            episodes: [{ id: 'gp1', number: 1, title: 'Prólogo', score: 8.2 }]
+          }
+        ]
+      }
+    ]
+  });
+
+  assert.equal(sanitized.seriesList[0].mediaType, 'series');
+  assert.equal(sanitized.seriesList[0].ratingMode, 'progress');
+  assert.equal(sanitized.seriesList[1].mediaType, 'game');
+  assert.equal(sanitized.seriesList[1].ratingMode, 'aspects');
+  assert.equal(sanitized.seriesList[2].mediaType, 'game');
+  assert.equal(sanitized.seriesList[2].ratingMode, 'progress');
+
+  // Etiquetas adaptadas
+  assert.equal(model.getMediaLabels(sanitized.seriesList[1]).unitPlural, 'aspectos');
+  assert.equal(model.getMediaLabels(sanitized.seriesList[2]).unitPlural, 'misiones');
+  assert.equal(model.getSeasonLabel(sanitized.seriesList[1].seasons[0], false, sanitized.seriesList[1]), 'Juego base');
+  assert.equal(model.getSeasonLabel(sanitized.seriesList[2].seasons[0], false, sanitized.seriesList[2]), 'Parte 1');
+  assert.equal(model.formatSeasonsScopeLabel(sanitized.seriesList[1], sanitized.seriesList[1].seasons[0], 'series'), 'Todo el juego');
+  assert.equal(model.getEffectiveFinalScore(sanitized.seriesList[1], sanitized.seriesList[1].seasons[0], 'series').badge, 'Juego');
+
+  const hkStats = model.computeStats(sanitized.seriesList[1], sanitized.seriesList[1].seasons[0], 'season');
+  assert.equal(model.formatExtremumLabels(hkStats.maxEpisodes, false, sanitized.seriesList[1]), 'Jugabilidad');
+  assert.equal(model.formatExtremumLabels(hkStats.minEpisodes, false, sanitized.seriesList[1]), 'Historia');
+
+  const summary = model.computeProfileSummaryClient('alex', 'Alex', sanitized, '2026-01-01', '2026-01-02');
+  assert.equal(summary.seriesCount, 3);
+  assert.equal(summary.onlySeriesCount, 1);
+  assert.equal(summary.gamesCount, 2);
+  assert.equal(summary.topSeriesTitle, 'Hollow Knight');
+  assert.equal(summary.topSeriesMediaType, 'game');
+
+  // groupSharedSeries separa series y juegos con el mismo título
+  const catalog = model.buildSeriesCatalog([
+    { slug: 'alex', displayName: 'Alex', data: sanitized },
+    {
+      slug: 'danilo',
+      displayName: 'Danilo',
+      data: {
+        seriesList: [
+          {
+            id: 'dg1',
+            mediaType: 'game',
+            ratingMode: 'progress',
+            title: 'Arcane',
+            seasons: [{ id: 'dp1', number: 1, episodes: [{ id: 'de1', number: 1, score: 8.8 }] }]
+          }
+        ]
+      }
+    }
+  ]);
+  const shared = model.groupSharedSeries(catalog);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].mediaType, 'game');
+  assert.equal(shared[0].userCount, 2);
+});

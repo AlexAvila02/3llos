@@ -15,9 +15,33 @@
 
 .compare-catalog-toolbar {
   display: grid;
-  grid-template-columns: 1.4fr 0.95fr 0.95fr 0.95fr auto;
+  grid-template-columns: 1.3fr 0.9fr 0.9fr 0.9fr 0.9fr auto;
   gap: 10px;
   align-items: center;
+}
+
+.compare-media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+}
+
+.compare-media-badge.is-series {
+  background: rgba(244, 114, 182, 0.15);
+  border: 1px solid rgba(244, 114, 182, 0.38);
+  color: #fbcfe8;
+}
+
+.compare-media-badge.is-game {
+  background: rgba(52, 211, 153, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
 }
 
 .compare-type-badge {

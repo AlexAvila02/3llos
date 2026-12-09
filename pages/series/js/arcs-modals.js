@@ -12,27 +12,45 @@
   function openArcModal(ctx, arcToEdit = null) {
     if (ctx.isReadOnly()) return;
     const { el } = ctx;
-    const { season } = ctx.getActiveContext();
+    const { series, season } = ctx.getActiveContext();
+    const labels = model.getMediaLabels(series);
     const isEdit = Boolean(arcToEdit);
 
     ctx.editingArcId = isEdit ? arcToEdit.id : null;
     if (el.arcError) el.arcError.hidden = true;
 
     if (el.arcModalTitle) {
-      el.arcModalTitle.textContent = isEdit ? '✏️ Editar Arco' : '🎨 Nuevo Arco';
+      el.arcModalTitle.textContent = isEdit
+        ? `✏️ Editar ${labels.groupSingularCap}`
+        : `🎨 Nuevo ${labels.groupSingularCap}`;
     }
+    if (el.arcModalSubtitle) {
+      el.arcModalSubtitle.textContent = `Divide esta ${labels.sectionSingular} en ${labels.groupPlural} con nombre, color y rango de ${labels.unitPlural}.`;
+    }
+    if (el.arcNameLabel) {
+      el.arcNameLabel.textContent = `Nombre de ${labels.groupSingular === 'zona' || labels.groupSingular === 'categoría' ? 'la' : 'del'} ${labels.groupSingular}`;
+    }
+    if (el.arcNameInput) {
+      el.arcNameInput.placeholder = labels.mediaType === 'game'
+        ? (labels.ratingMode === 'aspects' ? 'Ej: Jugabilidad base, Audio y Arte...' : 'Ej: Prólogo, Limgrave, Acto II...')
+        : 'Ej: Arco de Shibuya, East Blue, Examen...';
+      el.arcNameInput.value = isEdit ? arcToEdit.name : '';
+    }
+    if (el.arcRangeLabel) el.arcRangeLabel.textContent = `Rango de ${labels.unitPlural} (opcional)`;
+    if (el.arcStartLabel) el.arcStartLabel.textContent = `Desde ${labels.unitShort.toLowerCase()}.`;
+    if (el.arcEndLabel) el.arcEndLabel.textContent = `Hasta ${labels.unitShort.toLowerCase()}.`;
     if (el.arcDeleteBtn) {
       el.arcDeleteBtn.hidden = !isEdit;
+      el.arcDeleteBtn.textContent = `Eliminar ${labels.groupSingular}`;
+    }
+    if (el.arcSaveBtn) {
+      el.arcSaveBtn.textContent = `Guardar ${labels.groupSingularCap}`;
     }
 
     const usedColors = new Set((season.arcs || []).map((a) => a.color));
     const fallbackColor = model.SEGMENT_PALETTE.find((c) => !usedColors.has(c))
       || model.SEGMENT_PALETTE[(season.arcs || []).length % model.SEGMENT_PALETTE.length];
     ctx.arcModalSelectedColor = isEdit ? arcToEdit.color : fallbackColor;
-
-    if (el.arcNameInput) {
-      el.arcNameInput.value = isEdit ? arcToEdit.name : '';
-    }
 
     const maxEpNum = season.episodes.length > 0
       ? Math.max(...season.episodes.map((ep) => ep.number))
@@ -44,8 +62,8 @@
       el.arcEndEp.value = range.endEp !== null ? String(range.endEp) : '';
       if (el.arcRangeHint) {
         el.arcRangeHint.textContent = range.count > 0
-          ? `Actualmente tiene ${range.count} ${range.count === 1 ? 'capítulo' : 'capítulos'} asignados.`
-          : 'Este arco aún no tiene capítulos asignados.';
+          ? `Actualmente tiene ${range.count} ${range.count === 1 ? labels.unitSingular : labels.unitPlural} asignados.`
+          : `Sin ${labels.unitPlural} asignados todavía.`;
       }
     } else {
       const unassigned = season.episodes.filter((ep) => !ep.arcId);
@@ -53,7 +71,7 @@
       el.arcStartEp.value = season.episodes.length > 0 ? String(firstFree) : '';
       el.arcEndEp.value = season.episodes.length > 0 ? String(maxEpNum) : '';
       if (el.arcRangeHint) {
-        el.arcRangeHint.textContent = 'También puedes ajustar capítulos individualmente en la lista inferior.';
+        el.arcRangeHint.textContent = `También puedes asignar ${labels.groupPlural} uno por uno en la lista inferior.`;
       }
     }
 
@@ -87,13 +105,23 @@
     if (ctx.isReadOnly()) return;
     const { el } = ctx;
     const { series, season } = ctx.getActiveContext();
+    const labels = model.getMediaLabels(series);
     const seaIdx = Math.max(0, series.seasons.findIndex((s) => s.id === season.id));
 
     if (el.seasonModalTitle) {
-      el.seasonModalTitle.textContent = `🎨 Editar Temporada ${season.number}`;
+      el.seasonModalTitle.textContent = `🎨 Editar ${model.getSeasonLabel(season, false, series)}`;
+    }
+    if (el.seasonModalSubtitle) {
+      el.seasonModalSubtitle.textContent = `Personaliza el nombre y el color de esta ${labels.sectionSingular} en gráficos y comparativas.`;
     }
     if (el.seasonNameInput) {
+      el.seasonNameInput.placeholder = labels.mediaType === 'game'
+        ? 'Ej: Juego base, DLC Shadow of the Erdtree, Acto I...'
+        : 'Ej: East Blue, Parte 1... (vacío = Temporada N)';
       el.seasonNameInput.value = season.name || '';
+    }
+    if (el.seasonSaveBtn) {
+      el.seasonSaveBtn.textContent = `Guardar ${labels.sectionSingularCap}`;
     }
 
     ctx.seasonModalSelectedColor = model.sanitizeHexColor(season.color);
@@ -223,7 +251,8 @@
           return;
         }
 
-        const { season } = ctx.getActiveContext();
+        const { series, season } = ctx.getActiveContext();
+        const labels = model.getMediaLabels(series);
         season.arcs = Array.isArray(season.arcs) ? season.arcs : [];
 
         if (ctx.editingArcId) {
@@ -242,11 +271,11 @@
               model.assignArcRange(season, targetArc.id, minEp, maxEp);
             }
           }
-          ctx.showToast('Arco actualizado');
+          ctx.showToast(`${labels.groupSingularCap} actualizado`);
         } else {
           if (season.arcs.length >= model.MAX_ARCS_PER_SEASON) {
             if (el.arcError) {
-              el.arcError.textContent = `Alcanzaste el máximo de ${model.MAX_ARCS_PER_SEASON} arcos en esta temporada.`;
+              el.arcError.textContent = `Alcanzaste el máximo de ${model.MAX_ARCS_PER_SEASON} ${labels.groupPlural} en esta ${labels.sectionSingular}.`;
               el.arcError.hidden = false;
             }
             return;
@@ -260,7 +289,7 @@
           if (hasRange) {
             model.assignArcRange(season, newArc.id, startNum, endNum);
           }
-          ctx.showToast(`Arco "${name}" creado`);
+          ctx.showToast(`${labels.groupSingularCap} "${name}" creado`);
         }
 
         closeArcModal(ctx);
@@ -272,10 +301,11 @@
     if (el.arcDeleteBtn) {
       el.arcDeleteBtn.addEventListener('click', () => {
         if (ctx.isReadOnly() || !ctx.editingArcId) return;
-        const { season } = ctx.getActiveContext();
+        const { series, season } = ctx.getActiveContext();
+        const labels = model.getMediaLabels(series);
         const targetArc = (season.arcs || []).find((a) => a.id === ctx.editingArcId);
         if (!targetArc) return;
-        if (!window.confirm(`¿Eliminar el arco "${targetArc.name}"? Los capítulos y sus notas se conservarán.`)) {
+        if (!window.confirm(`¿Eliminar "${targetArc.name}"? Los ${labels.unitPlural} y sus notas se conservarán.`)) {
           return;
         }
 
@@ -291,7 +321,7 @@
         ctx.hoveredPointIndex = -1;
         ctx.saveState();
         ctx.renderAll();
-        ctx.showToast('Arco eliminado');
+        ctx.showToast(`${labels.groupSingularCap} eliminado`);
       });
     }
 
@@ -337,14 +367,15 @@
       el.seasonForm.addEventListener('submit', (e) => {
         e.preventDefault();
         if (ctx.isReadOnly()) return;
-        const { season } = ctx.getActiveContext();
+        const { series, season } = ctx.getActiveContext();
+        const labels = model.getMediaLabels(series);
         season.name = (el.seasonNameInput?.value || '').trim().slice(0, 60);
         season.color = model.sanitizeHexColor(ctx.seasonModalSelectedColor);
 
         closeSeasonModal(ctx);
         ctx.saveState();
         ctx.renderAll();
-        ctx.showToast('Temporada actualizada');
+        ctx.showToast(`${labels.sectionSingularCap} actualizada`);
       });
     }
 

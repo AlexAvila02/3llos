@@ -6,6 +6,88 @@
   z-index: 25;
 }
 
+.series-filter-create-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.media-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.media-filter-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.media-filter-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.media-filter-btn[aria-pressed="true"],
+.media-filter-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.22));
+  border-color: rgba(56, 189, 248, 0.52);
+}
+
+.media-filter-btn[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  border-block-end: 2px solid var(--accent-blue);
+  border-radius: 999px;
+}
+
+.media-filter-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.series-create-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-game {
+  background: linear-gradient(135deg, #34d399, #38bdf8) !important;
+  color: #06131f !important;
+  box-shadow: 0 6px 18px rgba(52, 211, 153, 0.24) !important;
+}
+
+.btn-game:hover {
+  filter: brightness(1.06);
+}
+
 .series-tabs-bar {
   display: flex;
   align-items: center;
@@ -14,19 +96,22 @@
   flex-wrap: wrap;
 }
 
-.tabs-scroll {
-  display: flex;
+.series-tabs-empty {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-  min-width: 0;
-  flex: 1;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: var(--text-muted);
+  font-size: 12.5px;
 }
 
 .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
   padding: 8px 15px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -56,6 +141,17 @@
   box-shadow: 0 0 18px rgba(244, 114, 182, 0.18);
 }
 
+.series-tab-btn.is-game.active {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.58);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.2);
+}
+
+.tab-media-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
 .series-title-row {
   display: flex;
   align-items: center;
@@ -67,9 +163,55 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
+.tabs-scroll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  min-width: 0;
+  flex: 1;
+}
+
 .title-input-group {
   flex: 1;
   min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.active-media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.active-media-badge.is-series {
+  background: rgba(244, 114, 182, 0.16);
+  border: 1px solid rgba(244, 114, 182, 0.42);
+  color: #fbcfe8;
+}
+
+.active-media-badge.is-game {
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.title-input-group .series-title-input {
+  flex: 1;
+  min-width: 180px;
 }
 
 .series-title-input {
@@ -218,6 +360,100 @@
 
 .series-final-score-clear[hidden] {
   display: none;
+}
+
+/* Barra de puntuaciones independientes (Banda sonora, Opening, Animación) */
+.extra-scores-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.extra-scores-bar[hidden] {
+  display: none;
+}
+
+.extra-scores-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.extra-scores-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.extra-scores-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.extra-score-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 12px;
+  background: rgba(9, 13, 22, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.extra-score-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.extra-score-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.extra-score-input {
+  width: 58px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 13, 22, 0.65);
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease, outline-color 0.18s ease;
+}
+
+.extra-score-input:focus-visible {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(9, 13, 22, 0.9);
+  outline: 2px solid rgba(56, 189, 248, 0.85);
+  outline-offset: 2px;
+}
+
+.extra-score-input::placeholder {
+  color: rgba(238, 242, 248, 0.35);
 }
 
 .season-bar {

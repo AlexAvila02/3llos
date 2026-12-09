@@ -228,7 +228,7 @@
         ctx.updateUrlForUser(profile.slug);
         modalsUi.closeAuthModal(ctx);
         ctx.renderAll();
-        ctx.showToast(`¡Bienvenido @${profile.slug}! Ya puedes puntuar tus series.`);
+        ctx.showToast(`¡Bienvenido @${profile.slug}! Ya puedes puntuar tus series y juegos.`);
       } catch (err) {
         el.regError.textContent = err.message || 'No se pudo crear el usuario.';
         el.regError.hidden = false;
@@ -337,11 +337,12 @@
     el.seriesTitleInput.addEventListener('input', (e) => {
       if (ctx.isReadOnly()) return;
       const { series } = ctx.getActiveContext();
+      const labels = model.getMediaLabels(series);
       series.title = e.target.value;
       ctx.saveState();
-      const activeTab = el.seriesTabs.querySelector('.series-tab-btn.active');
-      if (activeTab) {
-        activeTab.textContent = series.title.trim() || 'Serie sin título';
+      const activeTabTitle = el.seriesTabs.querySelector('.series-tab-btn.active .tab-title-text');
+      if (activeTabTitle) {
+        activeTabTitle.textContent = series.title.trim() || labels.untitled;
       }
     });
 
@@ -410,32 +411,19 @@
     el.addSeriesBtn.addEventListener('click', () => {
       if (ctx.isReadOnly()) return;
       ctx.playUiPop();
-      const seasonId = model.generateId('season');
-      const seriesId = model.generateId('series');
-      const nextIdx = ctx.state.seriesList.length + 1;
-      ctx.state.seriesList.push({
-        id: seriesId,
-        title: `Nueva Serie ${nextIdx}`,
-        finalScore: null,
-        activeSeasonId: seasonId,
-        selectedSeasonIds: [seasonId],
-        seasons: [
-          {
-            id: seasonId,
-            number: 1,
-            name: '',
-            color: '',
-            finalScore: null,
-            arcs: [],
-            episodes: [
-              { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
-              { id: model.generateId('ep'), number: 2, title: '', score: null, arcId: null },
-              { id: model.generateId('ep'), number: 3, title: '', score: null, arcId: null }
-            ]
-          }
-        ]
+      const seriesOnlyCount = ctx.state.seriesList.filter(
+        (it) => model.normalizeMediaType(it.mediaType) === 'series'
+      ).length + 1;
+      const newSeries = model.createMediaItem({
+        title: `Nueva Serie ${seriesOnlyCount}`,
+        mediaType: 'series',
+        ratingMode: 'progress'
       });
-      ctx.state.activeSeriesId = seriesId;
+      ctx.state.seriesList.push(newSeries);
+      ctx.state.activeSeriesId = newSeries.id;
+      if (ctx.mediaFilter === 'game') {
+        ctx.mediaFilter = 'all';
+      }
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
@@ -447,14 +435,27 @@
       el.seriesTitleInput.select();
     });
 
+    if (global.SeriesTracker.mediaUi) {
+      global.SeriesTracker.mediaUi.bindMediaEvents(ctx);
+    }
+
     el.deleteSeriesBtn.addEventListener('click', () => {
       if (ctx.isReadOnly() || ctx.state.seriesList.length <= 1) return;
       const { series } = ctx.getActiveContext();
-      const name = series.title.trim() || 'esta serie';
+      const labels = model.getMediaLabels(series);
+      const name = series.title.trim() || `este ${labels.entitySingular}`;
       if (!window.confirm(`¿Eliminar "${name}" y todas sus puntuaciones?`)) return;
 
       ctx.state.seriesList = ctx.state.seriesList.filter((item) => item.id !== series.id);
-      ctx.state.activeSeriesId = ctx.state.seriesList[0].id;
+      const matchingFilter = global.SeriesTracker.mediaUi
+        ? global.SeriesTracker.mediaUi.getFilteredItems(ctx)
+        : ctx.state.seriesList;
+      if (matchingFilter.length > 0) {
+        ctx.state.activeSeriesId = matchingFilter[0].id;
+      } else {
+        ctx.mediaFilter = 'all';
+        ctx.state.activeSeriesId = ctx.state.seriesList[0].id;
+      }
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
@@ -462,43 +463,55 @@
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
-      ctx.showToast('Serie eliminada');
+      ctx.showToast(`${labels.entitySingularCap} eliminado`);
     });
 
     el.addSeasonBtn.addEventListener('click', () => {
       if (ctx.isReadOnly()) return;
       ctx.playUiPop();
       const { series } = ctx.getActiveContext();
+      const labels = model.getMediaLabels(series);
       const nextNum = series.seasons.length > 0
         ? Math.max(...series.seasons.map((sea) => sea.number)) + 1
         : 1;
       const newSeasonId = model.generateId('season');
-      series.seasons.push({
-        id: newSeasonId,
-        number: nextNum,
-        name: '',
-        color: '',
-        finalScore: null,
-        arcs: [],
-        episodes: [
+      const initialEpisodes = labels.ratingMode === 'aspects'
+        ? model.DEFAULT_GAME_ASPECTS.map((name, idx) => ({
+          id: model.generateId('ep'),
+          number: idx + 1,
+          title: name,
+          score: null,
+          arcId: null
+        }))
+        : [
           { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
           { id: model.generateId('ep'), number: 2, title: '', score: null, arcId: null },
           { id: model.generateId('ep'), number: 3, title: '', score: null, arcId: null }
-        ]
+        ];
+      series.seasons.push({
+        id: newSeasonId,
+        number: nextNum,
+        name: labels.ratingMode === 'aspects' ? `DLC / Parte ${nextNum}` : '',
+        color: '',
+        finalScore: null,
+        arcs: [],
+        episodes: initialEpisodes
       });
       series.activeSeasonId = newSeasonId;
       ctx.activeArcFilter = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
-      ctx.showToast(`Temporada ${nextNum} creada`);
+      ctx.showToast(`${labels.sectionSingularCap} ${nextNum} creada`);
     });
 
     el.deleteSeasonBtn.addEventListener('click', () => {
       if (ctx.isReadOnly()) return;
       const { series, season } = ctx.getActiveContext();
       if (series.seasons.length <= 1) return;
-      if (!window.confirm(`¿Eliminar la Temporada ${season.number} y sus capítulos?`)) return;
+      const labels = model.getMediaLabels(series);
+      const secTitle = model.getSeasonLabel(season, false, series);
+      if (!window.confirm(`¿Eliminar "${secTitle}" y sus ${labels.unitPlural}?`)) return;
 
       series.seasons = series.seasons.filter((item) => item.id !== season.id);
       series.seasons.forEach((item, idx) => {
@@ -515,7 +528,7 @@
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
       ctx.renderAll();
-      ctx.showToast('Temporada eliminada');
+      ctx.showToast(`${labels.sectionSingularCap} eliminada`);
     });
 
     if (arcsUi) {
@@ -588,7 +601,7 @@
           ctx.hoveredPointIndex = -1;
           ctx.saveState({ immediate: true });
           ctx.renderAll();
-          ctx.showToast('Series importadas correctamente');
+          ctx.showToast('Series y juegos importados correctamente');
         } catch (err) {
           console.error('Error al importar JSON:', err);
           ctx.showToast('Archivo JSON inválido o dañado');

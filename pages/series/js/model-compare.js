@@ -75,8 +75,8 @@
             id: sea.id,
             number: sea.number,
             name: sea.name || '',
-            label: base.getSeasonLabel(sea, false),
-            shortLabel: base.getSeasonLabel(sea, true),
+            label: base.getSeasonLabel(sea, false, series),
+            shortLabel: base.getSeasonLabel(sea, true, series),
             color: seaColor,
             ratedCount: seaRatedPoints.length,
             totalEpisodes: episodes.length,
@@ -86,7 +86,7 @@
             ratedPoints: seaRatedPoints
           });
 
-          arcSummaries.push(...base.buildSeasonArcSummaries(sea, seaIdx, seaRatedPoints));
+          arcSummaries.push(...base.buildSeasonArcSummaries(sea, seaIdx, seaRatedPoints, series));
         });
 
         const ratedCount = ratedPoints.length;
@@ -108,7 +108,8 @@
 
         const analytics = base.computeAnalytics(ratedPoints);
         const includeSeason = seasons.length > 1;
-        const cleanTitle = (series.title || '').trim() || 'Serie sin título';
+        const labels = base.getMediaLabels(series);
+        const cleanTitle = (series.title || '').trim() || labels.untitled;
 
         entries.push({
           key: `${profile.slug}::${series.id}`,
@@ -116,6 +117,8 @@
           userDisplayName: profile.displayName || profile.slug,
           updatedAt: profile.updatedAt || null,
           seriesId: series.id,
+          mediaType: labels.mediaType,
+          ratingMode: labels.ratingMode,
           title: cleanTitle,
           normalizedTitle: normalizeSeriesTitle(cleanTitle),
           seasonsCount: seasons.length,
@@ -124,8 +127,8 @@
           avgScore,
           maxScore,
           minScore,
-          maxLabel: base.formatExtremumLabels(maxEpisodes, includeSeason),
-          minLabel: base.formatExtremumLabels(minEpisodes, includeSeason),
+          maxLabel: base.formatExtremumLabels(maxEpisodes, includeSeason, series),
+          minLabel: base.formatExtremumLabels(minEpisodes, includeSeason, series),
           median: analytics.median,
           stdDev: analytics.stdDev,
           spread: analytics.spread,
@@ -168,13 +171,16 @@
     };
 
     (Array.isArray(seriesCatalog) ? seriesCatalog : []).forEach((entry) => {
+      const labels = base.getMediaLabels(entry.mediaType, entry.ratingMode);
       const seriesItem = {
         ...entry,
+        mediaType: labels.mediaType,
+        ratingMode: labels.ratingMode,
         itemType: 'series',
         parentKey: entry.key,
         seriesTitle: entry.title,
         shortTitle: entry.title,
-        badgeLabel: 'Serie completa',
+        badgeLabel: labels.mediaType === 'game' ? 'Juego' : 'Serie completa',
         preferredColor: null
       };
       registerItem(seriesItems, seriesItem);
@@ -191,6 +197,8 @@
           key: seaKey,
           parentKey: entry.key,
           itemType: 'season',
+          mediaType: labels.mediaType,
+          ratingMode: labels.ratingMode,
           userSlug: entry.userSlug,
           userDisplayName: entry.userDisplayName,
           updatedAt: entry.updatedAt,
@@ -209,8 +217,8 @@
           avgScore: sea.avgScore,
           maxScore: sea.maxScore,
           minScore: sea.minScore,
-          maxLabel: base.formatExtremumLabels(maxEps, false),
-          minLabel: base.formatExtremumLabels(minEps, false),
+          maxLabel: base.formatExtremumLabels(maxEps, false, entry),
+          minLabel: base.formatExtremumLabels(minEps, false, entry),
           median: seaAnalytics.median,
           stdDev: seaAnalytics.stdDev,
           spread: seaAnalytics.spread,
@@ -234,6 +242,8 @@
           key: arcKey,
           parentKey: entry.key,
           itemType: 'arc',
+          mediaType: labels.mediaType,
+          ratingMode: labels.ratingMode,
           userSlug: entry.userSlug,
           userDisplayName: entry.userDisplayName,
           updatedAt: entry.updatedAt,
@@ -244,7 +254,7 @@
           title: `${entry.title} · ${arc.name}`,
           shortTitle: arc.name,
           seriesTitle: entry.title,
-          badgeLabel: `Arco · T${arc.seasonNumber}`,
+          badgeLabel: `${labels.groupSingularCap} · ${labels.sectionPrefix}${arc.seasonNumber}`,
           normalizedTitle: entry.normalizedTitle,
           preferredColor: arc.color || null,
           seasonsCount: 1,
@@ -253,8 +263,8 @@
           avgScore: arc.avgScore,
           maxScore: arc.maxScore,
           minScore: arc.minScore,
-          maxLabel: base.formatExtremumLabels(maxEps, false),
-          minLabel: base.formatExtremumLabels(minEps, false),
+          maxLabel: base.formatExtremumLabels(maxEps, false, entry),
+          minLabel: base.formatExtremumLabels(minEps, false, entry),
           median: arcAnalytics.median,
           stdDev: arcAnalytics.stdDev,
           spread: arcAnalytics.spread,
@@ -306,7 +316,7 @@
   }
 
   /**
-   * Agrupa series con el mismo título normalizado puntuadas por al menos 2 usuarios distintos.
+   * Agrupa series o juegos con el mismo título normalizado puntuados por al menos 2 usuarios distintos.
    */
   function groupSharedSeries(entries) {
     if (!Array.isArray(entries)) return [];
@@ -315,22 +325,25 @@
     entries.forEach((entry) => {
       if (!entry || entry.ratedCount <= 0) return;
       const norm = entry.normalizedTitle;
-      if (!norm || norm.length < 2 || norm === 'mi primera serie') return;
-      if (!groupsMap.has(norm)) {
-        groupsMap.set(norm, []);
+      if (!norm || norm.length < 2 || norm === 'mi primera serie' || norm === 'mi primer juego') return;
+      const mediaType = entry.mediaType === 'game' ? 'game' : 'series';
+      const groupKey = `${mediaType}::${norm}`;
+      if (!groupsMap.has(groupKey)) {
+        groupsMap.set(groupKey, []);
       }
-      groupsMap.get(norm).push(entry);
+      groupsMap.get(groupKey).push(entry);
     });
 
     const groups = [];
-    groupsMap.forEach((groupEntries, normalizedTitle) => {
+    groupsMap.forEach((groupEntries) => {
       const distinctUsers = new Set(groupEntries.map((e) => e.userSlug));
       if (distinctUsers.size < 2) return;
       const avgScore = Math.round(
         (groupEntries.reduce((acc, e) => acc + (e.avgScore || 0), 0) / groupEntries.length) * 100
       ) / 100;
       groups.push({
-        normalizedTitle,
+        normalizedTitle: groupEntries[0].normalizedTitle,
+        mediaType: groupEntries[0].mediaType === 'game' ? 'game' : 'series',
         displayTitle: groupEntries[0].title,
         entries: groupEntries,
         userCount: distinctUsers.size,

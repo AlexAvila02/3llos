@@ -121,7 +121,7 @@
       x: closestCol.x,
       y: avgY,
       activePoints: matchingPoints,
-      headerLabel: hitData.mode === 'season' ? `Temporada ${closestCol.colKey}` : `Capítulo ${closestCol.colKey + 1}`
+      headerLabel: hitData.mode === 'season' ? `Sección ${closestCol.colKey}` : `Elemento ${closestCol.colKey + 1}`
     };
   }
 
@@ -137,28 +137,30 @@
     let html = '';
     if (hitData.mode === 'summary' && hoverState.bar) {
       const { entry, color } = hoverState.bar;
+      const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
       const typeLabel = entry.itemType && entry.itemType !== 'series'
-        ? ` · ${entry.badgeLabel || (entry.itemType === 'arc' ? 'Arco' : 'Temporada')}`
+        ? ` · ${entry.badgeLabel || (entry.itemType === 'arc' ? labels.groupSingularCap : labels.sectionSingularCap)}`
         : '';
       html = `
         <div class="tooltip-head">
-          <span style="color:${color}">${model.escapeHtml(entry.title)}</span>
+          <span style="color:${color}">${labels.icon} ${model.escapeHtml(entry.title)}</span>
           <span class="tooltip-score" style="color:${color}">${entry.avgScore.toFixed(2)} / 10</span>
         </div>
-        <div class="tooltip-diff">@${model.escapeHtml(entry.userDisplayName)} · ${entry.ratedCount} caps puntuados${model.escapeHtml(typeLabel)}</div>
+        <div class="tooltip-diff">@${model.escapeHtml(entry.userDisplayName)} · ${entry.ratedCount} ${labels.unitShortPlural} puntuados${model.escapeHtml(typeLabel)}</div>
         <div class="tooltip-diff">Máx: ${model.formatScore(entry.maxScore)} · Mín: ${model.formatScore(entry.minScore)}</div>
       `;
     } else if (hoverState.activePoints && hoverState.activePoints.length > 0) {
       const sorted = [...hoverState.activePoints].sort((a, b) => b.score - a.score);
       const rowsHtml = sorted.map((pt) => {
+        const labels = model.getMediaLabels(pt.entry.mediaType, pt.entry.ratingMode);
         const typeSuffix = pt.entry.itemType && pt.entry.itemType !== 'series'
-          ? ` · ${pt.entry.itemType === 'arc' ? 'Arco' : 'Temp'}`
+          ? ` · ${pt.entry.itemType === 'arc' ? labels.groupSingularCap : labels.sectionShort}`
           : '';
         return `
         <div class="compare-tooltip-row">
           <span class="compare-tooltip-series">
             <i class="compare-tooltip-dot" style="background:${pt.color}"></i>
-            <span>${model.escapeHtml(pt.entry.title)}</span>
+            <span>${labels.icon} ${model.escapeHtml(pt.entry.title)}</span>
             <small>@${model.escapeHtml(pt.entry.userSlug)}${typeSuffix}</small>
           </span>
           <strong class="compare-tooltip-val" style="color:${pt.color}">${model.formatScore(pt.score)}</strong>
@@ -215,9 +217,9 @@
     cc.drawExportBackdrop(c, width, height);
 
     const modeLabels = {
-      episode: 'Capítulo a capítulo',
+      episode: 'Elemento a elemento',
       progress: 'Progreso porcentual (0%–100%)',
-      season: 'Promedio por temporada',
+      season: 'Promedio por temporada / parte',
       summary: 'Promedios generales y rango'
     };
 
@@ -225,11 +227,11 @@
     c.font = '800 28px system-ui, -apple-system, sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    c.fillText('Comparativa de Series · Papubanda', 48, 30);
+    c.fillText('Comparativa de Series y Juegos · Papubanda', 48, 30);
 
     c.fillStyle = 'rgba(238, 242, 248, 0.62)';
     c.font = '600 14px system-ui, -apple-system, sans-serif';
-    c.fillText(`${modeLabels[options.mode] || 'Comparativa'} · ${ratedEntries.length} series seleccionadas`, 48, 66);
+    c.fillText(`${modeLabels[options.mode] || 'Comparativa'} · ${ratedEntries.length} títulos seleccionados`, 48, 66);
 
     // Leyenda superior horizontal
     let legendX = 48;
@@ -279,7 +281,7 @@
     });
 
     const link = document.createElement('a');
-    link.download = 'comparativa-series.png';
+    link.download = 'comparativa-series-juegos.png';
     link.href = offscreen.toDataURL('image/png');
     document.body.appendChild(link);
     link.click();

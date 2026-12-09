@@ -13,7 +13,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Series Tracker · Papubanda</title>
+  <title>Series &amp; Juegos Tracker · Papubanda</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/header-kpis.css">
   <link rel="stylesheet" href="css/chart.css">
@@ -32,7 +32,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <a href="../../index.html" class="back-btn" id="back-home-btn">← Volver a Papubanda</a>
-      <span class="topbar-title">📺 SERIES TRACKER · PAPU BANDA</span>
+      <span class="topbar-title">📺🎮 SERIES &amp; JUEGOS · PAPU BANDA</span>
     </div>
 
     <div class="topbar-actions">
@@ -55,9 +55,9 @@
         </button>
         <div class="dd-panel dd-panel-end" id="explore-dd" popover="auto" data-dd-mode="menu">
           <div focusgroup="menu nomemory" aria-labelledby="explore-dd-btn">
-            <button type="button" class="dd-item topbar-compare-btn" id="open-compare-btn" title="Comparar puntuaciones de todas las series subidas">
+            <button type="button" class="dd-item topbar-compare-btn" id="open-compare-btn" title="Comparar puntuaciones de todas las series y juegos subidos">
               <span class="dd-item-icon" aria-hidden="true">⚖️</span>
-              <span class="dd-item-text">Comparador global<small>Todas las series subidas</small></span>
+              <span class="dd-item-text">Comparador global<small>Todas las series y juegos</small></span>
             </button>
             <button type="button" class="dd-item topbar-users-btn" id="open-users-btn" title="Ver perfiles de otros usuarios">
               <span class="dd-item-icon" aria-hidden="true">👥</span>
@@ -91,7 +91,7 @@
           </div>
 
           <button type="button" class="account-menu-item" id="go-my-tracker-btn" role="menuitem" hidden>
-            ✨ Mi Series Tracker
+            ✨ Mi Tracker
           </button>
           <button type="button" class="account-menu-item" id="export-btn" role="menuitem">
             💾 Exportar JSON
@@ -151,7 +151,7 @@
               <div focusgroup="menu nomemory" aria-labelledby="banner-dd-btn">
                 <button type="button" class="dd-item" id="banner-compare-btn">
                   <span class="dd-item-icon" aria-hidden="true">⚖️</span>
-                  <span class="dd-item-text">Comparar series</span>
+                  <span class="dd-item-text">Comparar series y juegos</span>
                 </button>
                 <button type="button" class="dd-item" id="banner-users-btn">
                   <span class="dd-item-icon" aria-hidden="true">👥</span>
@@ -167,16 +167,37 @@
         </div>
       </section>
 
-      <!-- Selector y cabecera de la serie activa -->
+      <!-- Selector y cabecera de la serie o juego activo -->
       <section class="glass-card series-header-card">
+        <div class="series-filter-create-bar">
+          <div class="media-filter-bar" id="media-filter-bar" role="group" aria-label="Filtrar por tipo">
+            <button type="button" class="media-filter-btn active" id="media-filter-all" data-media-filter="all" aria-pressed="true">
+              <span>Todos</span>
+              <span class="media-filter-count" id="media-count-all">0</span>
+            </button>
+            <button type="button" class="media-filter-btn" id="media-filter-series" data-media-filter="series" aria-pressed="false">
+              <span>📺 Series</span>
+              <span class="media-filter-count" id="media-count-series">0</span>
+            </button>
+            <button type="button" class="media-filter-btn" id="media-filter-game" data-media-filter="game" aria-pressed="false">
+              <span>🎮 Juegos</span>
+              <span class="media-filter-count" id="media-count-game">0</span>
+            </button>
+          </div>
+          <div class="series-create-actions edit-only">
+            <button type="button" class="btn-accent" id="add-series-btn">+ Serie</button>
+            <button type="button" class="btn-accent btn-game" id="add-game-btn">+ Juego</button>
+          </div>
+        </div>
+
         <div class="series-tabs-bar">
-          <div class="tabs-scroll" id="series-tabs" role="tablist" aria-label="Series guardadas"></div>
-          <button type="button" class="btn-accent edit-only" id="add-series-btn">+ Nueva Serie</button>
+          <div class="tabs-scroll" id="series-tabs" role="tablist" aria-label="Series y juegos guardados"></div>
         </div>
 
         <div class="series-title-row">
           <div class="title-input-group">
-            <label for="series-title-input" class="sr-only">Nombre de la serie</label>
+            <span class="active-media-badge is-series" id="active-media-badge">📺 Serie</span>
+            <label for="series-title-input" class="sr-only">Nombre de la serie o juego</label>
             <input
               type="text"
               id="series-title-input"
@@ -188,7 +209,7 @@
           </div>
           <div class="series-final-score-box" id="series-final-score-box">
             <label for="series-final-score-input" class="series-final-score-label" id="series-final-score-label">Nota final</label>
-            <div class="series-final-score-scope-switch" role="group" aria-label="Elegir si la nota final es para la temporada o la serie">
+            <div class="series-final-score-scope-switch" role="group" aria-label="Elegir si la nota final es para la sección o toda la obra">
               <button
                 type="button"
                 class="series-final-score-scope-btn active"
@@ -216,7 +237,7 @@
                 step="0.1"
                 inputmode="decimal"
                 placeholder="—"
-                aria-label="Nota final de la serie (0 a 10)"
+                aria-label="Nota final (0 a 10)"
               >
               <button
                 type="button"
@@ -228,7 +249,7 @@
               >×</button>
             </div>
           </div>
-          <!-- Desplegable de acciones de la serie activa -->
+          <!-- Desplegable de acciones de la obra activa -->
           <div class="dd series-meta-actions">
             <button
               type="button"
@@ -245,25 +266,148 @@
             </button>
             <div class="dd-panel dd-panel-end" id="series-dd" popover="auto" data-dd-mode="menu">
               <div focusgroup="menu nomemory" aria-labelledby="series-dd-btn">
-                <button type="button" class="dd-item series-compare-btn" id="compare-current-series-btn" title="Comparar esta serie con las demás">
+                <button type="button" class="dd-item series-compare-btn" id="compare-current-series-btn" title="Comparar contra los del resto">
                   <span class="dd-item-icon" aria-hidden="true">⚖️</span>
-                  <span class="dd-item-text">Comparar esta serie<small>Contra las del resto</small></span>
+                  <span class="dd-item-text"><span id="compare-current-series-text">Comparar esta serie</span><small>Contra las del resto</small></span>
                 </button>
                 <hr class="dd-divider edit-only" aria-hidden="true">
-                <button type="button" class="dd-item is-danger edit-only" id="delete-series-btn" title="Eliminar serie actual">
+                <button type="button" class="dd-item edit-only" id="toggle-media-type-btn" title="Cambiar entre Serie y Juego">
+                  <span class="dd-item-icon" aria-hidden="true">🔄</span>
+                  <span class="dd-item-text"><span id="toggle-media-type-text">Convertir a Juego</span><small id="toggle-media-type-sub">Conserva todas las notas</small></span>
+                </button>
+                <button type="button" class="dd-item edit-only" id="toggle-game-mode-btn" title="Cambiar modo de puntuación del juego" hidden>
+                  <span class="dd-item-icon" aria-hidden="true">🎯</span>
+                  <span class="dd-item-text"><span id="toggle-game-mode-text">Puntuar por avance</span><small id="toggle-game-mode-sub">Cambiar entre Aspectos y Avance</small></span>
+                </button>
+                <hr class="dd-divider edit-only" aria-hidden="true">
+                <button type="button" class="dd-item is-danger edit-only" id="delete-series-btn" title="Eliminar elemento actual">
                   <span class="dd-item-icon" aria-hidden="true">🗑️</span>
-                  <span class="dd-item-text">Eliminar serie</span>
+                  <span class="dd-item-text"><span id="delete-series-text">Eliminar serie</span></span>
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-      <!-- Selector de temporadas y alcance del gráfico -->
+        <!-- Puntuaciones independientes de banda sonora, opening y animación -->
+        <div class="extra-scores-bar" id="extra-scores-bar" role="region" aria-label="Puntuaciones de banda sonora, opening y animación">
+          <div class="extra-scores-head">
+            <span class="extra-scores-title">Aspectos</span>
+            <div class="series-final-score-scope-switch" role="group" aria-label="Elegir si estas notas son para la temporada actual o toda la serie">
+              <button
+                type="button"
+                class="series-final-score-scope-btn active"
+                id="extra-scores-season-btn"
+                data-extra-target="season"
+                aria-pressed="true"
+                title="Puntuar banda sonora, opening y animación de la temporada actual"
+              >T1</button>
+              <button
+                type="button"
+                class="series-final-score-scope-btn"
+                id="extra-scores-series-btn"
+                data-extra-target="series"
+                aria-pressed="false"
+                title="Puntuar banda sonora, opening y animación de toda la serie"
+              >Serie</button>
+            </div>
+          </div>
+
+          <div class="extra-scores-grid">
+            <div class="extra-score-item">
+              <label for="extra-score-soundtrack" class="extra-score-label">
+                <span class="extra-score-icon" aria-hidden="true">🎵</span>
+                <span>Banda sonora</span>
+              </label>
+              <div class="extra-score-controls">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="extra-score-soundtrack"
+                  name="extra_soundtrack"
+                  class="extra-score-input score-unrated"
+                  data-extra-key="soundtrack"
+                  maxlength="5"
+                  placeholder="—"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                >
+                <button
+                  type="button"
+                  class="series-final-score-clear extra-score-clear edit-only"
+                  data-extra-clear="soundtrack"
+                  title="Quitar nota de Banda sonora"
+                  aria-label="Quitar nota de Banda sonora"
+                  hidden
+                >×</button>
+              </div>
+            </div>
+
+            <div class="extra-score-item">
+              <label for="extra-score-opening" class="extra-score-label">
+                <span class="extra-score-icon" aria-hidden="true">🎬</span>
+                <span>Opening</span>
+              </label>
+              <div class="extra-score-controls">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="extra-score-opening"
+                  name="extra_opening"
+                  class="extra-score-input score-unrated"
+                  data-extra-key="opening"
+                  maxlength="5"
+                  placeholder="—"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                >
+                <button
+                  type="button"
+                  class="series-final-score-clear extra-score-clear edit-only"
+                  data-extra-clear="opening"
+                  title="Quitar nota de Opening"
+                  aria-label="Quitar nota de Opening"
+                  hidden
+                >×</button>
+              </div>
+            </div>
+
+            <div class="extra-score-item">
+              <label for="extra-score-animation" class="extra-score-label">
+                <span class="extra-score-icon" aria-hidden="true">✨</span>
+                <span>Animación</span>
+              </label>
+              <div class="extra-score-controls">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="extra-score-animation"
+                  name="extra_animation"
+                  class="extra-score-input score-unrated"
+                  data-extra-key="animation"
+                  maxlength="5"
+                  placeholder="—"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                >
+                <button
+                  type="button"
+                  class="series-final-score-clear extra-score-clear edit-only"
+                  data-extra-clear="animation"
+                  title="Quitar nota de Animación"
+                  aria-label="Quitar nota de Animación"
+                  hidden
+                >×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      <!-- Selector de temporadas/partes y alcance del gráfico -->
       <div class="season-bar">
         <div class="season-left">
-          <div class="tabs-scroll" id="season-tabs" role="tablist" aria-label="Temporadas"></div>
-          <!-- Desplegable de gestión de temporadas (solo edición) -->
+          <div class="tabs-scroll" id="season-tabs" role="tablist" aria-label="Temporadas o partes"></div>
+          <!-- Desplegable de gestión de temporadas/partes (solo edición) -->
           <div class="dd edit-only">
             <button
               type="button"
@@ -275,23 +419,23 @@
               command="toggle-popover"
             >
               <span class="dd-trigger-icon" aria-hidden="true">⚙️</span>
-              <span class="dd-current">Temporada</span>
+              <span class="dd-current" id="season-dd-current">Temporada</span>
               <span class="dd-caret" aria-hidden="true"></span>
             </button>
             <div class="dd-panel" id="season-dd" popover="auto" data-dd-mode="menu">
               <div focusgroup="menu nomemory" aria-labelledby="season-dd-btn">
                 <button type="button" class="dd-item" id="add-season-btn">
                   <span class="dd-item-icon" aria-hidden="true">➕</span>
-                  <span class="dd-item-text">Nueva temporada</span>
+                  <span class="dd-item-text" id="add-season-text">Nueva temporada</span>
                 </button>
-                <button type="button" class="dd-item" id="edit-season-btn" title="Editar nombre o color de la temporada actual">
+                <button type="button" class="dd-item" id="edit-season-btn" title="Editar nombre o color">
                   <span class="dd-item-icon" aria-hidden="true">🎨</span>
                   <span class="dd-item-text">Editar nombre o color</span>
                 </button>
                 <hr class="dd-divider" aria-hidden="true">
-                <button type="button" class="dd-item is-danger" id="delete-season-btn" title="Eliminar temporada actual">
+                <button type="button" class="dd-item is-danger" id="delete-season-btn" title="Eliminar sección actual">
                   <span class="dd-item-icon" aria-hidden="true">🗑️</span>
-                  <span class="dd-item-text">Eliminar temporada</span>
+                  <span class="dd-item-text" id="delete-season-text">Eliminar temporada</span>
                 </button>
               </div>
             </div>
@@ -320,27 +464,27 @@
             <span class="dd-panel-title">Alcance del gráfico</span>
             <button type="button" class="dd-item scope-btn active" data-scope="season" id="scope-season-btn" data-dd-label="Temporada actual">
               <span class="dd-item-icon" aria-hidden="true">📍</span>
-              <span class="dd-item-text">Temporada actual<small>Solo la temporada seleccionada</small></span>
+              <span class="dd-item-text"><span id="scope-season-title">Temporada actual</span><small id="scope-season-sub">Solo la temporada seleccionada</small></span>
             </button>
-            <button type="button" class="dd-item scope-btn" data-scope="seasons" id="scope-seasons-btn" data-dd-label="Elegir temporadas" title="Elegir una o varias temporadas para mostrar en el gráfico y exportar">
+            <button type="button" class="dd-item scope-btn" data-scope="seasons" id="scope-seasons-btn" data-dd-label="Elegir temporadas" title="Elegir una o varias secciones para mostrar en el gráfico y exportar">
               <span class="dd-item-icon" aria-hidden="true">🧩</span>
-              <span class="dd-item-text">Elegir temporadas<small>Una o varias, para ver y exportar</small></span>
+              <span class="dd-item-text"><span id="scope-seasons-title">Elegir temporadas</span><small id="scope-seasons-sub">Una o varias, para ver y exportar</small></span>
             </button>
             <button type="button" class="dd-item scope-btn" data-scope="series" id="scope-series-btn" data-dd-label="Toda la serie">
               <span class="dd-item-icon" aria-hidden="true">🎞️</span>
-              <span class="dd-item-text">Toda la serie<small>Todas las temporadas seguidas</small></span>
+              <span class="dd-item-text"><span id="scope-series-title">Toda la serie</span><small id="scope-series-sub">Todas las temporadas seguidas</small></span>
             </button>
-            <button type="button" class="dd-item scope-btn" data-scope="compare" id="scope-compare-btn" data-dd-label="Comparar temporadas" title="Comparar temporadas o arcos de esta serie">
+            <button type="button" class="dd-item scope-btn" data-scope="compare" id="scope-compare-btn" data-dd-label="Comparar temporadas" title="Comparar secciones o grupos internos">
               <span class="dd-item-icon" aria-hidden="true">📊</span>
-              <span class="dd-item-text"><span data-scope-label>Comparar temporadas</span><small>Temporadas o arcos superpuestos</small></span>
+              <span class="dd-item-text"><span data-scope-label>Comparar temporadas</span><small id="scope-compare-sub">Temporadas o arcos superpuestos</small></span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Barra de arcos de la temporada actual -->
+      <!-- Barra de arcos/zonas/categorías de la sección actual -->
       <div class="arcs-bar" id="arcs-bar">
-        <span class="arcs-bar-label">Arcos:</span>
+        <span class="arcs-bar-label" id="arcs-bar-label">Arcos:</span>
         <div class="arcs-chips" id="arcs-chips">
           <div class="arcs-dropdown" id="arcs-dropdown" hidden>
             <button
@@ -357,7 +501,7 @@
               class="arcs-dropdown-menu"
               id="arcs-dropdown-menu"
               role="listbox"
-              aria-label="Arcos de la temporada"
+              aria-label="Arcos o grupos de la sección"
               hidden
             ></div>
           </div>
@@ -370,25 +514,25 @@
     <!-- Panel de estadísticas (KPI Cards) -->
     <section class="kpi-grid" aria-label="Resumen estadístico">
       <article class="kpi-card kpi-season">
-        <span class="kpi-label">Promedio Temporada</span>
+        <span class="kpi-label" id="kpi-label-season">Promedio Temporada</span>
         <div class="kpi-value" id="stat-season-avg">—</div>
         <p class="kpi-sub" id="stat-season-avg-sub">0 caps puntuados</p>
       </article>
 
       <article class="kpi-card kpi-series">
-        <span class="kpi-label">Promedio Serie</span>
+        <span class="kpi-label" id="kpi-label-series">Promedio Serie</span>
         <div class="kpi-value" id="stat-series-avg">—</div>
         <p class="kpi-sub" id="stat-series-avg-sub">0 caps totales</p>
       </article>
 
       <article class="kpi-card kpi-max">
-        <span class="kpi-label">Máximo (Mejor Cap)</span>
+        <span class="kpi-label" id="kpi-label-max">Máximo (Mejor Cap)</span>
         <div class="kpi-value" id="stat-max-ep">—</div>
         <p class="kpi-sub" id="stat-max-ep-sub">Sin puntuaciones</p>
       </article>
 
       <article class="kpi-card kpi-min">
-        <span class="kpi-label">Mínimo (Peor Cap)</span>
+        <span class="kpi-label" id="kpi-label-min">Mínimo (Peor Cap)</span>
         <div class="kpi-value" id="stat-min-ep">—</div>
         <p class="kpi-sub" id="stat-min-ep-sub">Sin puntuaciones</p>
       </article>
@@ -539,10 +683,10 @@
         </div>
       </div>
 
-      <!-- Barra de selección de temporadas visibles (1 o varias) -->
+      <!-- Barra de selección de temporadas/partes visibles (1 o varias) -->
       <div class="internal-compare-bar seasons-filter-bar" id="seasons-filter-bar" hidden>
         <div class="seasons-filter-head">
-          <span class="chart-control-label">Temporadas</span>
+          <span class="chart-control-label" id="seasons-filter-label">Temporadas</span>
           <span class="arcs-empty-hint" id="seasons-filter-summary">1 seleccionada</span>
         </div>
         <div class="internal-compare-chips" id="seasons-filter-chips"></div>
@@ -552,20 +696,20 @@
         </div>
       </div>
 
-      <!-- Barra de comparación interna de temporadas y arcos -->
+      <!-- Barra de comparación interna de temporadas/partes y arcos/zonas -->
       <div class="internal-compare-bar" id="internal-compare-bar" hidden>
         <div class="internal-compare-left">
           <div class="chart-segmented" id="internal-compare-target-group" role="group" aria-label="Qué comparar">
-            <button type="button" class="chart-seg-btn active" data-internal-compare="seasons" aria-pressed="true">Temporadas</button>
-            <button type="button" class="chart-seg-btn" data-internal-compare="arcs" aria-pressed="false">Arcos</button>
+            <button type="button" class="chart-seg-btn active" id="internal-compare-seasons-btn" data-internal-compare="seasons" aria-pressed="true">Temporadas</button>
+            <button type="button" class="chart-seg-btn" id="internal-compare-arcs-btn" data-internal-compare="arcs" aria-pressed="false">Arcos</button>
           </div>
           <div class="chart-segmented" id="internal-compare-align-group" role="group" aria-label="Alineación de curvas">
-            <button type="button" class="chart-seg-btn active" data-internal-align="episode" aria-pressed="true">Capítulos</button>
+            <button type="button" class="chart-seg-btn active" id="internal-align-unit-btn" data-internal-align="episode" aria-pressed="true">Capítulos</button>
             <button type="button" class="chart-seg-btn" data-internal-align="progress" aria-pressed="false">Progreso %</button>
           </div>
         </div>
         <div class="internal-compare-chips" id="internal-compare-chips"></div>
-        <button type="button" class="btn-pill" id="internal-open-global-compare-btn" title="Abrir estas temporadas/arcos en el comparador global">
+        <button type="button" class="btn-pill" id="internal-open-global-compare-btn" title="Abrir en el comparador global">
           ⚖️ Comparador Global
         </button>
       </div>
@@ -594,7 +738,7 @@
         <canvas id="ratings-chart"></canvas>
         <div id="chart-tooltip" class="chart-tooltip" hidden></div>
         <div id="chart-empty" class="chart-empty" hidden>
-          <p>Aún no hay capítulos puntuados en esta vista.</p>
+          <p id="chart-empty-title">Aún no hay capítulos puntuados en esta vista.</p>
           <span id="chart-empty-hint">Asigna una nota de 0 a 10 abajo para generar el gráfico.</span>
         </div>
       </div>
@@ -604,10 +748,10 @@
           <i class="legend-line legend-score"></i> Puntuación
         </span>
         <span class="legend-item" id="legend-season-avg-item">
-          <i class="legend-dash legend-season-avg"></i> Prom. Temporada
+          <i class="legend-dash legend-season-avg"></i> <span id="legend-season-avg-text">Prom. Temporada</span>
         </span>
         <span class="legend-item" id="legend-series-avg-item">
-          <i class="legend-dash legend-series-avg"></i> Prom. Serie
+          <i class="legend-dash legend-series-avg"></i> <span id="legend-series-avg-text">Prom. Serie</span>
         </span>
         <span class="legend-item" id="legend-trend-item" hidden>
           <i class="legend-dash legend-trend"></i> Tendencia lineal
@@ -683,8 +827,8 @@
               <span class="dd-caret" aria-hidden="true"></span>
             </button>
             <div class="dd-panel dd-panel-end dd-panel-form" id="batch-dd" popover="auto" data-dd-mode="panel">
-              <span class="dd-panel-title">Generar capítulos en lote</span>
-              <label class="dd-form-label" for="batch-count-input">Cantidad de capítulos</label>
+              <span class="dd-panel-title" id="batch-panel-title">Generar capítulos en lote</span>
+              <label class="dd-form-label" id="batch-form-label" for="batch-count-input">Cantidad de capítulos</label>
               <div class="batch-group">
                 <input
                   type="number"
@@ -693,7 +837,7 @@
                   value="12"
                   min="1"
                   max="100"
-                  aria-label="Cantidad de capítulos a generar"
+                  aria-label="Cantidad a generar"
                 >
                 <button type="button" class="btn-accent" id="batch-add-btn" data-dd-close>Generar N capítulos</button>
               </div>
@@ -708,13 +852,13 @@
     </section>
     </div>
 
-    <!-- Vista del Comparador de Series -->
-    <section id="compare-view" class="compare-view" hidden aria-label="Comparador de puntuaciones de series">
+    <!-- Vista del Comparador de Series y Juegos -->
+    <section id="compare-view" class="compare-view" hidden aria-label="Comparador de puntuaciones de series y juegos">
       <div class="glass-card compare-header-card">
         <div class="compare-header-info">
-          <h1 class="compare-title">⚖️ Comparador de Series</h1>
-          <p class="compare-subtitle">Compara puntuaciones capítulo a capítulo, por progreso o promedio entre todas las series subidas a la página.</p>
-          <span class="compare-meta-pill" id="compare-meta-pill">0 series · 0 usuarios</span>
+          <h1 class="compare-title">⚖️ Comparador de Series y Juegos</h1>
+          <p class="compare-subtitle">Compara puntuaciones por capítulo, misión, aspecto, progreso o promedio entre todas las series y juegos subidos a la página.</p>
+          <span class="compare-meta-pill" id="compare-meta-pill">0 títulos · 0 usuarios</span>
         </div>
         <div class="compare-header-actions">
           <button type="button" class="btn-secondary" id="compare-refresh-btn">↻ Actualizar</button>
@@ -725,7 +869,7 @@
       <div class="glass-card compare-selection-card">
         <div class="compare-selection-head">
           <div class="compare-selection-title-wrap">
-            <h2 class="section-title">Series en comparación</h2>
+            <h2 class="section-title">Títulos en comparación</h2>
             <span class="episodes-count-badge" id="compare-count-label">0 / 6 seleccionadas</span>
           </div>
           <div class="compare-selection-actions">
@@ -737,7 +881,7 @@
         <div class="compare-selected-chips" id="compare-selected-chips"></div>
 
         <div class="compare-shared-wrap" id="compare-shared-wrap" hidden>
-          <span class="compare-shared-label">⚡ Series puntuadas por varios usuarios (comparación directa):</span>
+          <span class="compare-shared-label">⚡ Series y juegos puntuados por varios usuarios (comparación directa):</span>
           <div class="compare-shared-list" id="compare-shared-list"></div>
         </div>
       </div>
@@ -834,7 +978,7 @@
       <div class="glass-card compare-catalog-card">
         <div class="compare-catalog-head">
           <div class="toolbar-title-group">
-            <h2 class="section-title">🗂️ Catálogo y Ranking Global de Series</h2>
+            <h2 class="section-title">🗂️ Catálogo y Ranking Global</h2>
             <span class="episodes-count-badge" id="compare-catalog-count">0 resultados</span>
           </div>
         </div>
@@ -844,14 +988,19 @@
             type="search"
             id="compare-search-input"
             class="field-input"
-            placeholder="Buscar serie o usuario..."
+            placeholder="Buscar serie, juego o usuario..."
             autocomplete="off"
           >
+          <select id="compare-media-filter" class="field-input compare-select" aria-label="Filtrar entre series y juegos">
+            <option value="all">Series y Juegos</option>
+            <option value="series">📺 Solo Series</option>
+            <option value="game">🎮 Solo Juegos</option>
+          </select>
           <select id="compare-type-filter" class="field-input compare-select" aria-label="Tipo de elemento">
-            <option value="series">Series completas</option>
-            <option value="season">Temporadas</option>
-            <option value="arc">Arcos</option>
-            <option value="all">Todo (series, temps y arcos)</option>
+            <option value="series">Títulos completos</option>
+            <option value="season">Temporadas / Partes</option>
+            <option value="arc">Arcos / Zonas</option>
+            <option value="all">Todo (completos, partes y grupos)</option>
           </select>
           <select id="compare-user-filter" class="field-input compare-select" aria-label="Filtrar por usuario">
             <option value="all">Todos los usuarios</option>
@@ -859,8 +1008,8 @@
           <select id="compare-sort-select" class="field-input compare-select" aria-label="Ordenar catálogo">
             <option value="avg_desc">Mejor promedio</option>
             <option value="avg_asc">Menor promedio</option>
-            <option value="rated_desc">Más caps puntuados</option>
-            <option value="max_desc">Mejor capítulo (Máx)</option>
+            <option value="rated_desc">Más elementos puntuados</option>
+            <option value="max_desc">Mejor nota individual (Máx)</option>
             <option value="title_asc">Nombre (A–Z)</option>
           </select>
           <label class="compare-only-rated-label">
@@ -871,14 +1020,14 @@
 
         <div class="compare-catalog-grid" id="compare-catalog-list"></div>
         <div class="compare-catalog-empty" id="compare-catalog-empty" hidden>
-          No se encontraron series que coincidan con los filtros actuales.
+          No se encontraron series ni juegos que coincidan con los filtros actuales.
         </div>
       </div>
     </section>
   </main>
 
   <footer class="footer" id="tracker-footer">
-    Papubanda 2026 · Series Tracker · Crea tu usuario para guardar tus puntuaciones y compartirlas en modo solo lectura
+    Papubanda 2026 · Series y Juegos Tracker · Crea tu usuario para guardar tus puntuaciones y compartirlas en modo solo lectura
   </footer>
 
   <!-- Modal de creación de usuario / inicio de sesión -->
@@ -886,8 +1035,8 @@
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title" id="auth-modal-title">📺 Tu Series Tracker</h2>
-          <p class="modal-subtitle">Elegí tu nombre de usuario y una clave para guardar tus notas y que otros puedan verlas sin editar.</p>
+          <h2 class="modal-title" id="auth-modal-title">📺🎮 Tu Tracker</h2>
+          <p class="modal-subtitle">Elegí tu nombre de usuario y una clave para guardar tus notas de series y juegos y que otros puedan verlas sin editar.</p>
         </div>
         <button type="button" class="modal-close-btn" id="auth-close-btn" aria-label="Cerrar ventana">×</button>
       </div>
@@ -1006,7 +1155,7 @@
         <div class="auth-browse-row">
           <span>¿Solo querés ver o comparar puntajes?</span>
           <div class="auth-browse-actions">
-            <button type="button" class="btn-pill" id="auth-compare-btn">⚖️ Comparar series</button>
+            <button type="button" class="btn-pill" id="auth-compare-btn">⚖️ Comparar</button>
             <button type="button" class="btn-pill" id="browse-others-btn">Explorar usuarios →</button>
           </div>
         </div>
@@ -1021,7 +1170,7 @@
       <div class="modal-head">
         <div>
           <h2 class="modal-title" id="users-modal-title">👥 Trackers de la Papubanda</h2>
-          <p class="modal-subtitle">Entrá a cualquier perfil para ver sus series, gráficos y calificaciones en modo solo lectura.</p>
+          <p class="modal-subtitle">Entrá a cualquier perfil para ver sus series, juegos, gráficos y calificaciones en modo solo lectura.</p>
         </div>
         <button type="button" class="modal-close-btn" id="users-close-btn" aria-label="Cerrar directorio">×</button>
       </div>
@@ -1031,7 +1180,7 @@
           type="search"
           id="users-search-input"
           class="field-input users-search-input"
-          placeholder="Buscar usuario o serie favorita..."
+          placeholder="Buscar usuario, serie o juego favorito..."
           autocomplete="off"
         >
         <button type="button" class="btn-secondary" id="users-refresh-btn">↻ Actualizar</button>
@@ -1052,14 +1201,14 @@
       <div class="modal-head">
         <div>
           <h2 class="modal-title" id="arc-modal-title">🎨 Nuevo Arco</h2>
-          <p class="modal-subtitle">Divide esta temporada en arcos con un nombre, color propio y rango de capítulos.</p>
+          <p class="modal-subtitle" id="arc-modal-subtitle">Divide esta temporada en arcos con un nombre, color propio y rango de capítulos.</p>
         </div>
         <button type="button" class="modal-close-btn" id="arc-close-btn" aria-label="Cerrar ventana de arco">×</button>
       </div>
 
       <form class="auth-form" id="arc-form" novalidate>
         <div class="field-group">
-          <label class="field-label" for="arc-name-input">Nombre del arco</label>
+          <label class="field-label" id="arc-name-label" for="arc-name-input">Nombre del arco</label>
           <input
             type="text"
             id="arc-name-input"
@@ -1071,7 +1220,7 @@
         </div>
 
         <div class="field-group">
-          <span class="field-label">Color del arco en el gráfico</span>
+          <span class="field-label">Color en el gráfico</span>
           <div class="color-palette-wrap">
             <div class="color-palette-grid" id="arc-color-palette"></div>
             <label class="color-custom-label" title="Elegir un color personalizado">
@@ -1082,14 +1231,14 @@
         </div>
 
         <div class="field-group">
-          <span class="field-label">Rango de capítulos (opcional)</span>
+          <span class="field-label" id="arc-range-label">Rango de capítulos (opcional)</span>
           <div class="arc-range-grid">
             <div class="arc-range-field">
-              <label for="arc-start-ep">Desde cap.</label>
+              <label id="arc-start-label" for="arc-start-ep">Desde cap.</label>
               <input type="number" id="arc-start-ep" class="field-input" min="1" placeholder="1">
             </div>
             <div class="arc-range-field">
-              <label for="arc-end-ep">Hasta cap.</label>
+              <label id="arc-end-label" for="arc-end-ep">Hasta cap.</label>
               <input type="number" id="arc-end-ep" class="field-input" min="1" placeholder="12">
             </div>
           </div>
@@ -1112,7 +1261,7 @@
       <div class="modal-head">
         <div>
           <h2 class="modal-title" id="season-modal-title">🎨 Editar Temporada</h2>
-          <p class="modal-subtitle">Personaliza el nombre y el color de esta temporada en gráficos y comparativas.</p>
+          <p class="modal-subtitle" id="season-modal-subtitle">Personaliza el nombre y el color de esta temporada en gráficos y comparativas.</p>
         </div>
         <button type="button" class="modal-close-btn" id="season-close-btn" aria-label="Cerrar ventana de temporada">×</button>
       </div>
@@ -1148,6 +1297,63 @@
     </div>
   </div>
 
+  <!-- Modal nativo para crear un nuevo Juego (elige modo por aspectos o por avance) -->
+  <dialog class="native-modal" id="new-game-modal" closedby="any" aria-labelledby="new-game-modal-title">
+    <div class="modal-card native-modal-card">
+      <div class="modal-head">
+        <div>
+          <h1 class="modal-title" id="new-game-modal-title">🎮 Nuevo Juego</h1>
+          <p class="modal-subtitle">Elegí cómo querés puntuarlo: por criterios (Jugabilidad, Historia, Arte...) o por avance de misiones/capítulos.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="new-game-close-btn" aria-label="Cerrar ventana">×</button>
+      </div>
+
+      <form class="auth-form" id="new-game-form" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="new-game-title-input">Nombre del juego</label>
+          <input
+            type="text"
+            id="new-game-title-input"
+            class="field-input"
+            placeholder="Ej: Elden Ring, Hollow Knight, Clair Obscur..."
+            maxlength="80"
+            autocomplete="off"
+            autofocus
+          >
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Modo de puntuación</span>
+          <div class="game-mode-grid">
+            <label class="game-mode-option is-selected" data-game-mode-card="aspects">
+              <input type="radio" name="game-rating-mode" value="aspects" checked>
+              <span class="game-mode-head">🎯 Por aspectos / criterios</span>
+              <span class="game-mode-desc">Puntúa Jugabilidad, Historia, Gráficos, Audio y más con gráfico de barras.</span>
+            </label>
+            <label class="game-mode-option" data-game-mode-card="progress">
+              <input type="radio" name="game-rating-mode" value="progress">
+              <span class="game-mode-head">🗺️ Por avance (Misiones / Caps)</span>
+              <span class="game-mode-desc">Puntúa el juego misión a misión, dividido en partes/DLCs y zonas.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group" id="new-game-aspects-picker">
+          <div class="season-color-head">
+            <span class="field-label">Aspectos iniciales (editables luego)</span>
+            <span class="arc-range-hint" id="new-game-aspects-count">6 seleccionados</span>
+          </div>
+          <div class="aspect-preset-grid" id="new-game-aspects-grid"></div>
+        </div>
+
+        <div class="modal-actions-row">
+          <button type="button" class="btn-secondary" id="new-game-cancel-btn">Cancelar</button>
+          <button type="submit" class="btn-accent btn-game auth-submit-btn" id="new-game-submit-btn">Crear Juego</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Toast de confirmación / avisos -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -1169,6 +1375,7 @@
   <script src="js/compare-render.js"></script>
   <script src="js/compare.js"></script>
   <script src="js/dom.js"></script>
+  <script src="js/media-ui.js"></script>
   <script src="js/events.js"></script>
   <script src="js/app.js"></script>
   <script src="js/dropdowns.js"></script>

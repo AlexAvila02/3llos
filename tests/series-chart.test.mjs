@@ -543,6 +543,58 @@ test('exportChartPng dibuja la nota final y muestra la temporada junto al títul
     }, 'season');
     assert.ok(textsMultiSeasonsInSeriesView.includes('SNK'));
     assert.ok(!textsMultiSeasonsInSeriesView.includes('Temporada 1'));
+
+    // 7. Juego por aspectos: muestra nombres de aspectos en eje X y etiquetas adaptadas en PNG
+    const gameAspectsState = model.sanitizeState({
+      chartScope: 'season',
+      seriesList: [
+        {
+          id: 'g-hk',
+          mediaType: 'game',
+          ratingMode: 'aspects',
+          title: 'Hollow Knight',
+          finalScore: 9.8,
+          seasons: [
+            {
+              id: 'eval1',
+              number: 1,
+              name: 'Juego base',
+              finalScore: 9.7,
+              episodes: [
+                { id: 'ge1', number: 1, title: 'Jugabilidad', score: 9.8 },
+                { id: 'ge2', number: 2, title: 'Arte', score: 9.5 },
+                { id: 'ge3', number: 3, title: 'Audio', score: 9.2 }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    const hk = gameAspectsState.seriesList[0];
+    const hkSeason = hk.seasons[0];
+    const hkStats = model.computeStats(hk, hkSeason, 'season');
+    const hkCanvasCtx = createMockCanvasCtx();
+    chartCore.drawChartCore(hkCanvasCtx, {
+      width: 720,
+      height: 390,
+      stats: hkStats,
+      series: hk,
+      activeSeason: hkSeason,
+      activeArcFilter: null,
+      chartScope: 'season',
+      prefs: { ...model.DEFAULT_CHART_PREFS, chartType: 'bar' },
+      hoveredPointIndex: -1
+    });
+    const hkTexts = hkCanvasCtx.ops.filter((op) => op.type === 'fillText').map((op) => op.text);
+    assert.ok(hkTexts.includes('Jugabilidad'));
+    assert.ok(hkTexts.includes('Arte'));
+    assert.ok(hkTexts.includes('Audio'));
+    assert.ok(hkTexts.some((t) => t.startsWith('Prom. Eval:')));
+
+    const hkExportTexts = exportAndReadTexts(gameAspectsState);
+    assert.ok(hkExportTexts.includes('Hollow Knight'));
+    assert.ok(hkExportTexts.includes('Juego base'));
+    assert.ok(hkExportTexts.includes('Nota final: 9.7'));
   } finally {
     globalThis.window = prevWindow;
     globalThis.document = prevDocument;

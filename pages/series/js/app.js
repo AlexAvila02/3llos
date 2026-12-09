@@ -41,6 +41,7 @@
       storageMode: 'cloud',
       kvUnconfigured: false,
       syncStatus: 'local',
+      mediaFilter: 'all',
       saveDebounceTimer: null,
       syncInFlight: false,
       pendingSync: false,
@@ -63,8 +64,20 @@
       api: null
     };
 
+    ctx.getEffectiveChartPrefs = function getEffectiveChartPrefs(seriesOverride = null) {
+      const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
+      const targetSeries = seriesOverride || (ctx.state ? ctx.getActiveContext().series : null);
+      if (targetSeries && model.normalizeRatingMode(targetSeries.ratingMode, targetSeries.mediaType) === 'aspects') {
+        return {
+          ...prefs,
+          chartType: prefs.aspectsChartType || 'bar'
+        };
+      }
+      return prefs;
+    };
+
     ctx.syncChartControlsUi = function syncChartControlsUi() {
-      const prefs = ctx.chartPrefs;
+      const prefs = ctx.getEffectiveChartPrefs();
       if (ctx.el.chartToggleBtns) {
         ctx.el.chartToggleBtns.forEach((btn) => {
           const key = btn.dataset.chartToggle;
@@ -90,7 +103,17 @@
     };
 
     ctx.updateChartPref = function updateChartPref(patch) {
-      ctx.chartPrefs = model.sanitizeChartPrefs({ ...ctx.chartPrefs, ...patch });
+      const nextPatch = { ...patch };
+      const { series } = ctx.state ? ctx.getActiveContext() : { series: null };
+      if (
+        Object.prototype.hasOwnProperty.call(nextPatch, 'chartType') &&
+        series &&
+        model.normalizeRatingMode(series.ratingMode, series.mediaType) === 'aspects'
+      ) {
+        nextPatch.aspectsChartType = nextPatch.chartType;
+        delete nextPatch.chartType;
+      }
+      ctx.chartPrefs = model.sanitizeChartPrefs({ ...ctx.chartPrefs, ...nextPatch });
       saveChartPrefs(ctx.chartPrefs);
       ctx.hoveredPointIndex = -1;
       if (ctx.el.chartTooltip) ctx.el.chartTooltip.hidden = true;
@@ -309,6 +332,7 @@
           ctx.state.activeSeriesId = options.seriesId;
         }
         ctx.activeArcFilter = null;
+        ctx.mediaFilter = 'all';
         ctx.finalScoreTarget = 'auto';
         ctx.hiddenCompareSegments.clear();
         ctx.internalCompareHover = null;
@@ -333,7 +357,8 @@
 
     ctx.addEpisodes = function addEpisodes(count) {
       if (ctx.isReadOnly()) return;
-      const { season } = ctx.getActiveContext();
+      const { series, season } = ctx.getActiveContext();
+      const labels = model.getMediaLabels(series);
       const safeCount = Math.min(100, Math.max(1, Math.floor(Number(count) || 1)));
       let nextNumber = season.episodes.length > 0
         ? Math.max(...season.episodes.map((ep) => ep.number)) + 1
@@ -355,7 +380,9 @@
 
       ctx.saveState();
       ctx.renderAll();
-      ctx.showToast(safeCount === 1 ? 'Capítulo añadido' : `Se añadieron ${safeCount} capítulos`);
+      ctx.showToast(safeCount === 1
+        ? `${labels.unitSingularCap} añadido`
+        : `Se añadieron ${safeCount} ${labels.unitPlural}`);
     };
 
     ctx.refreshAnalyticsAndVisuals = function refreshAnalyticsAndVisuals() {
@@ -372,11 +399,17 @@
     ctx.renderAll = function renderAll() {
       const { series, season } = ctx.getActiveContext();
       const stats = model.computeStats(series, season, ctx.state.chartScope);
+      const mediaUi = global.SeriesTracker.mediaUi;
 
+      ctx.syncChartControlsUi();
       modalsUi.applyReadOnlyUi(ctx);
       modalsUi.renderTopbarAccount(ctx);
       modalsUi.renderSyncBadge(ctx);
       modalsUi.renderProfileBanner(ctx);
+      if (mediaUi) {
+        mediaUi.renderMediaFilterBar(ctx);
+        mediaUi.syncMediaVocabularyUi(ctx, series, season);
+      }
       episodesUi.renderSeriesAndSeasons(ctx, series, season);
       episodesUi.renderStats(ctx, stats, series, season);
       chart.renderChart(ctx, stats, series, season);

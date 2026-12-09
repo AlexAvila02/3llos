@@ -188,7 +188,7 @@ npm.cmd run deploy -- "feat: descripción breve del cambio"
 - **Cambiar lógica de Series Tracker y Comparador Global**:
   - Reglas de negocio / cálculos / validación: `model-core.js`, `model-stats.js`, `model-compare.js` en `pages/series/js/` y su contraparte de servidor en `functions/api/_series-data.js` / `_series-auth.js` / `_series-store.js` (mantener cliente y servidor sincronizados).
   - Gráficos y exportación PNG: `chart-canvas.js`, `chart-core.js`, `chart-internal-compare.js`, `chart.js`, `compare-chart-core.js`, `compare-chart.js`.
-  - UI, arcos y comparador: `arcs-ui.js`, `arcs-modals.js`, `episodes-ui.js`, `modals-ui.js`, `compare-render.js`, `compare.js`, `dom.js`, `events.js`.
+  - UI, arcos y comparador: `arcs-ui.js`, `arcs-modals.js`, `episodes-ui.js`, `modals-ui.js`, `compare-render.js`, `compare.js`, `dom.js`, `media-ui.js`, `events.js`.
   - Persistencia o API cliente: `pages/series/js/storage.js` (y `functions/api/series/*.js` en backend).
 - **Modificar el Hexágono HEXACO**:
   - Modelo, geometría y validación: `pages/hexagono/js/model.js` y `functions/api/_hexagono-store.js` / `hexagono.js` (mantener sincronizados).
@@ -211,7 +211,7 @@ npm.cmd run deploy -- "feat: descripción breve del cambio"
 3. **Handlers `onclick` en HTML**: cualquier función llamada desde `onclick`, `onchange` o `oninput` en un `.html` debe quedar expuesta en el ámbito global (`window`), y `scripts/check.mjs` lo verifica automáticamente.
 4. **Cuidar el orden de carga de scripts**:
    - En `index.html`: `shared-ui.js` → `utils.js` → `firebase-config.js` → `main.js` → `paint/state.js` → `paint/layers.js` → `paint/tools.js` → `paint/sync.js`.
-   - En `pages/series/index.html`: `shared-ui.js` → `model-core.js` → `model-stats.js` → `model-compare.js` → `storage.js` → `chart-canvas.js` → `chart-core.js` → `chart-internal-compare.js` → `chart.js` → `arcs-ui.js` → `arcs-modals.js` → `episodes-ui.js` → `modals-ui.js` → `compare-chart-core.js` → `compare-chart.js` → `compare-render.js` → `compare.js` → `dom.js` → `events.js` → `app.js`.
+   - En `pages/series/index.html`: `shared-ui.js` → `model-core.js` → `model-stats.js` → `model-compare.js` → `storage.js` → `chart-canvas.js` → `chart-core.js` → `chart-internal-compare.js` → `chart.js` → `arcs-ui.js` → `arcs-modals.js` → `episodes-ui.js` → `modals-ui.js` → `compare-chart-core.js` → `compare-chart.js` → `compare-render.js` → `compare.js` → `dom.js` → `media-ui.js` → `events.js` → `app.js` → `dropdowns.js`.
    - En `pages/hexagono/index.html`: `shared-ui.js` → `model.js` → `storage.js` → `hexagon-svg.js` → `hexagon-view.js` → `editor-ui.js` → `events.js` → `app.js`.
    - En `pages/juegos/mando.html`: `shared-ui.js` → `mando-layouts.js` → `mando.js`.
 5. **Conservar directorios heredados**: no eliminar `netlify/functions/`, `server/` ni `components/`.

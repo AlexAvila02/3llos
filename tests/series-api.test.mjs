@@ -323,3 +323,64 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   });
   assert.equal(afterLogoutPut.status, 401);
 });
+
+test('Series API persiste y resume juegos por aspectos y por avance junto a series', async () => {
+  const kv = createMemoryKv();
+  const env = { SERIES_KV: kv };
+
+  const regRes = await seriesRegister.onRequestPost({
+    env,
+    request: jsonRequest('https://example.com/api/series/register', 'POST', {
+      username: 'GamerAlex',
+      pin: '1234',
+      data: {
+        seriesList: [
+          {
+            id: 's-1',
+            mediaType: 'series',
+            ratingMode: 'progress',
+            title: 'Andor',
+            seasons: [{ id: 't1', number: 1, episodes: [{ id: 'e1', number: 1, score: 9 }] }]
+          },
+          {
+            id: 'g-1',
+            mediaType: 'game',
+            ratingMode: 'aspects',
+            title: 'Hollow Knight',
+            finalScore: '9,8',
+            seasons: [
+              {
+                id: 'eval1',
+                number: 1,
+                name: 'Juego base',
+                episodes: [
+                  { id: 'ge1', number: 1, title: 'Jugabilidad', score: 9.8 },
+                  { id: 'ge2', number: 2, title: 'Audio', score: 9.6 }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'g-2',
+            mediaType: 'game',
+            ratingMode: 'invalido',
+            title: 'TLOU',
+            seasons: [{ id: 'p1', number: 1, episodes: [{ id: 'gp1', number: 1, score: 9.2 }] }]
+          }
+        ]
+      }
+    })
+  });
+
+  assert.equal(regRes.status, 201);
+  const regBody = await regRes.json();
+  assert.equal(regBody.profile.summary.seriesCount, 3);
+  assert.equal(regBody.profile.summary.onlySeriesCount, 1);
+  assert.equal(regBody.profile.summary.gamesCount, 2);
+  assert.equal(regBody.profile.summary.topSeriesTitle, 'Hollow Knight');
+  assert.equal(regBody.profile.summary.topSeriesMediaType, 'game');
+  assert.equal(regBody.profile.data.seriesList[1].mediaType, 'game');
+  assert.equal(regBody.profile.data.seriesList[1].ratingMode, 'aspects');
+  assert.equal(regBody.profile.data.seriesList[2].mediaType, 'game');
+  assert.equal(regBody.profile.data.seriesList[2].ratingMode, 'progress');
+});

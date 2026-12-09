@@ -31,7 +31,9 @@
     canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvasCtx.clearRect(0, 0, width, height);
 
-    const prefs = appCtx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const prefs = typeof appCtx.getEffectiveChartPrefs === 'function'
+      ? appCtx.getEffectiveChartPrefs(series)
+      : (appCtx.chartPrefs || model.DEFAULT_CHART_PREFS);
 
     if (state.chartScope === 'compare') {
       appCtx.chartPoints = [];
@@ -47,6 +49,7 @@
       appCtx.internalCompareHitData = internalCmp.drawInternalCompareCore(canvasCtx, {
         width,
         height,
+        series,
         compareItems: items,
         alignMode: appCtx.compareInternalAlign || 'episode',
         prefs,
@@ -111,6 +114,7 @@
    * Exporta el gráfico actual a un archivo PNG de alta resolución listo para compartir.
    */
   function exportChartPng(appCtx, stats, series, season) {
+    const labels = model.getMediaLabels(series);
     const isCompareScope = appCtx.state.chartScope === 'compare';
     const compareResolved = isCompareScope
       ? internalCmp.getVisibleInternalCompareItems(appCtx, stats, series, season)
@@ -118,11 +122,11 @@
 
     if (isCompareScope) {
       if (!compareResolved || compareResolved.items.length === 0) {
-        appCtx.showToast('Puntúa capítulos en tus temporadas o arcos antes de exportar.');
+        appCtx.showToast(`Puntúa ${labels.unitPlural} en tus ${labels.sectionPlural} o ${labels.groupPlural} antes de exportar.`);
         return;
       }
     } else if (!stats || !stats.scopeRated || stats.scopeRated.length === 0) {
-      appCtx.showToast('Puntúa al menos un capítulo antes de exportar el gráfico.');
+      appCtx.showToast(`Puntúa al menos un ${labels.unitSingular} antes de exportar el gráfico.`);
       return;
     }
 
@@ -135,11 +139,11 @@
 
     cc.drawExportBackdrop(c, width, height);
 
-    // Cabecera del PNG: nombre de la serie, temporada(s) correspondiente(s), promedio y nota final
+    // Cabecera del PNG: nombre de la obra, sección correspondiente, promedio y nota final
     const chartScope = appCtx.state.chartScope;
     const isSeriesScope = chartScope === 'series';
     const isSeasonsScope = chartScope === 'seasons';
-    const title = (series.title || 'Serie sin título').trim();
+    const title = (series.title || labels.untitled).trim();
 
     let scopeLabel;
     let activeAvg;
@@ -160,7 +164,7 @@
           ? resolveExportFinalScore(appCtx, series, visibleSeasons[0], 'season')
           : resolveExportFinalScore(appCtx, series, season, 'series');
       } else {
-        scopeLabel = `${model.getSeasonLabel(season, false)} · Arcos`;
+        scopeLabel = `${model.getSeasonLabel(season, false, series)} · ${labels.groupPluralCap}`;
         activeAvg = stats.seasonAvg;
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'season');
       }
@@ -184,12 +188,12 @@
       }
 
       if (appCtx.finalScoreTarget === 'season' && singlePlottedSeason) {
-        scopeLabel = model.getSeasonLabel(singlePlottedSeason, false);
+        scopeLabel = model.getSeasonLabel(singlePlottedSeason, false, series);
         effectiveFinal = resolveExportFinalScore(appCtx, series, singlePlottedSeason, 'season');
         exportFilenameScope = 'season';
         exportSingleSeason = singlePlottedSeason;
       } else if (appCtx.finalScoreTarget === 'series' && allSeriesRatedPlotted) {
-        scopeLabel = 'Toda la serie';
+        scopeLabel = labels.wholeLabel;
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'series');
         exportFilenameScope = 'series';
       } else {
@@ -222,7 +226,7 @@
     c.fillText(avgText, width - 48 - finalW - sepW, headerCenterY);
 
     const maxHeaderLeftW = Math.max(200, width - 96 - metricsTotalW - 32);
-    const titleSuffix = scopeLabel && scopeLabel !== 'Toda la serie' ? scopeLabel : '';
+    const titleSuffix = scopeLabel && scopeLabel !== labels.wholeLabel ? scopeLabel : '';
     const titleBaselineY = 62;
 
     c.textAlign = 'left';
@@ -258,7 +262,9 @@
     c.fill();
     c.stroke();
 
-    const prefs = appCtx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const prefs = typeof appCtx.getEffectiveChartPrefs === 'function'
+      ? appCtx.getEffectiveChartPrefs(series)
+      : (appCtx.chartPrefs || model.DEFAULT_CHART_PREFS);
     if (isCompareScope) {
       let legendX = 56;
       const legendY = 108;
@@ -281,6 +287,7 @@
       internalCmp.drawInternalCompareCore(c, {
         width,
         height,
+        series,
         compareItems: compareResolved.items,
         alignMode: appCtx.compareInternalAlign || 'episode',
         prefs,
@@ -307,8 +314,9 @@
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'serie';
+      .replace(/^-+|-+$/g, '') || labels.entitySingular;
 
+    const secFilePrefix = labels.sectionPrefix.toLowerCase();
     let suffix;
     if (isCompareScope) {
       suffix = `comparativa-${compareResolved.effectiveMode}`;
@@ -318,9 +326,9 @@
       const sel = Array.isArray(stats.selectedSeasons) ? stats.selectedSeasons : [season];
       suffix = sel.length >= series.seasons.length && series.seasons.length > 1
         ? 'completa'
-        : sel.map((s) => `t${s.number}`).join('-');
+        : sel.map((s) => `${secFilePrefix}${s.number}`).join('-');
     } else {
-      suffix = `t${exportSingleSeason.number}`;
+      suffix = `${secFilePrefix}${exportSingleSeason.number}`;
     }
     const link = document.createElement('a');
     link.download = `grafico-${slugTitle}-${suffix}.png`;
@@ -337,7 +345,11 @@
   function showChartTooltip(appCtx, point, stats) {
     const { el, state } = appCtx;
     const tooltip = el.chartTooltip;
-    const prefs = appCtx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const { series } = typeof appCtx.getActiveContext === 'function' ? appCtx.getActiveContext() : { series: null };
+    const labels = model.getMediaLabels(series);
+    const prefs = typeof appCtx.getEffectiveChartPrefs === 'function'
+      ? appCtx.getEffectiveChartPrefs(series)
+      : (appCtx.chartPrefs || model.DEFAULT_CHART_PREFS);
     const { data, x, y, idx } = point;
     const refAvg = state.chartScope === 'series'
       ? stats.seriesAvg
@@ -359,7 +371,8 @@
       trendDiffHtml = `<div class="tooltip-diff">${tDiff >= 0 ? '+' : ''}${tDiff.toFixed(2)} vs tendencia (${expected.toFixed(2)})</div>`;
     }
 
-    const titleHtml = data.title
+    const isAspectsMode = labels.ratingMode === 'aspects';
+    const titleHtml = !isAspectsMode && data.title
       ? `<div class="tooltip-title">${model.escapeHtml(data.title)}</div>`
       : '';
 
@@ -372,7 +385,7 @@
       let arcDeltaText = '';
       if (arcSummary && model.isRated(arcSummary.avgScore)) {
         const arcDiff = data.score - arcSummary.avgScore;
-        arcDeltaText = ` (${arcDiff >= 0 ? '+' : ''}${arcDiff.toFixed(2)} vs arco)`;
+        arcDeltaText = ` (${arcDiff >= 0 ? '+' : ''}${arcDiff.toFixed(2)} vs ${labels.groupSingular})`;
       }
       arcHtml = `<div class="tooltip-arc-pill" style="--arc-color:${arcColor}"><i class="tooltip-arc-dot"></i><span>${model.escapeHtml(data.arcName)}${arcDeltaText}</span></div>`;
     }
@@ -381,9 +394,13 @@
     if (isMax) extremumHtml = '<div class="tooltip-badge max">🏆 Máximo</div>';
     else if (isMin) extremumHtml = '<div class="tooltip-badge min">📉 Mínimo</div>';
 
+    const headText = isAspectsMode
+      ? ((data.title && data.title.trim()) ? data.title.trim() : `${labels.unitSingularCap} ${data.number}`)
+      : `${labels.sectionPrefix}${data.seasonNumber} · ${labels.unitShort} ${data.number}`;
+
     tooltip.innerHTML = `
       <div class="tooltip-head">
-        <span>T${data.seasonNumber} · Cap ${data.number}</span>
+        <span>${model.escapeHtml(headText)}</span>
         <span class="tooltip-score" style="color:${model.getScoreHexColor(data.score)}">${model.formatScore(data.score)} / 10</span>
       </div>
       ${arcHtml}

@@ -29,12 +29,17 @@
     const {
       width,
       height,
+      series,
       compareItems,
       alignMode,
       prefs,
       hoverState,
       padOverride
     } = options;
+    const labels = typeof model.getMediaLabels === 'function' ? model.getMediaLabels(series) : null;
+    const unitShort = labels ? labels.unitShort : 'Cap';
+    const unitShortPlural = labels ? labels.unitShortPlural : 'caps';
+    const unitSingularCap = labels ? labels.unitSingularCap : 'Capítulo';
 
     if (!Array.isArray(compareItems) || compareItems.length === 0) {
       return { mode: prefs.chartType === 'bar' ? 'bar' : alignMode, items: [], columns: [], points: [], bars: [] };
@@ -149,13 +154,13 @@
 
         canvasCtx.font = '600 10px system-ui, -apple-system, sans-serif';
         canvasCtx.fillStyle = 'rgba(238, 242, 248, 0.5)';
-        canvasCtx.fillText(`${item.ratedCount}/${item.totalEpisodes} caps`, cx, plotBottom + 26);
+        canvasCtx.fillText(`${item.ratedCount}/${item.totalEpisodes} ${unitShortPlural}`, cx, plotBottom + 26);
         canvasCtx.restore();
 
         bars.push({ idx, x: cx, y: avgY, barW, item });
       });
 
-      return { mode: 'bar', pad, plotBottom, items: compareItems, columns: [], points: [], bars };
+      return { mode: 'bar', pad, plotBottom, items: compareItems, columns: [], points: [], bars, unitShort, unitShortPlural, unitSingularCap };
     }
 
     // Modo Curva / Recta superpuestas
@@ -191,7 +196,7 @@
       const maxLen = Math.max(...compareItems.map((it) => it.ratedPoints.length));
       const xAt = (idx) => (maxLen <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (maxLen - 1)) * plotW);
       for (let i = 0; i < maxLen; i += 1) {
-        xTicks.push({ x: xAt(i), label: `Cap ${i + 1}`, colKey: i });
+        xTicks.push({ x: xAt(i), label: `${unitShort} ${i + 1}`, colKey: i });
       }
 
       compareItems.forEach((item) => {
@@ -307,15 +312,19 @@
       items: compareItems,
       columns: xTicks,
       points: allPoints,
-      bars: []
+      bars: [],
+      unitShort,
+      unitShortPlural,
+      unitSingularCap
     };
   }
 
   /**
-   * Resuelve el elemento o columna bajo el puntero en el modo Comparar Temporadas/Arcos.
+   * Resuelve el elemento o columna bajo el puntero en el modo Comparar Temporadas/Partes/Arcos.
    */
   function resolveInternalCompareHover(hitData, px, py) {
     if (!hitData || !hitData.items || hitData.items.length === 0) return null;
+    const unitSingularCap = hitData.unitSingularCap || 'Capítulo';
 
     if (hitData.mode === 'bar') {
       let bestBar = null;
@@ -380,7 +389,7 @@
       x: closestCol.x,
       y: avgY,
       activePoints: matching,
-      headerLabel: `Capítulo ${closestCol.colKey + 1}`
+      headerLabel: `${unitSingularCap} ${closestCol.colKey + 1}`
     };
   }
 
@@ -396,6 +405,8 @@
       return;
     }
 
+    const unitShort = hitData.unitShort || 'Cap';
+    const unitShortPlural = hitData.unitShortPlural || 'caps';
     let html = '';
     if (hitData.mode === 'bar' && hoverState.bar) {
       const { item } = hoverState.bar;
@@ -404,7 +415,7 @@
           <span style="color:${item.color}">${model.escapeHtml(item.label)}</span>
           <span class="tooltip-score" style="color:${item.color}">${item.avgScore.toFixed(2)} / 10</span>
         </div>
-        <div class="tooltip-diff">${item.ratedCount} / ${item.totalEpisodes} capítulos puntuados</div>
+        <div class="tooltip-diff">${item.ratedCount} / ${item.totalEpisodes} ${unitShortPlural} puntuados</div>
         <div class="tooltip-diff">Máx: ${model.formatScore(item.maxScore)} · Mín: ${model.formatScore(item.minScore)}</div>
       `;
     } else if (hoverState.activePoints && hoverState.activePoints.length > 0) {
@@ -414,7 +425,7 @@
           <span class="compare-tooltip-series">
             <i class="compare-tooltip-dot" style="background:${pt.color}"></i>
             <span>${model.escapeHtml(pt.item.label)}</span>
-            <small>Cap ${pt.meta.number}</small>
+            <small>${model.escapeHtml(pt.meta.title?.trim() || `${unitShort} ${pt.meta.number}`)}</small>
           </span>
           <strong class="compare-tooltip-val" style="color:${pt.color}">${model.formatScore(pt.score)}</strong>
         </div>

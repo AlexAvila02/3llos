@@ -206,21 +206,27 @@
       const xAt = (idx) => (maxLen <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (maxLen - 1)) * plotW);
 
       for (let i = 0; i < maxLen; i += 1) {
-        xTicks.push({ x: xAt(i), label: `Cap ${i + 1}`, colKey: i });
+        xTicks.push({ x: xAt(i), label: `#${i + 1}`, colKey: i });
       }
 
       ratedEntries.forEach((entry, sIdx) => {
+        const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
         const color = entry.color || model.COMPARE_PALETTE[sIdx % model.COMPARE_PALETTE.length];
-        const pts = entry.ratedPoints.map((pt, idx) => ({
-          x: xAt(idx),
-          y: scoreToY(pt.score),
-          score: pt.score,
-          colKey: idx,
-          meta: pt,
-          entry,
-          color,
-          subtitle: `T${pt.seasonNumber} · Cap ${pt.number}${pt.title ? ` · ${pt.title}` : ''}`
-        }));
+        const pts = entry.ratedPoints.map((pt, idx) => {
+          const itemLabel = labels.ratingMode === 'aspects'
+            ? (pt.title && pt.title.trim() ? pt.title.trim() : `${labels.unitSingularCap} ${pt.number}`)
+            : `${labels.sectionPrefix}${pt.seasonNumber} · ${labels.unitShort} ${pt.number}${pt.title ? ` · ${pt.title}` : ''}`;
+          return {
+            x: xAt(idx),
+            y: scoreToY(pt.score),
+            score: pt.score,
+            colKey: idx,
+            meta: pt,
+            entry,
+            color,
+            subtitle: itemLabel
+          };
+        });
         seriesRenderList.push({ entry, color, pts });
         allPoints.push(...pts);
       });
@@ -230,11 +236,15 @@
       });
 
       ratedEntries.forEach((entry, sIdx) => {
+        const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
         const color = entry.color || model.COMPARE_PALETTE[sIdx % model.COMPARE_PALETTE.length];
         const len = entry.ratedPoints.length;
         const pts = entry.ratedPoints.map((pt, idx) => {
           const ratio = len === 1 ? 0.5 : idx / (len - 1);
           const pct = Math.round(ratio * 100);
+          const itemDetail = labels.ratingMode === 'aspects'
+            ? (pt.title && pt.title.trim() ? pt.title.trim() : `${labels.unitSingularCap} ${pt.number}`)
+            : `${labels.sectionPrefix}${pt.seasonNumber} · ${labels.unitShort} ${pt.number}`;
           return {
             x: pad.left + ratio * plotW,
             y: scoreToY(pt.score),
@@ -244,7 +254,7 @@
             meta: pt,
             entry,
             color,
-            subtitle: `${pct}% · T${pt.seasonNumber} · Cap ${pt.number} (${idx + 1}/${len})`
+            subtitle: `${pct}% · ${itemDetail} (${idx + 1}/${len})`
           };
         });
         seriesRenderList.push({ entry, color, pts });
@@ -268,6 +278,7 @@
       });
 
       ratedEntries.forEach((entry, sIdx) => {
+        const labels = model.getMediaLabels(entry.mediaType, entry.ratingMode);
         const color = entry.color || model.COMPARE_PALETTE[sIdx % model.COMPARE_PALETTE.length];
         const pts = entry.seasonSummaries
           .filter((sea) => model.isRated(sea.avgScore) && xPosMap.has(sea.number))
@@ -279,7 +290,7 @@
             meta: sea,
             entry,
             color,
-            subtitle: `Temp ${sea.number} (${sea.ratedCount}/${sea.totalEpisodes} caps)`
+            subtitle: `${sea.shortLabel || `${labels.sectionShort} ${sea.number}`} (${sea.ratedCount}/${sea.totalEpisodes} ${labels.unitShortPlural})`
           }));
         seriesRenderList.push({ entry, color, pts });
         allPoints.push(...pts);

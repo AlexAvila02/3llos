@@ -46,6 +46,7 @@
       compareTableWrap: document.getElementById('compare-table-wrap'),
 
       compareSearchInput: document.getElementById('compare-search-input'),
+      compareMediaFilter: document.getElementById('compare-media-filter'),
       compareTypeFilter: document.getElementById('compare-type-filter'),
       compareUserFilter: document.getElementById('compare-user-filter'),
       compareSortSelect: document.getElementById('compare-sort-select'),
@@ -84,10 +85,16 @@
   function getActiveCatalogSource(ctx) {
     const cmp = ctx.compare;
     if (!cmp || !cmp.itemsCatalog) return cmp?.catalog || [];
-    if (cmp.typeFilter === 'season') return cmp.itemsCatalog.seasonItems;
-    if (cmp.typeFilter === 'arc') return cmp.itemsCatalog.arcItems;
-    if (cmp.typeFilter === 'all') return cmp.itemsCatalog.allItems;
-    return cmp.itemsCatalog.seriesItems;
+    let baseList;
+    if (cmp.typeFilter === 'season') baseList = cmp.itemsCatalog.seasonItems;
+    else if (cmp.typeFilter === 'arc') baseList = cmp.itemsCatalog.arcItems;
+    else if (cmp.typeFilter === 'all') baseList = cmp.itemsCatalog.allItems;
+    else baseList = cmp.itemsCatalog.seriesItems;
+
+    if (cmp.mediaFilter === 'series' || cmp.mediaFilter === 'game') {
+      return baseList.filter((item) => (item.mediaType || 'series') === cmp.mediaFilter);
+    }
+    return baseList;
   }
 
   /**
@@ -168,7 +175,7 @@
       cmp.selectedKeys.splice(existsIdx, 1);
     } else {
       if (cmp.selectedKeys.length >= model.MAX_COMPARE_ITEMS) {
-        ctx.showToast(`Puedes comparar hasta ${model.MAX_COMPARE_ITEMS} series a la vez. Quita una primero.`);
+        ctx.showToast(`Puedes comparar hasta ${model.MAX_COMPARE_ITEMS} títulos a la vez. Quita uno primero.`);
         return;
       }
       cmp.selectedKeys.push(key);
@@ -219,6 +226,12 @@
       cmp.typeFilter = options.typeFilter;
       if (cmp.dom.compareTypeFilter) {
         cmp.dom.compareTypeFilter.value = cmp.typeFilter;
+      }
+    }
+    if (options.mediaFilter && ['all', 'series', 'game'].includes(options.mediaFilter)) {
+      cmp.mediaFilter = options.mediaFilter;
+      if (cmp.dom.compareMediaFilter) {
+        cmp.dom.compareMediaFilter.value = cmp.mediaFilter;
       }
     }
 
@@ -325,6 +338,7 @@
       yScaleMode: 'fixed',
       showAverages: false,
       searchQuery: '',
+      mediaFilter: 'all',
       typeFilter: 'series',
       userFilter: 'all',
       sortBy: 'avg_desc',
@@ -346,7 +360,7 @@
         ctx.playUiPop();
         await refreshCatalog(ctx);
         renderCompareAll(ctx);
-        ctx.showToast('Series actualizadas para comparar');
+        ctx.showToast('Catálogo actualizado para comparar');
       });
     }
 
@@ -431,6 +445,14 @@
     if (dom.compareSearchInput) {
       dom.compareSearchInput.addEventListener('input', (e) => {
         ctx.compare.searchQuery = e.target.value;
+        refreshCatalogList();
+      });
+    }
+
+    if (dom.compareMediaFilter) {
+      dom.compareMediaFilter.addEventListener('change', (e) => {
+        ctx.playUiPop();
+        ctx.compare.mediaFilter = e.target.value;
         refreshCatalogList();
       });
     }

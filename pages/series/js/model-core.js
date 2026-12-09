@@ -20,8 +20,33 @@
     showSegments: true,
     showSeasonPrefix: false,
     chartType: 'smooth', // 'smooth' | 'line' | 'bar'
+    aspectsChartType: 'bar', // 'smooth' | 'line' | 'bar'
     yScaleMode: 'fixed'  // 'fixed' (0-10) | 'auto'
   });
+
+  const MEDIA_TYPES = Object.freeze(['series', 'game']);
+  const GAME_RATING_MODES = Object.freeze(['progress', 'aspects']);
+  const DEFAULT_GAME_ASPECTS = Object.freeze([
+    'Jugabilidad',
+    'Historia / Narrativa',
+    'Gráficos / Arte',
+    'Banda sonora / Audio',
+    'Diseño de niveles',
+    'Rendimiento / Pulido'
+  ]);
+  const EXTRA_GAME_ASPECTS = Object.freeze([
+    'Rejugabilidad',
+    'Dirección artística',
+    'Dificultad / Balance',
+    'Multijugador',
+    'Exploración',
+    'Contenido / Duración'
+  ]);
+  const EXTRA_RATING_FIELDS = Object.freeze([
+    Object.freeze({ key: 'soundtrack', label: 'Banda sonora', icon: '🎵' }),
+    Object.freeze({ key: 'opening', label: 'Opening', icon: '🎬' }),
+    Object.freeze({ key: 'animation', label: 'Animación', icon: '✨' })
+  ]);
 
   const MAX_ARCS_PER_SEASON = 40;
   const SEGMENT_PALETTE = Object.freeze([
@@ -177,6 +202,37 @@
   }
 
   /**
+   * Crea un objeto vacío de puntuaciones extra (banda sonora, opening, animación).
+   */
+  function createEmptyExtraScores() {
+    return {
+      soundtrack: null,
+      opening: null,
+      animation: null
+    };
+  }
+
+  /**
+   * Sanea un objeto de puntuaciones extra manteniendo valores válidos en [0, 10] o null.
+   */
+  function sanitizeExtraScores(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      soundtrack: normalizeScore(src.soundtrack),
+      opening: normalizeScore(src.opening),
+      animation: normalizeScore(src.animation)
+    };
+  }
+
+  /**
+   * Indica si existe al menos una puntuación extra válida en el objeto dado.
+   */
+  function hasAnyExtraScores(extraScores) {
+    if (!extraScores || typeof extraScores !== 'object') return false;
+    return EXTRA_RATING_FIELDS.some((field) => isRated(extraScores[field.key]));
+  }
+
+  /**
    * Normaliza un color hexadecimal #rrggbb o devuelve cadena vacía si no es válido.
    */
   function sanitizeHexColor(raw) {
@@ -197,15 +253,247 @@
   }
 
   /**
-   * Devuelve la etiqueta legible de una temporada (con su nombre personalizado si tiene).
+   * Normaliza el tipo de medio ('series' | 'game').
    */
-  function getSeasonLabel(season, short = false) {
+  function normalizeMediaType(raw) {
+    return raw === 'game' ? 'game' : 'series';
+  }
+
+  /**
+   * Normaliza el modo de puntuación ('progress' | 'aspects'); solo los juegos admiten 'aspects'.
+   */
+  function normalizeRatingMode(raw, mediaType = 'series') {
+    return normalizeMediaType(mediaType) === 'game' && raw === 'aspects' ? 'aspects' : 'progress';
+  }
+
+  const MEDIA_LABELS_BY_KIND = Object.freeze({
+    series: Object.freeze({
+      mediaType: 'series',
+      ratingMode: 'progress',
+      icon: '📺',
+      entitySingular: 'serie',
+      entitySingularCap: 'Serie',
+      entityPlural: 'series',
+      entityPluralCap: 'Series',
+      wholeLabel: 'Toda la serie',
+      wholeScopeShort: 'Serie',
+      untitled: 'Serie sin título',
+      sectionSingular: 'temporada',
+      sectionSingularCap: 'Temporada',
+      sectionPlural: 'temporadas',
+      sectionPluralCap: 'Temporadas',
+      sectionShort: 'Temp',
+      sectionShortPlural: 'temps.',
+      sectionPrefix: 'T',
+      groupSingular: 'arco',
+      groupSingularCap: 'Arco',
+      groupPlural: 'arcos',
+      groupPluralCap: 'Arcos',
+      unitSingular: 'capítulo',
+      unitSingularCap: 'Capítulo',
+      unitPlural: 'capítulos',
+      unitPluralCap: 'Capítulos',
+      unitShort: 'Cap',
+      unitShortPlural: 'caps',
+      unitShortPrefix: 'C',
+      unitPer: '/cap',
+      unratedText: 'Sin ver',
+      titlePlaceholder: 'Nombre de la serie...',
+      itemTitlePlaceholder: 'Título o comentario del cap (opcional)',
+      bestUnitLabel: 'Máximo (Mejor Cap)',
+      worstUnitLabel: 'Mínimo (Peor Cap)',
+      sectionAvgLabel: 'Promedio Temporada',
+      entityAvgLabel: 'Promedio Serie',
+      legendSectionAvg: 'Prom. Temporada',
+      legendEntityAvg: 'Prom. Serie',
+      chartSectionAvg: 'Prom. Temp',
+      chartEntityAvg: 'Prom. Serie',
+      sectionIcon: '🎬'
+    }),
+    gameProgress: Object.freeze({
+      mediaType: 'game',
+      ratingMode: 'progress',
+      icon: '🎮',
+      entitySingular: 'juego',
+      entitySingularCap: 'Juego',
+      entityPlural: 'juegos',
+      entityPluralCap: 'Juegos',
+      wholeLabel: 'Todo el juego',
+      wholeScopeShort: 'Juego',
+      untitled: 'Juego sin título',
+      sectionSingular: 'parte',
+      sectionSingularCap: 'Parte',
+      sectionPlural: 'partes',
+      sectionPluralCap: 'Partes',
+      sectionShort: 'Parte',
+      sectionShortPlural: 'partes',
+      sectionPrefix: 'P',
+      groupSingular: 'zona',
+      groupSingularCap: 'Zona',
+      groupPlural: 'zonas',
+      groupPluralCap: 'Zonas',
+      unitSingular: 'misión',
+      unitSingularCap: 'Misión',
+      unitPlural: 'misiones',
+      unitPluralCap: 'Misiones',
+      unitShort: 'Misión',
+      unitShortPlural: 'misiones',
+      unitShortPrefix: 'M',
+      unitPer: '/misión',
+      unratedText: 'Sin jugar',
+      titlePlaceholder: 'Nombre del juego...',
+      itemTitlePlaceholder: 'Nombre de misión, jefe o capítulo (opcional)',
+      bestUnitLabel: 'Máximo (Mejor Misión)',
+      worstUnitLabel: 'Mínimo (Peor Misión)',
+      sectionAvgLabel: 'Promedio Parte',
+      entityAvgLabel: 'Promedio Juego',
+      legendSectionAvg: 'Prom. Parte',
+      legendEntityAvg: 'Prom. Juego',
+      chartSectionAvg: 'Prom. Parte',
+      chartEntityAvg: 'Prom. Juego',
+      sectionIcon: '🎮'
+    }),
+    gameAspects: Object.freeze({
+      mediaType: 'game',
+      ratingMode: 'aspects',
+      icon: '🎮',
+      entitySingular: 'juego',
+      entitySingularCap: 'Juego',
+      entityPlural: 'juegos',
+      entityPluralCap: 'Juegos',
+      wholeLabel: 'Todo el juego',
+      wholeScopeShort: 'Juego',
+      untitled: 'Juego sin título',
+      sectionSingular: 'evaluación',
+      sectionSingularCap: 'Evaluación',
+      sectionPlural: 'evaluaciones',
+      sectionPluralCap: 'Evaluaciones',
+      sectionShort: 'Eval',
+      sectionShortPlural: 'evals.',
+      sectionPrefix: 'E',
+      groupSingular: 'categoría',
+      groupSingularCap: 'Categoría',
+      groupPlural: 'categorías',
+      groupPluralCap: 'Categorías',
+      unitSingular: 'aspecto',
+      unitSingularCap: 'Aspecto',
+      unitPlural: 'aspectos',
+      unitPluralCap: 'Aspectos',
+      unitShort: 'Asp',
+      unitShortPlural: 'aspectos',
+      unitShortPrefix: 'A',
+      unitPer: '/asp',
+      unratedText: 'Sin puntuar',
+      titlePlaceholder: 'Nombre del juego...',
+      itemTitlePlaceholder: 'Nombre del aspecto (ej: Jugabilidad, Historia, Audio...)',
+      bestUnitLabel: 'Punto Fuerte',
+      worstUnitLabel: 'Punto Débil',
+      sectionAvgLabel: 'Promedio Evaluación',
+      entityAvgLabel: 'Promedio Juego',
+      legendSectionAvg: 'Prom. Evaluación',
+      legendEntityAvg: 'Prom. Juego',
+      chartSectionAvg: 'Prom. Eval',
+      chartEntityAvg: 'Prom. Juego',
+      sectionIcon: '🎯'
+    })
+  });
+
+  /**
+   * Devuelve el diccionario de textos adaptado al tipo de obra y modo de puntuación.
+   */
+  function getMediaLabels(itemOrType = 'series', maybeMode = 'progress') {
+    let mediaType = 'series';
+    let ratingMode = 'progress';
+    if (itemOrType && typeof itemOrType === 'object') {
+      mediaType = normalizeMediaType(itemOrType.mediaType);
+      ratingMode = normalizeRatingMode(itemOrType.ratingMode, mediaType);
+    } else {
+      mediaType = normalizeMediaType(itemOrType);
+      ratingMode = normalizeRatingMode(maybeMode, mediaType);
+    }
+    if (mediaType === 'game') {
+      return ratingMode === 'aspects' ? MEDIA_LABELS_BY_KIND.gameAspects : MEDIA_LABELS_BY_KIND.gameProgress;
+    }
+    return MEDIA_LABELS_BY_KIND.series;
+  }
+
+  /**
+   * Crea una nueva obra (serie o juego) limpia y lista para añadir al estado.
+   */
+  function createMediaItem(options = {}) {
+    const mediaType = normalizeMediaType(options.mediaType);
+    const ratingMode = normalizeRatingMode(options.ratingMode, mediaType);
+    const titleRaw = typeof options.title === 'string' ? options.title.trim().slice(0, 80) : '';
+    const title = titleRaw || (mediaType === 'game' ? 'Nuevo Juego' : 'Nueva Serie');
+    const seasonId = generateId('season');
+    const itemId = generateId('series');
+
+    let episodes;
+    let sectionName = '';
+    if (mediaType === 'game' && ratingMode === 'aspects') {
+      sectionName = 'Juego base';
+      const rawNames = Array.isArray(options.aspectNames)
+        ? options.aspectNames.map((n) => String(n || '').trim().slice(0, 100)).filter(Boolean)
+        : [];
+      const names = rawNames.length > 0 ? rawNames : [...DEFAULT_GAME_ASPECTS];
+      episodes = names.map((name, idx) => ({
+        id: generateId('ep'),
+        number: idx + 1,
+        title: name,
+        score: null,
+        arcId: null
+      }));
+    } else {
+      episodes = [
+        { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
+        { id: generateId('ep'), number: 2, title: '', score: null, arcId: null },
+        { id: generateId('ep'), number: 3, title: '', score: null, arcId: null }
+      ];
+    }
+
+    return {
+      id: itemId,
+      mediaType,
+      ratingMode,
+      title,
+      finalScore: null,
+      extraScores: createEmptyExtraScores(),
+      activeSeasonId: seasonId,
+      selectedSeasonIds: [seasonId],
+      seasons: [
+        {
+          id: seasonId,
+          number: 1,
+          name: sectionName,
+          color: '',
+          finalScore: null,
+          extraScores: createEmptyExtraScores(),
+          arcs: [],
+          episodes
+        }
+      ]
+    };
+  }
+
+  /**
+   * Devuelve la etiqueta legible de una temporada, parte o evaluación.
+   */
+  function getSeasonLabel(season, short = false, seriesOrMedia = null) {
     const num = season && Number.isFinite(Number(season.number)) ? Number(season.number) : 1;
     const customName = season && typeof season.name === 'string' ? season.name.trim() : '';
-    if (customName) {
-      return short ? `T${num} · ${customName}` : `T${num}: ${customName}`;
+    const labels = getMediaLabels(seriesOrMedia);
+
+    if (labels.mediaType === 'game' && labels.ratingMode === 'aspects') {
+      if (customName) return customName;
+      return short ? `${labels.sectionShort} ${num}` : `${labels.sectionSingularCap} ${num}`;
     }
-    return short ? `T${num}` : `Temporada ${num}`;
+
+    if (customName) {
+      return short
+        ? `${labels.sectionPrefix}${num} · ${customName}`
+        : `${labels.sectionPrefix}${num}: ${customName}`;
+    }
+    return short ? `${labels.sectionPrefix}${num}` : `${labels.sectionSingularCap} ${num}`;
   }
 
   /**
@@ -282,8 +570,11 @@
       seriesList: [
         {
           id: series1Id,
+          mediaType: 'series',
+          ratingMode: 'progress',
           title: 'Mi primera serie',
           finalScore: null,
+          extraScores: createEmptyExtraScores(),
           activeSeasonId: season1Id,
           selectedSeasonIds: [season1Id],
           seasons: [
@@ -293,6 +584,7 @@
               name: '',
               color: '',
               finalScore: null,
+              extraScores: createEmptyExtraScores(),
               arcs: [],
               episodes: [
                 { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -317,7 +609,10 @@
     const sanitizedSeries = raw.seriesList.map((s, sIdx) => {
       const src = s && typeof s === 'object' ? s : {};
       const seriesId = typeof src.id === 'string' && src.id ? src.id : generateId('series');
-      const title = typeof src.title === 'string' ? src.title : `Serie ${sIdx + 1}`;
+      const mediaType = normalizeMediaType(src.mediaType);
+      const ratingMode = normalizeRatingMode(src.ratingMode, mediaType);
+      const defaultTitle = mediaType === 'game' ? `Juego ${sIdx + 1}` : `Serie ${sIdx + 1}`;
+      const title = typeof src.title === 'string' ? src.title : defaultTitle;
       const rawSeasons = Array.isArray(src.seasons) && src.seasons.length > 0
         ? src.seasons
         : [{ id: generateId('season'), number: 1, name: '', color: '', arcs: [], episodes: [] }];
@@ -376,6 +671,7 @@
           name: seasonName,
           color: seasonColor,
           finalScore: normalizeScore(seaSrc.finalScore),
+          extraScores: sanitizeExtraScores(seaSrc.extraScores),
           arcs,
           episodes
         };
@@ -399,8 +695,11 @@
 
       return {
         id: seriesId,
+        mediaType,
+        ratingMode,
         title,
         finalScore: normalizeScore(src.finalScore),
+        extraScores: sanitizeExtraScores(src.extraScores),
         activeSeasonId,
         selectedSeasonIds,
         seasons
@@ -443,11 +742,12 @@
   }
 
   /**
-   * Formatea una descripción clara y concisa de la(s) temporada(s) o alcance representado.
+   * Formatea una descripción clara y concisa de la(s) temporada(s)/parte(s) o alcance representado.
    */
   function formatSeasonsScopeLabel(series, activeSeason, chartScope, selectedSeasonsArg = null) {
+    const labels = getMediaLabels(series);
     if (chartScope === 'series') {
-      return 'Toda la serie';
+      return labels.wholeLabel;
     }
     const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
     const list = Array.isArray(selectedSeasonsArg) && selectedSeasonsArg.length > 0
@@ -455,18 +755,18 @@
       : getSelectedSeasons(series, activeSeason, chartScope);
 
     if (list.length <= 1) {
-      return getSeasonLabel(list[0] || activeSeason, false);
+      return getSeasonLabel(list[0] || activeSeason, false, series);
     }
     if (seasons.length > 1 && list.length >= seasons.length) {
-      return 'Toda la serie';
+      return labels.wholeLabel;
     }
 
     const nums = list
       .map((s) => Number(s.number))
       .filter((n) => Number.isFinite(n));
-    if (nums.length === 0) return 'Temporadas seleccionadas';
+    if (nums.length === 0) return `${labels.sectionPluralCap} seleccionadas`;
     if (nums.length === 2) {
-      return `Temporadas ${nums[0]} y ${nums[1]}`;
+      return `${labels.sectionPluralCap} ${nums[0]} y ${nums[1]}`;
     }
 
     let isConsecutive = true;
@@ -477,9 +777,9 @@
       }
     }
     if (isConsecutive) {
-      return `Temporadas ${nums[0]}–${nums[nums.length - 1]}`;
+      return `${labels.sectionPluralCap} ${nums[0]}–${nums[nums.length - 1]}`;
     }
-    return `Temporadas ${nums.slice(0, -1).join(', ')} y ${nums[nums.length - 1]}`;
+    return `${labels.sectionPluralCap} ${nums.slice(0, -1).join(', ')} y ${nums[nums.length - 1]}`;
   }
 
   /**
@@ -487,6 +787,7 @@
    * o la selección explícita del usuario ('auto', 'season', 'series').
    */
   function getEffectiveFinalScore(series, activeSeason, chartScope, targetOverride = 'auto') {
+    const labels = getMediaLabels(series);
     const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
     const selected = getSelectedSeasons(series, activeSeason, chartScope);
     const autoSingleSeason = chartScope === 'season' || (chartScope === 'seasons' && selected.length === 1);
@@ -498,11 +799,17 @@
       const singleSelectedSeason = chartScope === 'seasons' && selected.length === 1 ? selected[0] : null;
       const targetSeason = singleSelectedSeason || activeSeason || selected[0] || seasons[0];
       const rawScore = targetSeason ? targetSeason.finalScore : null;
+      const customName = targetSeason && typeof targetSeason.name === 'string' ? targetSeason.name.trim() : '';
+      const badge = targetSeason
+        ? (labels.mediaType === 'game' && labels.ratingMode === 'aspects'
+          ? (customName ? customName.slice(0, 12) : `${labels.sectionShort} ${targetSeason.number}`)
+          : `${labels.sectionPrefix}${targetSeason.number}`)
+        : labels.sectionShort;
       return {
         score: isRated(rawScore) ? rawScore : null,
         targetType: 'season',
         season: targetSeason || null,
-        badge: targetSeason ? `T${targetSeason.number}` : 'Temp'
+        badge
       };
     }
 
@@ -510,7 +817,49 @@
       score: isRated(series?.finalScore) ? series.finalScore : null,
       targetType: 'series',
       season: null,
-      badge: 'Serie'
+      badge: labels.wholeScopeShort
+    };
+  }
+
+  /**
+   * Resuelve qué conjunto de puntuaciones extra (banda sonora, opening, animación) corresponde
+   * editar y mostrar según el alcance activo o la selección manual ('auto', 'season', 'series').
+   */
+  function getEffectiveExtraScores(series, activeSeason, chartScope, targetOverride = 'auto') {
+    const labels = getMediaLabels(series);
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    const selected = getSelectedSeasons(series, activeSeason, chartScope);
+    const autoSingleSeason = chartScope === 'season' || (chartScope === 'seasons' && selected.length === 1);
+    const useSeasonTarget = targetOverride === 'season'
+      ? true
+      : (targetOverride === 'series' ? false : autoSingleSeason);
+
+    if (useSeasonTarget) {
+      const singleSelectedSeason = chartScope === 'seasons' && selected.length === 1 ? selected[0] : null;
+      const targetSeason = singleSelectedSeason || activeSeason || selected[0] || seasons[0];
+      const scores = sanitizeExtraScores(targetSeason?.extraScores);
+      const customName = targetSeason && typeof targetSeason.name === 'string' ? targetSeason.name.trim() : '';
+      const badge = targetSeason
+        ? (labels.mediaType === 'game' && labels.ratingMode === 'aspects'
+          ? (customName ? customName.slice(0, 12) : `${labels.sectionShort} ${targetSeason.number}`)
+          : `${labels.sectionPrefix}${targetSeason.number}`)
+        : labels.sectionShort;
+      return {
+        scores,
+        targetType: 'season',
+        season: targetSeason || null,
+        badge,
+        hasAny: hasAnyExtraScores(scores)
+      };
+    }
+
+    const scores = sanitizeExtraScores(series?.extraScores);
+    return {
+      scores,
+      targetType: 'series',
+      season: null,
+      badge: labels.wholeScopeShort,
+      hasAny: hasAnyExtraScores(scores)
     };
   }
 
@@ -522,10 +871,17 @@
     let ratedCount = 0;
     let totalEpisodes = 0;
     let scoreSum = 0;
+    let gamesCount = 0;
+    let onlySeriesCount = 0;
     let topSeriesTitle = '';
+    let topSeriesMediaType = 'series';
     let topSeriesRatedCount = -1;
 
     for (const s of seriesList) {
+      const itemMediaType = normalizeMediaType(s?.mediaType);
+      if (itemMediaType === 'game') gamesCount += 1;
+      else onlySeriesCount += 1;
+
       let sRated = 0;
       const seasons = Array.isArray(s?.seasons) ? s.seasons : [];
       for (const sea of seasons) {
@@ -543,6 +899,7 @@
       if (title && sRated > topSeriesRatedCount) {
         topSeriesRatedCount = sRated;
         topSeriesTitle = title;
+        topSeriesMediaType = itemMediaType;
       }
     }
 
@@ -550,10 +907,13 @@
       slug,
       displayName,
       seriesCount: seriesList.length,
+      onlySeriesCount,
+      gamesCount,
       ratedCount,
       totalEpisodes,
       avgScore: ratedCount > 0 ? Math.round((scoreSum / ratedCount) * 100) / 100 : null,
       topSeriesTitle: topSeriesTitle.slice(0, 40),
+      topSeriesMediaType,
       createdAt,
       updatedAt
     };
@@ -566,6 +926,11 @@
     CACHE_PREFIX,
     CHART_PREFS_STORAGE_KEY,
     DEFAULT_CHART_PREFS,
+    MEDIA_TYPES,
+    GAME_RATING_MODES,
+    DEFAULT_GAME_ASPECTS,
+    EXTRA_GAME_ASPECTS,
+    EXTRA_RATING_FIELDS,
     MAX_ARCS_PER_SEASON,
     SEGMENT_PALETTE,
     COMPARE_PALETTE,
@@ -574,6 +939,13 @@
     generateId,
     escapeHtml,
     normalizeUsernameClient,
+    normalizeMediaType,
+    normalizeRatingMode,
+    getMediaLabels,
+    createMediaItem,
+    createEmptyExtraScores,
+    sanitizeExtraScores,
+    hasAnyExtraScores,
     isRated,
     normalizeScore,
     formatScore,
@@ -586,6 +958,7 @@
     getSelectedSeasons,
     formatSeasonsScopeLabel,
     getEffectiveFinalScore,
+    getEffectiveExtraScores,
     getArcById,
     getArcEpisodeRange,
     assignArcRange,

@@ -49,6 +49,7 @@
       effectiveMode = 'arcs';
     }
 
+    const labels = model.getMediaLabels(series);
     const sourceList = effectiveMode === 'arcs'
       ? rawArcs.map((arc, idx) => ({
         id: `arc:${arc.seasonId}:${arc.id}`,
@@ -57,7 +58,7 @@
         seasonNumber: arc.seasonNumber,
         arcId: arc.id,
         label: seasonsList.length > 1 && seasonArcs.length < 2
-          ? `${arc.name} (T${arc.seasonNumber})`
+          ? `${arc.name} (${labels.sectionPrefix}${arc.seasonNumber})`
           : arc.name,
         shortLabel: arc.name,
         color: arc.color || model.SEGMENT_PALETTE[idx % model.SEGMENT_PALETTE.length],
@@ -107,23 +108,24 @@
   }
 
   /**
-   * Formatea el rango de capítulos de un resumen de arco (`C1–2` o `C3`).
+   * Formatea el rango de elementos de un resumen de arco/zona (`C1–2`, `M1–2`, `A1–2`).
    */
-  function formatArcRangeLabel(summary) {
+  function formatArcRangeLabel(summary, prefix = 'C') {
     if (!summary || summary.startEp === null || summary.endEp === null) return '';
     return summary.startEp === summary.endEp
-      ? `C${summary.startEp}`
-      : `C${summary.startEp}–${summary.endEp}`;
+      ? `${prefix}${summary.startEp}`
+      : `${prefix}${summary.startEp}–${summary.endEp}`;
   }
 
   /**
-   * Renderiza la barra superior de arcos con selector desplegable (seleccionar o editar).
+   * Renderiza la barra superior de arcos/zonas/categorías con selector desplegable.
    */
   function renderArcsBar(ctx, stats, series, season) {
     const { el } = ctx;
     if (!el.arcsBar || !el.arcsDropdown || !el.arcsDropdownMenu || !el.arcsDropdownLabel) return;
 
     const ro = ctx.isReadOnly();
+    const labels = model.getMediaLabels(series);
     const arcs = Array.isArray(season?.arcs) ? season.arcs : [];
 
     if (arcs.length === 0) {
@@ -136,7 +138,7 @@
       el.arcsBar.hidden = false;
       if (el.arcsEmptyHint) el.arcsEmptyHint.hidden = false;
       if (el.addArcBtn) {
-        el.addArcBtn.textContent = '+ Dividir en arcos';
+        el.addArcBtn.textContent = `+ Dividir en ${labels.groupPlural}`;
       }
       return;
     }
@@ -145,7 +147,7 @@
     el.arcsDropdown.hidden = false;
     if (el.arcsEmptyHint) el.arcsEmptyHint.hidden = true;
     if (el.addArcBtn) {
-      el.addArcBtn.textContent = '+ Arco';
+      el.addArcBtn.textContent = `+ ${labels.groupSingularCap}`;
     }
 
     if (ctx.activeArcFilter && !arcs.some((arc) => arc.id === ctx.activeArcFilter)) {
@@ -172,7 +174,7 @@
       el.arcsDropdownLabel.appendChild(dot);
       el.arcsDropdownLabel.appendChild(nameSpan);
 
-      const rangeLabel = formatArcRangeLabel(activeSummary);
+      const rangeLabel = formatArcRangeLabel(activeSummary, labels.unitShortPrefix);
       if (rangeLabel) {
         const rangeSpan = document.createElement('span');
         rangeSpan.className = 'arc-chip-meta';
@@ -191,15 +193,15 @@
 
       const allLabel = document.createElement('span');
       allLabel.className = 'arc-chip-name';
-      allLabel.textContent = 'Todos los arcos';
+      allLabel.textContent = `Todos (${labels.groupPlural})`;
       const countMeta = document.createElement('span');
       countMeta.className = 'arc-chip-meta';
-      countMeta.textContent = `${arcs.length} ${arcs.length === 1 ? 'arco' : 'arcos'}`;
+      countMeta.textContent = `${arcs.length} ${arcs.length === 1 ? labels.groupSingular : labels.groupPlural}`;
       el.arcsDropdownLabel.appendChild(allLabel);
       el.arcsDropdownLabel.appendChild(countMeta);
     }
 
-    // Construir lista desplegable con opciones para seleccionar o editar cada arco
+    // Construir lista desplegable con opciones para seleccionar o editar cada grupo
     el.arcsDropdownMenu.innerHTML = '';
 
     const allItem = document.createElement('div');
@@ -209,14 +211,14 @@
     allBtn.className = 'arcs-dropdown-option-main';
     allBtn.setAttribute('role', 'option');
     allBtn.setAttribute('aria-selected', String(ctx.activeArcFilter === null));
-    allBtn.title = 'Ver todos los capítulos de la temporada';
+    allBtn.title = `Ver todos los ${labels.unitPlural} de la ${labels.sectionSingular}`;
 
     const allName = document.createElement('span');
     allName.className = 'arc-chip-name';
     allName.textContent = 'Todos';
     const allMeta = document.createElement('span');
     allMeta.className = 'arc-chip-meta';
-    allMeta.textContent = `${arcs.length} ${arcs.length === 1 ? 'arco' : 'arcos'}`;
+    allMeta.textContent = `${arcs.length} ${arcs.length === 1 ? labels.groupSingular : labels.groupPlural}`;
     allBtn.appendChild(allName);
     allBtn.appendChild(allMeta);
 
@@ -248,7 +250,7 @@
       mainBtn.className = 'arcs-dropdown-option-main';
       mainBtn.setAttribute('role', 'option');
       mainBtn.setAttribute('aria-selected', String(isSelected));
-      mainBtn.title = isSelected ? 'Quitar filtro de este arco' : `Seleccionar y filtrar ${arc.name}`;
+      mainBtn.title = isSelected ? `Quitar filtro de ${arc.name}` : `Seleccionar y filtrar ${arc.name}`;
 
       const dot = document.createElement('span');
       dot.className = 'arc-chip-dot';
@@ -260,7 +262,7 @@
       mainBtn.appendChild(dot);
       mainBtn.appendChild(nameSpan);
 
-      const rangeLabel = formatArcRangeLabel(summary);
+      const rangeLabel = formatArcRangeLabel(summary, labels.unitShortPrefix);
       if (rangeLabel) {
         const rangeSpan = document.createElement('span');
         rangeSpan.className = 'arc-chip-meta';
@@ -290,8 +292,8 @@
         editBtn.type = 'button';
         editBtn.className = 'arcs-dropdown-edit edit-only';
         editBtn.textContent = '✎';
-        editBtn.title = `Editar arco "${arc.name}"`;
-        editBtn.setAttribute('aria-label', `Editar arco ${arc.name}`);
+        editBtn.title = `Editar ${labels.groupSingular} "${arc.name}"`;
+        editBtn.setAttribute('aria-label', `Editar ${labels.groupSingular} ${arc.name}`);
         editBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           ctx.playUiPop();
@@ -311,8 +313,11 @@
   function renderChartSegmentsLegend(ctx, stats, series, season) {
     const { el, state } = ctx;
     if (!el.chartSegmentsLegend) return;
+    const labels = model.getMediaLabels(series);
 
-    const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const prefs = typeof ctx.getEffectiveChartPrefs === 'function'
+      ? ctx.getEffectiveChartPrefs(series)
+      : (ctx.chartPrefs || model.DEFAULT_CHART_PREFS);
     if (state.chartScope === 'compare' || !prefs.showSegments || !stats?.scopeRated?.length) {
       el.chartSegmentsLegend.hidden = true;
       el.chartSegmentsLegend.innerHTML = '';
@@ -346,7 +351,7 @@
 
     const prefix = document.createElement('span');
     prefix.className = 'segments-legend-title';
-    prefix.textContent = isSeasonScope ? 'Filtro por arco:' : 'Segmentos:';
+    prefix.textContent = isSeasonScope ? `Filtro por ${labels.groupSingular}:` : 'Segmentos:';
     el.chartSegmentsLegend.appendChild(prefix);
 
     groupedMap.forEach((seg) => {
@@ -366,14 +371,14 @@
       name.textContent = seg.name;
 
       const meta = document.createElement('small');
-      meta.textContent = `${seg.avgScore.toFixed(2)} · ${seg.count}c`;
+      meta.textContent = `${seg.avgScore.toFixed(2)} · ${seg.count}${labels.unitShortPrefix.toLowerCase()}`;
 
       chip.appendChild(dot);
       chip.appendChild(name);
       chip.appendChild(meta);
 
       if (canFilter) {
-        chip.title = isActive ? 'Mostrar todos los arcos' : `Filtrar capítulos y destacar ${seg.name}`;
+        chip.title = isActive ? `Mostrar todos (${labels.groupPlural})` : `Filtrar ${labels.unitPlural} y destacar ${seg.name}`;
         chip.addEventListener('click', () => {
           ctx.playUiPop();
           ctx.activeArcFilter = isActive ? null : seg.id;
@@ -387,11 +392,12 @@
   }
 
   /**
-   * Renderiza la barra de selección múltiple de temporadas cuando el alcance es "Elegir Temps".
+   * Renderiza la barra de selección múltiple de secciones cuando el alcance es "Elegir ...".
    */
   function renderSeasonsFilterBar(ctx, stats, series, season) {
     const { el, state } = ctx;
     if (!el.seasonsFilterBar) return;
+    const labels = model.getMediaLabels(series);
 
     if (state.chartScope !== 'seasons') {
       el.seasonsFilterBar.hidden = true;
@@ -432,13 +438,13 @@
       chip.className = `internal-compare-chip${isSelected ? '' : ' is-hidden'}`;
       chip.style.setProperty('--seg-color', color);
       chip.setAttribute('aria-pressed', String(isSelected));
-      chip.title = isSelected ? `Ocultar ${model.getSeasonLabel(sea, false)}` : `Incluir ${model.getSeasonLabel(sea, false)}`;
+      chip.title = isSelected ? `Ocultar ${model.getSeasonLabel(sea, false, series)}` : `Incluir ${model.getSeasonLabel(sea, false, series)}`;
 
       const dot = document.createElement('i');
       dot.className = 'segment-legend-dot';
 
       const label = document.createElement('span');
-      label.textContent = model.getSeasonLabel(sea, true);
+      label.textContent = model.getSeasonLabel(sea, true, series);
 
       const avg = document.createElement('small');
       avg.textContent = summary && model.isRated(summary.avgScore) ? summary.avgScore.toFixed(2) : '—';
@@ -452,7 +458,7 @@
         const currentIds = new Set(Array.isArray(series.selectedSeasonIds) ? series.selectedSeasonIds : []);
         if (currentIds.has(sea.id)) {
           if (currentIds.size <= 1) {
-            ctx.showToast('Deja al menos una temporada seleccionada.');
+            ctx.showToast(`Deja al menos una ${labels.sectionSingular} seleccionada.`);
             return;
           }
           currentIds.delete(sea.id);
@@ -471,11 +477,12 @@
   }
 
   /**
-   * Renderiza la barra de configuración cuando el alcance del gráfico es "Comparar Temps".
+   * Renderiza la barra de configuración cuando el alcance del gráfico es "Comparar".
    */
   function renderInternalCompareBar(ctx, stats, series, season) {
     const { el, state } = ctx;
     if (!el.internalCompareBar) return;
+    const labels = model.getMediaLabels(series);
 
     if (state.chartScope !== 'compare') {
       el.internalCompareBar.hidden = true;
@@ -494,14 +501,18 @@
         btn.setAttribute('aria-pressed', String(active));
         if (modeVal === 'arcs') {
           btn.disabled = !resolved.hasArcs;
-          btn.title = resolved.hasArcs ? 'Comparar arcos con notas' : 'Crea al menos un arco para comparar arcos';
+          btn.title = resolved.hasArcs
+            ? `Comparar ${labels.groupPlural} con notas`
+            : `Crea al menos un ${labels.groupSingular} para comparar`;
         } else {
           btn.disabled = false;
         }
       });
     }
 
-    const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
+    const prefs = typeof ctx.getEffectiveChartPrefs === 'function'
+      ? ctx.getEffectiveChartPrefs(series)
+      : (ctx.chartPrefs || model.DEFAULT_CHART_PREFS);
     if (el.internalCompareAlignGroup) {
       el.internalCompareAlignGroup.hidden = prefs.chartType === 'bar';
       el.internalCompareAlignGroup.querySelectorAll('[data-internal-align]').forEach((btn) => {
@@ -517,8 +528,8 @@
         const emptyHint = document.createElement('span');
         emptyHint.className = 'arcs-empty-hint';
         emptyHint.textContent = resolved.effectiveMode === 'arcs'
-          ? 'Asigna capítulos puntuados a tus arcos para compararlos aquí.'
-          : 'Puntúa capítulos en tus temporadas para compararlas.';
+          ? `Asigna ${labels.unitPlural} puntuados a tus ${labels.groupPlural} para compararlos aquí.`
+          : `Puntúa ${labels.unitPlural} en tus ${labels.sectionPlural} para compararlas.`;
         el.internalCompareChips.appendChild(emptyHint);
       } else {
         resolved.ratedItems.forEach((item) => {

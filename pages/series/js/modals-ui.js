@@ -51,20 +51,26 @@
       el.seriesFinalScoreInput.readOnly = ro;
       el.seriesFinalScoreInput.tabIndex = ro ? -1 : 0;
     }
+    if (el.extraScoreInputs) {
+      el.extraScoreInputs.forEach((input) => {
+        input.readOnly = ro;
+        input.tabIndex = ro ? -1 : 0;
+      });
+    }
     if (el.chartEmptyHint) {
       el.chartEmptyHint.textContent = ro
-        ? 'Este usuario todavía no puntuó capítulos en esta vista.'
+        ? 'Este usuario todavía no puntuó elementos en esta vista.'
         : 'Asigna una nota de 0 a 10 abajo para generar el gráfico.';
     }
     if (viewedProfile) {
-      document.title = `${viewedProfile.displayName} · Series Tracker · Papubanda`;
+      document.title = `${viewedProfile.displayName} · Series y Juegos · Papubanda`;
     } else {
-      document.title = 'Series Tracker · Papubanda';
+      document.title = 'Series & Juegos Tracker · Papubanda';
     }
     if (el.trackerFooter) {
       el.trackerFooter.textContent = ro
-        ? 'Papubanda 2026 · Series Tracker · Vista pública en modo solo lectura'
-        : 'Papubanda 2026 · Series Tracker · Tus cambios se guardan automáticamente en tu usuario';
+        ? 'Papubanda 2026 · Series y Juegos Tracker · Vista pública en modo solo lectura'
+        : 'Papubanda 2026 · Series y Juegos Tracker · Tus cambios se guardan automáticamente en tu usuario';
     }
   }
 
@@ -90,19 +96,32 @@
     el.profileBanner.classList.toggle('is-readonly', ro);
     el.profileBanner.classList.toggle('is-owner', !ro);
 
+    const formatWorksCount = (sum) => {
+      const sCount = typeof sum.onlySeriesCount === 'number' ? sum.onlySeriesCount : (sum.seriesCount || 0);
+      const gCount = typeof sum.gamesCount === 'number' ? sum.gamesCount : 0;
+      const parts = [];
+      if (sCount > 0 || gCount === 0) {
+        parts.push(`${sCount} ${sCount === 1 ? 'serie' : 'series'}`);
+      }
+      if (gCount > 0) {
+        parts.push(`${gCount} ${gCount === 1 ? 'juego' : 'juegos'}`);
+      }
+      return parts.join(' · ');
+    };
+
     if (ro) {
       el.profileBannerBadge.textContent = '👁️ Solo lectura';
-      el.profileBannerTitle.textContent = `Estás viendo el Series Tracker de ${viewedProfile.displayName} (@${viewedProfile.slug})`;
+      el.profileBannerTitle.textContent = `Estás viendo el Tracker de ${viewedProfile.displayName} (@${viewedProfile.slug})`;
       const avgPart = summary.avgScore !== null ? ` · Promedio general: ${model.formatScore(summary.avgScore)}` : '';
       el.profileBannerSub.textContent =
-        `${summary.seriesCount} ${summary.seriesCount === 1 ? 'serie' : 'series'} · ${summary.ratedCount} caps puntuados${avgPart} · No podés editar estas calificaciones.`;
+        `${formatWorksCount(summary)} · ${summary.ratedCount} notas${avgPart} · No podés editar estas calificaciones.`;
       el.bannerMyTrackerBtn.hidden = !session;
       el.bannerAuthBtn.hidden = Boolean(session);
     } else {
       el.profileBannerBadge.textContent = '✨ Tu perfil';
-      el.profileBannerTitle.textContent = `Tu Series Tracker · ${viewedProfile.displayName} (@${viewedProfile.slug})`;
+      el.profileBannerTitle.textContent = `Tu Tracker · ${viewedProfile.displayName} (@${viewedProfile.slug})`;
       el.profileBannerSub.textContent =
-        'Tus puntuaciones se guardan en tu usuario. Comparte el enlace para que los demás puedan verlas sin editar.';
+        'Tus puntuaciones de series y juegos se guardan en tu usuario. Comparte el enlace para que los demás puedan verlas sin editar.';
       el.bannerMyTrackerBtn.hidden = true;
       el.bannerAuthBtn.hidden = true;
     }
@@ -274,9 +293,16 @@
 
       const initial = model.escapeHtml((u.displayName || '?').charAt(0).toUpperCase());
       const avgLabel = model.isRated(u.avgScore) ? `★ ${model.formatScore(u.avgScore)}` : 'Sin notas';
+      const topIcon = u.topSeriesMediaType === 'game' ? '🎮' : '📺';
       const topSeriesHtml = u.topSeriesTitle
-        ? `<div class="user-top-series">📺 ${model.escapeHtml(u.topSeriesTitle)}</div>`
-        : '<div class="user-top-series">Sin serie destacada</div>';
+        ? `<div class="user-top-series">${topIcon} ${model.escapeHtml(u.topSeriesTitle)}</div>`
+        : '<div class="user-top-series">Sin título destacado</div>';
+
+      const sCount = typeof u.onlySeriesCount === 'number' ? u.onlySeriesCount : (u.seriesCount || 0);
+      const gCount = typeof u.gamesCount === 'number' ? u.gamesCount : 0;
+      const gamesStatHtml = gCount > 0
+        ? `<span class="user-stat-pill">${gCount} ${gCount === 1 ? 'juego' : 'juegos'}</span>`
+        : '';
 
       card.innerHTML = `
         <div class="user-card-top">
@@ -290,8 +316,9 @@
           <span class="user-badge ${isOwn ? 'is-own' : 'is-ro'}">${isOwn ? '✨ Tu perfil' : '👁️ Solo lectura'}</span>
         </div>
         <div class="user-stats-row">
-          <span class="user-stat-pill">${u.seriesCount || 0} ${u.seriesCount === 1 ? 'serie' : 'series'}</span>
-          <span class="user-stat-pill">${u.ratedCount || 0} caps</span>
+          <span class="user-stat-pill">${sCount} ${sCount === 1 ? 'serie' : 'series'}</span>
+          ${gamesStatHtml}
+          <span class="user-stat-pill">${u.ratedCount || 0} notas</span>
           <span class="user-stat-pill">${avgLabel}</span>
         </div>
         ${topSeriesHtml}
