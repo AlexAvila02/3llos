@@ -65,12 +65,14 @@ export function createEmptyTrackerData() {
         title: 'Mi primera serie',
         finalScore: null,
         activeSeasonId: season1Id,
+        selectedSeasonIds: [season1Id],
         seasons: [
           {
             id: season1Id,
             number: 1,
             name: '',
             color: '',
+            finalScore: null,
             arcs: [],
             episodes: [
               { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -160,21 +162,45 @@ export function sanitizeTrackerData(raw) {
         };
       });
 
-      return { id: seasonId, number: seasonNum, name: seasonName, color: seasonColor, arcs, episodes };
+      return {
+        id: seasonId,
+        number: seasonNum,
+        name: seasonName,
+        color: seasonColor,
+        finalScore: normalizeScore(seaSrc.finalScore),
+        arcs,
+        episodes
+      };
     });
 
     const hasActiveSeason = seasons.some((sea) => sea.id === src.activeSeasonId);
+    const activeSeasonId = hasActiveSeason ? src.activeSeasonId : seasons[0].id;
+    const validSeasonIds = new Set(seasons.map((sea) => sea.id));
+    const seenSelectedIds = new Set();
+    const rawSelected = Array.isArray(src.selectedSeasonIds) ? src.selectedSeasonIds : [];
+    const selectedSeasonIds = [];
+    rawSelected.forEach((id) => {
+      if (typeof id === 'string' && validSeasonIds.has(id) && !seenSelectedIds.has(id)) {
+        seenSelectedIds.add(id);
+        selectedSeasonIds.push(id);
+      }
+    });
+    if (selectedSeasonIds.length === 0) {
+      selectedSeasonIds.push(activeSeasonId);
+    }
+
     return {
       id: seriesId,
       title,
       finalScore: normalizeScore(src.finalScore),
-      activeSeasonId: hasActiveSeason ? src.activeSeasonId : seasons[0].id,
+      activeSeasonId,
+      selectedSeasonIds,
       seasons
     };
   });
 
   const hasActiveSeries = sanitizedSeries.some((s) => s.id === raw.activeSeriesId);
-  const chartScope = ['season', 'series', 'compare'].includes(raw.chartScope) ? raw.chartScope : 'season';
+  const chartScope = ['season', 'seasons', 'series', 'compare'].includes(raw.chartScope) ? raw.chartScope : 'season';
   const episodeFilter = ['all', 'rated', 'unrated'].includes(raw.episodeFilter)
     ? raw.episodeFilter
     : 'all';

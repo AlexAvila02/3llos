@@ -285,12 +285,14 @@
           title: 'Mi primera serie',
           finalScore: null,
           activeSeasonId: season1Id,
+          selectedSeasonIds: [season1Id],
           seasons: [
             {
               id: season1Id,
               number: 1,
               name: '',
               color: '',
+              finalScore: null,
               arcs: [],
               episodes: [
                 { id: generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -368,21 +370,45 @@
           };
         });
 
-        return { id: seasonId, number: seasonNum, name: seasonName, color: seasonColor, arcs, episodes };
+        return {
+          id: seasonId,
+          number: seasonNum,
+          name: seasonName,
+          color: seasonColor,
+          finalScore: normalizeScore(seaSrc.finalScore),
+          arcs,
+          episodes
+        };
       });
 
       const hasActiveSeason = seasons.some((sea) => sea.id === src.activeSeasonId);
+      const activeSeasonId = hasActiveSeason ? src.activeSeasonId : seasons[0].id;
+      const validSeasonIds = new Set(seasons.map((sea) => sea.id));
+      const seenSelectedIds = new Set();
+      const rawSelected = Array.isArray(src.selectedSeasonIds) ? src.selectedSeasonIds : [];
+      const selectedSeasonIds = [];
+      rawSelected.forEach((id) => {
+        if (typeof id === 'string' && validSeasonIds.has(id) && !seenSelectedIds.has(id)) {
+          seenSelectedIds.add(id);
+          selectedSeasonIds.push(id);
+        }
+      });
+      if (selectedSeasonIds.length === 0) {
+        selectedSeasonIds.push(activeSeasonId);
+      }
+
       return {
         id: seriesId,
         title,
         finalScore: normalizeScore(src.finalScore),
-        activeSeasonId: hasActiveSeason ? src.activeSeasonId : seasons[0].id,
+        activeSeasonId,
+        selectedSeasonIds,
         seasons
       };
     });
 
     const hasActiveSeries = sanitizedSeries.some((s) => s.id === raw.activeSeriesId);
-    const chartScope = ['season', 'series', 'compare'].includes(raw.chartScope) ? raw.chartScope : 'season';
+    const chartScope = ['season', 'seasons', 'series', 'compare'].includes(raw.chartScope) ? raw.chartScope : 'season';
     const episodeFilter = ['all', 'rated', 'unrated'].includes(raw.episodeFilter)
       ? raw.episodeFilter
       : 'all';
@@ -392,6 +418,97 @@
       chartScope,
       episodeFilter,
       seriesList: sanitizedSeries
+    };
+  }
+
+  /**
+   * Devuelve las temporadas activas según el alcance seleccionado ('season', 'seasons', 'series', 'compare').
+   */
+  function getSelectedSeasons(series, activeSeason, chartScope) {
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    if (seasons.length === 0) return [];
+    const fallback = activeSeason && seasons.some((s) => s.id === activeSeason.id)
+      ? activeSeason
+      : seasons[0];
+
+    if (chartScope === 'season') {
+      return [fallback];
+    }
+    if (chartScope === 'seasons') {
+      const selectedSet = new Set(Array.isArray(series?.selectedSeasonIds) ? series.selectedSeasonIds : []);
+      const matching = seasons.filter((s) => selectedSet.has(s.id));
+      return matching.length > 0 ? matching : [fallback];
+    }
+    return [...seasons];
+  }
+
+  /**
+   * Formatea una descripción clara y concisa de la(s) temporada(s) o alcance representado.
+   */
+  function formatSeasonsScopeLabel(series, activeSeason, chartScope, selectedSeasonsArg = null) {
+    if (chartScope === 'series') {
+      return 'Toda la serie';
+    }
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    const list = Array.isArray(selectedSeasonsArg) && selectedSeasonsArg.length > 0
+      ? selectedSeasonsArg
+      : getSelectedSeasons(series, activeSeason, chartScope);
+
+    if (list.length <= 1) {
+      return getSeasonLabel(list[0] || activeSeason, false);
+    }
+    if (seasons.length > 1 && list.length >= seasons.length) {
+      return 'Toda la serie';
+    }
+
+    const nums = list
+      .map((s) => Number(s.number))
+      .filter((n) => Number.isFinite(n));
+    if (nums.length === 0) return 'Temporadas seleccionadas';
+    if (nums.length === 2) {
+      return `Temporadas ${nums[0]} y ${nums[1]}`;
+    }
+
+    let isConsecutive = true;
+    for (let i = 1; i < nums.length; i += 1) {
+      if (nums[i] !== nums[i - 1] + 1) {
+        isConsecutive = false;
+        break;
+      }
+    }
+    if (isConsecutive) {
+      return `Temporadas ${nums[0]}–${nums[nums.length - 1]}`;
+    }
+    return `Temporadas ${nums.slice(0, -1).join(', ')} y ${nums[nums.length - 1]}`;
+  }
+
+  /**
+   * Resuelve qué nota final corresponde editar y mostrar según el alcance activo.
+   */
+  function getEffectiveFinalScore(series, activeSeason, chartScope) {
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    const selected = getSelectedSeasons(series, activeSeason, chartScope);
+    const isSingleSeasonView = chartScope === 'season' || (chartScope === 'seasons' && selected.length === 1);
+
+    if (isSingleSeasonView) {
+      const targetSeason = selected[0] || activeSeason;
+      const rawScore = targetSeason ? targetSeason.finalScore : null;
+      const resolvedScore = (!isRated(rawScore) && seasons.length === 1 && isRated(series?.finalScore))
+        ? series.finalScore
+        : (isRated(rawScore) ? rawScore : null);
+      return {
+        score: resolvedScore,
+        targetType: 'season',
+        season: targetSeason || null,
+        badge: targetSeason ? `T${targetSeason.number}` : 'Temp'
+      };
+    }
+
+    return {
+      score: isRated(series?.finalScore) ? series.finalScore : null,
+      targetType: 'series',
+      season: null,
+      badge: 'Serie'
     };
   }
 
@@ -464,6 +581,9 @@
     sanitizeHexColor,
     getSeasonColor,
     getSeasonLabel,
+    getSelectedSeasons,
+    formatSeasonsScopeLabel,
+    getEffectiveFinalScore,
     getArcById,
     getArcEpisodeRange,
     assignArcRange,

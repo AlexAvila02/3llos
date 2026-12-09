@@ -345,31 +345,42 @@
       }
     });
 
+    const applyEffectiveFinalScore = (nextVal) => {
+      const { series, season } = ctx.getActiveContext();
+      const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope);
+      if (resolved.targetType === 'season' && resolved.season) {
+        resolved.season.finalScore = nextVal;
+        if (series.seasons.length === 1) {
+          series.finalScore = nextVal;
+        }
+      } else {
+        series.finalScore = nextVal;
+      }
+      episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope);
+      ctx.saveState();
+    };
+
     if (el.seriesFinalScoreInput) {
       el.seriesFinalScoreInput.addEventListener('input', (e) => {
         if (ctx.isReadOnly()) return;
-        const { series } = ctx.getActiveContext();
         const raw = e.target.value.trim();
         if (raw === '') {
-          series.finalScore = null;
-          episodesUi.syncSeriesFinalScoreUi(el, series);
-          ctx.saveState();
+          applyEffectiveFinalScore(null);
           return;
         }
         const normalizedText = raw.replace(',', '.');
         if (normalizedText === '.') return;
         const val = model.normalizeScore(normalizedText);
         if (val !== null) {
-          series.finalScore = val;
-          episodesUi.syncSeriesFinalScoreUi(el, series);
-          ctx.saveState();
+          applyEffectiveFinalScore(val);
         }
       });
 
       el.seriesFinalScoreInput.addEventListener('blur', () => {
-        const { series } = ctx.getActiveContext();
-        el.seriesFinalScoreInput.value = model.isRated(series.finalScore) ? String(series.finalScore) : '';
-        episodesUi.syncSeriesFinalScoreUi(el, series);
+        const { series, season } = ctx.getActiveContext();
+        const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope);
+        el.seriesFinalScoreInput.value = model.isRated(resolved.score) ? String(resolved.score) : '';
+        episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope);
       });
     }
 
@@ -377,11 +388,8 @@
       el.seriesFinalScoreClearBtn.addEventListener('click', () => {
         if (ctx.isReadOnly()) return;
         ctx.playUiPop();
-        const { series } = ctx.getActiveContext();
-        series.finalScore = null;
         el.seriesFinalScoreInput.value = '';
-        episodesUi.syncSeriesFinalScoreUi(el, series);
-        ctx.saveState();
+        applyEffectiveFinalScore(null);
       });
     }
 
@@ -396,12 +404,14 @@
         title: `Nueva Serie ${nextIdx}`,
         finalScore: null,
         activeSeasonId: seasonId,
+        selectedSeasonIds: [seasonId],
         seasons: [
           {
             id: seasonId,
             number: 1,
             name: '',
             color: '',
+            finalScore: null,
             arcs: [],
             episodes: [
               { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -452,6 +462,7 @@
         number: nextNum,
         name: '',
         color: '',
+        finalScore: null,
         arcs: [],
         episodes: [
           { id: model.generateId('ep'), number: 1, title: '', score: null, arcId: null },
@@ -478,6 +489,12 @@
         item.number = idx + 1;
       });
       series.activeSeasonId = series.seasons[0].id;
+      if (Array.isArray(series.selectedSeasonIds)) {
+        series.selectedSeasonIds = series.selectedSeasonIds.filter((id) => id !== season.id);
+        if (series.selectedSeasonIds.length === 0) {
+          series.selectedSeasonIds = [series.activeSeasonId];
+        }
+      }
       ctx.activeArcFilter = null;
       ctx.hoveredPointIndex = -1;
       ctx.saveState();
@@ -585,9 +602,36 @@
     };
 
     el.scopeSeasonBtn.addEventListener('click', () => setScope('season'));
+    if (el.scopeSeasonsBtn) {
+      el.scopeSeasonsBtn.addEventListener('click', () => setScope('seasons'));
+    }
     el.scopeSeriesBtn.addEventListener('click', () => setScope('series'));
     if (el.scopeCompareBtn) {
       el.scopeCompareBtn.addEventListener('click', () => setScope('compare'));
+    }
+
+    if (el.seasonsSelectAllBtn) {
+      el.seasonsSelectAllBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        const { series } = ctx.getActiveContext();
+        series.selectedSeasonIds = series.seasons.map((sea) => sea.id);
+        ctx.hoveredPointIndex = -1;
+        if (el.chartTooltip) el.chartTooltip.hidden = true;
+        if (!ctx.isReadOnly()) ctx.saveState();
+        ctx.refreshAnalyticsAndVisuals();
+      });
+    }
+
+    if (el.seasonsSelectActiveBtn) {
+      el.seasonsSelectActiveBtn.addEventListener('click', () => {
+        ctx.playUiPop();
+        const { series, season } = ctx.getActiveContext();
+        series.selectedSeasonIds = [season.id];
+        ctx.hoveredPointIndex = -1;
+        if (el.chartTooltip) el.chartTooltip.hidden = true;
+        if (!ctx.isReadOnly()) ctx.saveState();
+        ctx.refreshAnalyticsAndVisuals();
+      });
     }
 
     if (el.chartToggleBtns) {

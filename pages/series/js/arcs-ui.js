@@ -387,6 +387,90 @@
   }
 
   /**
+   * Renderiza la barra de selección múltiple de temporadas cuando el alcance es "Elegir Temps".
+   */
+  function renderSeasonsFilterBar(ctx, stats, series, season) {
+    const { el, state } = ctx;
+    if (!el.seasonsFilterBar) return;
+
+    if (state.chartScope !== 'seasons') {
+      el.seasonsFilterBar.hidden = true;
+      return;
+    }
+
+    el.seasonsFilterBar.hidden = false;
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    const selectedSeasons = Array.isArray(stats?.selectedSeasons)
+      ? stats.selectedSeasons
+      : model.getSelectedSeasons(series, season, 'seasons');
+    const selectedSet = new Set(selectedSeasons.map((s) => s.id));
+    series.selectedSeasonIds = selectedSeasons.map((s) => s.id);
+
+    if (el.seasonsFilterSummary) {
+      el.seasonsFilterSummary.textContent = selectedSeasons.length === 1
+        ? '1 seleccionada'
+        : `${selectedSeasons.length} seleccionadas`;
+    }
+    if (el.seasonsSelectAllBtn) {
+      el.seasonsSelectAllBtn.disabled = selectedSeasons.length >= seasons.length;
+    }
+    if (el.seasonsSelectActiveBtn) {
+      el.seasonsSelectActiveBtn.disabled = selectedSeasons.length === 1 && selectedSet.has(season.id);
+    }
+
+    if (!el.seasonsFilterChips) return;
+    el.seasonsFilterChips.innerHTML = '';
+
+    const summaryById = new Map((stats?.allSeasonSummaries || []).map((item) => [item.id, item]));
+    seasons.forEach((sea, seaIdx) => {
+      const isSelected = selectedSet.has(sea.id);
+      const summary = summaryById.get(sea.id);
+      const color = model.getSeasonColor(sea, seaIdx);
+
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `internal-compare-chip${isSelected ? '' : ' is-hidden'}`;
+      chip.style.setProperty('--seg-color', color);
+      chip.setAttribute('aria-pressed', String(isSelected));
+      chip.title = isSelected ? `Ocultar ${model.getSeasonLabel(sea, false)}` : `Incluir ${model.getSeasonLabel(sea, false)}`;
+
+      const dot = document.createElement('i');
+      dot.className = 'segment-legend-dot';
+
+      const label = document.createElement('span');
+      label.textContent = model.getSeasonLabel(sea, true);
+
+      const avg = document.createElement('small');
+      avg.textContent = summary && model.isRated(summary.avgScore) ? summary.avgScore.toFixed(2) : '—';
+
+      chip.appendChild(dot);
+      chip.appendChild(label);
+      chip.appendChild(avg);
+
+      chip.addEventListener('click', () => {
+        ctx.playUiPop();
+        const currentIds = new Set(Array.isArray(series.selectedSeasonIds) ? series.selectedSeasonIds : []);
+        if (currentIds.has(sea.id)) {
+          if (currentIds.size <= 1) {
+            ctx.showToast('Deja al menos una temporada seleccionada.');
+            return;
+          }
+          currentIds.delete(sea.id);
+        } else {
+          currentIds.add(sea.id);
+        }
+        series.selectedSeasonIds = seasons.filter((s) => currentIds.has(s.id)).map((s) => s.id);
+        ctx.hoveredPointIndex = -1;
+        if (el.chartTooltip) el.chartTooltip.hidden = true;
+        if (!ctx.isReadOnly()) ctx.saveState();
+        ctx.refreshAnalyticsAndVisuals();
+      });
+
+      el.seasonsFilterChips.appendChild(chip);
+    });
+  }
+
+  /**
    * Renderiza la barra de configuración cuando el alcance del gráfico es "Comparar Temps".
    */
   function renderInternalCompareBar(ctx, stats, series, season) {
@@ -491,6 +575,7 @@
     setArcsDropdownOpen,
     renderArcsBar,
     renderChartSegmentsLegend,
+    renderSeasonsFilterBar,
     renderInternalCompareBar
   });
 })(window);

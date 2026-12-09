@@ -136,7 +136,8 @@
             >
           </div>
           <div class="series-final-score-box" id="series-final-score-box">
-            <label for="series-final-score-input" class="series-final-score-label">Nota final</label>
+            <label for="series-final-score-input" class="series-final-score-label" id="series-final-score-label">Nota final</label>
+            <span class="series-final-score-scope" id="series-final-score-scope">T1</span>
             <div class="series-final-score-controls">
               <input
                 type="number"
@@ -183,6 +184,9 @@
           <span class="scope-label">Ver en gráfico:</span>
           <button type="button" class="scope-btn active" data-scope="season" id="scope-season-btn">
             Temporada Actual
+          </button>
+          <button type="button" class="scope-btn" data-scope="seasons" id="scope-seasons-btn" title="Elegir una o varias temporadas para mostrar en el gráfico y exportar">
+            Elegir Temps
           </button>
           <button type="button" class="scope-btn" data-scope="series" id="scope-series-btn">
             Toda la Serie
@@ -321,6 +325,19 @@
             <button type="button" class="chart-seg-btn active" data-chart-scale="fixed" aria-pressed="true" title="Escala fija de 0 a 10">0–10</button>
             <button type="button" class="chart-seg-btn" data-chart-scale="auto" aria-pressed="false" title="Ajustar escala automáticamente al rango de notas">Auto</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Barra de selección de temporadas visibles (1 o varias) -->
+      <div class="internal-compare-bar seasons-filter-bar" id="seasons-filter-bar" hidden>
+        <div class="seasons-filter-head">
+          <span class="chart-control-label">Temporadas</span>
+          <span class="arcs-empty-hint" id="seasons-filter-summary">1 seleccionada</span>
+        </div>
+        <div class="internal-compare-chips" id="seasons-filter-chips"></div>
+        <div class="seasons-filter-actions">
+          <button type="button" class="btn-pill" id="seasons-select-all-btn">Todas</button>
+          <button type="button" class="btn-pill" id="seasons-select-active-btn">Solo actual</button>
         </div>
       </div>
 

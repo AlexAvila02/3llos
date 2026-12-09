@@ -235,6 +235,20 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
+.seasons-filter-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.seasons-filter-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Controles segmentados (Tipo de grÃ¡fico y Escala Y) */
 .chart-segmented {
   display: inline-flex;

@@ -24,7 +24,13 @@
     } = options;
 
     const data = stats.scopeRated;
+    const selectedSeasons = Array.isArray(stats.selectedSeasons)
+      ? stats.selectedSeasons
+      : (chartScope === 'series' ? series.seasons : [activeSeason]);
     const isSeriesScope = chartScope === 'series';
+    const isSeasonsScope = chartScope === 'seasons';
+    const isSingleSelectedSeason = isSeasonsScope && selectedSeasons.length === 1;
+    const isMultiSeasonScope = isSeriesScope || (isSeasonsScope && selectedSeasons.length > 1);
     const isBarChart = prefs.chartType === 'bar';
     const pad = padOverride || { top: 44, right: 28, bottom: 44, left: 46 };
     const plotW = Math.max(80, width - pad.left - pad.right);
@@ -167,8 +173,8 @@
           canvasCtx.restore();
         }
       });
-    } else if (isSeriesScope && series.seasons.length > 1) {
-      // Separadores clásicos de temporada en vista "Toda la Serie" si las bandas están desactivadas
+    } else if (isMultiSeasonScope && selectedSeasons.length > 1) {
+      // Separadores clásicos de temporada en vistas multitemporada si las bandas están desactivadas
       for (let i = 1; i < points.length; i += 1) {
         if (points[i].data.seasonNumber !== points[i - 1].data.seasonNumber) {
           const sepX = (points[i - 1].x + points[i].x) / 2;
@@ -206,7 +212,7 @@
         const isHovered = p.idx === hoveredPointIndex;
         const inFilter = pointInActiveArc(p.data);
         const segmentColor = hasColoredSegments
-          ? (p.data.arcColor || (isSeriesScope ? p.data.seasonColor : ''))
+          ? (p.data.arcColor || (isMultiSeasonScope ? p.data.seasonColor : ''))
           : '';
         const baseColor = isMax
           ? '#fbbf24'
@@ -360,15 +366,34 @@
     };
 
     if (prefs.showAverage) {
-      const showSeasonAvgLine = stats.seasonAvg !== null && !isSeriesScope;
-      const showSeriesAvgLine = stats.seriesAvg !== null && (isSeriesScope || series.seasons.length > 1);
+      if (isSeasonsScope) {
+        if (isSingleSelectedSeason) {
+          const singleAvg = stats.selectionAvg !== undefined ? stats.selectionAvg : stats.seasonAvg;
+          if (singleAvg !== null) {
+            drawHorizontalRefLine(singleAvg, `Prom. Temp: ${singleAvg.toFixed(2)}`, '#38bdf8', false);
+          }
+          if (stats.seriesAvg !== null && series.seasons.length > 1) {
+            const placeLeft = singleAvg !== null && Math.abs(stats.seriesAvg - singleAvg) < (ySpan * 0.14);
+            drawHorizontalRefLine(stats.seriesAvg, `Prom. Serie: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
+          }
+        } else {
+          const selAvg = stats.selectionAvg !== undefined ? stats.selectionAvg : stats.seriesAvg;
+          if (selAvg !== null) {
+            const allSelected = selectedSeasons.length >= series.seasons.length;
+            drawHorizontalRefLine(selAvg, `${allSelected ? 'Prom. Serie' : 'Prom. Selección'}: ${selAvg.toFixed(2)}`, '#c084fc', false);
+          }
+        }
+      } else {
+        const showSeasonAvgLine = stats.seasonAvg !== null && !isSeriesScope;
+        const showSeriesAvgLine = stats.seriesAvg !== null && (isSeriesScope || series.seasons.length > 1);
 
-      if (showSeasonAvgLine) {
-        drawHorizontalRefLine(stats.seasonAvg, `Prom. Temp: ${stats.seasonAvg.toFixed(2)}`, '#38bdf8', false);
-      }
-      if (showSeriesAvgLine) {
-        const placeLeft = showSeasonAvgLine && Math.abs(stats.seriesAvg - stats.seasonAvg) < (ySpan * 0.14);
-        drawHorizontalRefLine(stats.seriesAvg, `Prom. Serie: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
+        if (showSeasonAvgLine) {
+          drawHorizontalRefLine(stats.seasonAvg, `Prom. Temp: ${stats.seasonAvg.toFixed(2)}`, '#38bdf8', false);
+        }
+        if (showSeriesAvgLine) {
+          const placeLeft = showSeasonAvgLine && Math.abs(stats.seriesAvg - stats.seasonAvg) < (ySpan * 0.14);
+          drawHorizontalRefLine(stats.seriesAvg, `Prom. Serie: ${stats.seriesAvg.toFixed(2)}`, '#c084fc', placeLeft);
+        }
       }
     }
 
@@ -464,7 +489,7 @@
 
     points.forEach((p, idx) => {
       if (idx % step === 0 || idx === points.length - 1) {
-        const displayEpNum = isSeriesScope && Number.isFinite(p.data.seriesNumber)
+        const displayEpNum = isMultiSeasonScope && Number.isFinite(p.data.seriesNumber)
           ? p.data.seriesNumber
           : p.data.number;
         const xLabel = prefs.showSeasonPrefix
@@ -490,7 +515,7 @@
       const isHovered = p.idx === hoveredPointIndex;
       const inFilter = pointInActiveArc(p.data);
       const segPointColor = hasColoredSegments
-        ? (p.data.arcColor || (isSeriesScope ? p.data.seasonColor : ''))
+        ? (p.data.arcColor || (isMultiSeasonScope ? p.data.seasonColor : ''))
         : '';
 
       if (!isBarChart) {

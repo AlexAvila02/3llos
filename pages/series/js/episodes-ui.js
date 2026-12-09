@@ -11,8 +11,12 @@
     const { el, state } = ctx;
     const arcsUi = global.SeriesTracker.arcsUi;
     const isSeriesScope = state.chartScope === 'series';
+    const isSeasonsScope = state.chartScope === 'seasons';
     const isCompareScope = state.chartScope === 'compare';
-    const useSeriesSummary = isSeriesScope || (isCompareScope && series.seasons.length > 1);
+    const selectedSeasons = Array.isArray(stats.selectedSeasons) ? stats.selectedSeasons : [activeSeason];
+    const isMultiSeasonSelection = isSeasonsScope && selectedSeasons.length > 1;
+    const useSeriesSummary = isSeriesScope || (isCompareScope && series.seasons.length > 1) || isMultiSeasonSelection;
+    const scopeLabel = model.formatSeasonsScopeLabel(series, activeSeason, state.chartScope, selectedSeasons);
 
     el.statSeasonAvg.textContent = stats.seasonAvg !== null ? stats.seasonAvg.toFixed(2) : '—';
     el.statSeasonAvgSub.textContent = `${stats.seasonRated.length} / ${stats.seasonTotalEpisodes} caps en ${model.getSeasonLabel(activeSeason, true)}`;
@@ -41,13 +45,15 @@
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     el.statProgress.textContent = `${done} / ${total}`;
     el.statProgressBar.style.width = `${pct}%`;
-    el.statProgressSub.textContent = `${pct}% · ${useSeriesSummary ? 'Toda la serie' : model.getSeasonLabel(activeSeason, true)}`;
+    el.statProgressSub.textContent = `${pct}% · ${isSeasonsScope ? scopeLabel : (useSeriesSummary ? 'Toda la serie' : model.getSeasonLabel(activeSeason, true))}`;
 
     const prefs = ctx.chartPrefs || model.DEFAULT_CHART_PREFS;
     const scaleNote = prefs.yScaleMode === 'auto' ? 'escala automática' : 'escala 0 a 10';
     if (isCompareScope) {
       const targetLabel = ctx.compareInternalMode === 'arcs' ? 'arcos' : 'temporadas';
       el.chartSubtitle.textContent = `Comparativa de ${targetLabel} dentro de la serie (${scaleNote})`;
+    } else if (isSeasonsScope) {
+      el.chartSubtitle.textContent = `${scopeLabel} · ${stats.scopeRated.length} capítulos puntuados (${scaleNote})`;
     } else {
       el.chartSubtitle.textContent = isSeriesScope
         ? `Evolución completa de la serie · ${stats.allRated.length} capítulos puntuados (${scaleNote})`
@@ -99,8 +105,15 @@
     }
 
     // Leyenda dinámica sincronizada con las capas activas
-    const showSeasonAvg = !isCompareScope && prefs.showAverage && stats.seasonAvg !== null && !isSeriesScope;
-    const showSeriesAvg = !isCompareScope && prefs.showAverage && stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope);
+    const isSingleSelectedSeason = isSeasonsScope && selectedSeasons.length === 1;
+    const showSeasonAvg = !isCompareScope && prefs.showAverage && (
+      (!isSeriesScope && !isSeasonsScope && stats.seasonAvg !== null) ||
+      (isSingleSelectedSeason && stats.selectionAvg !== null)
+    );
+    const showSeriesAvg = !isCompareScope && prefs.showAverage && (
+      (isMultiSeasonSelection && stats.selectionAvg !== null) ||
+      (!isMultiSeasonSelection && stats.seriesAvg !== null && (series.seasons.length > 1 || isSeriesScope))
+    );
     if (el.legendSeasonAvgItem) {
       el.legendSeasonAvgItem.style.display = showSeasonAvg ? 'inline-flex' : 'none';
     }
@@ -126,23 +139,35 @@
       el.chartExportPngBtn.disabled = isCompareScope ? !compareHasData : stats.scopeRated.length === 0;
     }
 
+    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope);
+
     if (arcsUi) {
       arcsUi.renderArcsBar(ctx, stats, series, activeSeason);
+      if (arcsUi.renderSeasonsFilterBar) {
+        arcsUi.renderSeasonsFilterBar(ctx, stats, series, activeSeason);
+      }
       arcsUi.renderInternalCompareBar(ctx, stats, series, activeSeason);
       arcsUi.renderChartSegmentsLegend(ctx, stats, series, activeSeason);
     }
   }
 
   /**
-   * Actualiza la apariencia visual y el valor del campo de nota final de la serie activa.
+   * Actualiza la apariencia visual y el valor del campo de nota final según el alcance activo.
    */
-  function syncSeriesFinalScoreUi(el, series) {
+  function syncSeriesFinalScoreUi(el, series, activeSeason, chartScope = 'season') {
     if (!el.seriesFinalScoreInput) return;
-    const rated = model.isRated(series.finalScore);
+    const resolved = model.getEffectiveFinalScore(series, activeSeason, chartScope);
+    const rated = model.isRated(resolved.score);
     if (document.activeElement !== el.seriesFinalScoreInput) {
-      el.seriesFinalScoreInput.value = rated ? String(series.finalScore) : '';
+      el.seriesFinalScoreInput.value = rated ? String(resolved.score) : '';
     }
-    el.seriesFinalScoreInput.className = `series-final-score-input ${model.getScoreColorClass(series.finalScore)}`;
+    if (el.seriesFinalScoreScope) {
+      el.seriesFinalScoreScope.textContent = resolved.badge;
+      el.seriesFinalScoreScope.title = resolved.targetType === 'season'
+        ? `Nota final correspondiente a ${model.getSeasonLabel(resolved.season || activeSeason, false)}`
+        : 'Nota final general de la serie';
+    }
+    el.seriesFinalScoreInput.className = `series-final-score-input ${model.getScoreColorClass(resolved.score)}`;
     if (el.seriesFinalScoreClearBtn) {
       el.seriesFinalScoreClearBtn.hidden = !rated;
     }
@@ -178,7 +203,7 @@
     if (el.seriesTitleInput.value !== series.title && document.activeElement !== el.seriesTitleInput) {
       el.seriesTitleInput.value = series.title;
     }
-    syncSeriesFinalScoreUi(el, series);
+    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope);
 
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 
@@ -212,6 +237,9 @@
     el.deleteSeasonBtn.disabled = series.seasons.length <= 1;
 
     el.scopeSeasonBtn.classList.toggle('active', state.chartScope === 'season');
+    if (el.scopeSeasonsBtn) {
+      el.scopeSeasonsBtn.classList.toggle('active', state.chartScope === 'seasons');
+    }
     el.scopeSeriesBtn.classList.toggle('active', state.chartScope === 'series');
     if (el.scopeCompareBtn) {
       el.scopeCompareBtn.classList.toggle('active', state.chartScope === 'compare');

@@ -413,3 +413,72 @@ test('arcos, colores de temporada, segmentos del gráfico y catálogo comparable
   assert.ok(cmpItems.byKey.has('alex::s-op::season::t1'));
   assert.ok(cmpItems.byKey.has('alex::s-op::arc::t1::arc1'));
 });
+
+test('selección de 1 o varias temporadas y resolución de nota final funcionan correctamente', () => {
+  const sanitized = model.sanitizeState({
+    chartScope: 'seasons',
+    seriesList: [
+      {
+        id: 's-aot',
+        title: 'SNK',
+        finalScore: 9.4,
+        activeSeasonId: 't1',
+        selectedSeasonIds: ['t1', 't3', 'inexistente', 't1'],
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            name: 'Inicio',
+            finalScore: 8.8,
+            episodes: [{ id: 'e1', number: 1, title: '', score: 8.5 }]
+          },
+          {
+            id: 't2',
+            number: 2,
+            name: '',
+            finalScore: '9,1',
+            episodes: [{ id: 'e2', number: 1, title: '', score: 9.0 }]
+          },
+          {
+            id: 't3',
+            number: 3,
+            name: 'Retorno',
+            finalScore: null,
+            episodes: [{ id: 'e3', number: 1, title: '', score: 9.5 }]
+          }
+        ]
+      }
+    ]
+  });
+
+  const series = sanitized.seriesList[0];
+  assert.equal(sanitized.chartScope, 'seasons');
+  assert.deepEqual(series.selectedSeasonIds, ['t1', 't3']);
+  assert.equal(series.seasons[0].finalScore, 8.8);
+  assert.equal(series.seasons[1].finalScore, 9.1);
+
+  const statsMulti = model.computeStats(series, series.seasons[0], 'seasons');
+  assert.equal(statsMulti.selectedSeasons.length, 2);
+  assert.deepEqual(statsMulti.scopeRated.map((p) => p.seasonNumber), [1, 3]);
+  assert.equal(statsMulti.selectionAvg, 9);
+  assert.equal(
+    model.formatSeasonsScopeLabel(series, series.seasons[0], 'seasons', statsMulti.selectedSeasons),
+    'Temporadas 1 y 3'
+  );
+  assert.equal(model.getEffectiveFinalScore(series, series.seasons[0], 'seasons').score, 9.4);
+
+  series.selectedSeasonIds = ['t2'];
+  const statsSingle = model.computeStats(series, series.seasons[0], 'seasons');
+  assert.equal(statsSingle.selectedSeasons.length, 1);
+  assert.equal(statsSingle.selectionAvg, 9.0);
+  assert.equal(
+    model.formatSeasonsScopeLabel(series, series.seasons[0], 'seasons', statsSingle.selectedSeasons),
+    'Temporada 2'
+  );
+  assert.equal(model.getEffectiveFinalScore(series, series.seasons[0], 'seasons').score, 9.1);
+
+  series.selectedSeasonIds = ['t1', 't2', 't3'];
+  assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'seasons'), 'Toda la serie');
+  assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'season'), 'T1: Inicio');
+  assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'series'), 'Toda la serie');
+});

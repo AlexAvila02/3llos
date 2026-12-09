@@ -120,6 +120,17 @@
   white-space: nowrap;
 }
 
+.series-final-score-scope {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .series-final-score-controls {
   display: inline-flex;
   align-items: center;

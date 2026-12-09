@@ -216,7 +216,7 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   // 7. PUT autorizado guarda cambios (incluyendo arcos, colores y nombre de temporada)
   const updatedPayload = {
     activeSeriesId: 's1',
-    chartScope: 'compare',
+    chartScope: 'seasons',
     episodeFilter: 'all',
     seriesList: [
       {
@@ -224,12 +224,14 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
         title: 'Arcane',
         finalScore: '9,25',
         activeSeasonId: 't1',
+        selectedSeasonIds: ['t1'],
         seasons: [
           {
             id: 't1',
             number: 1,
             name: 'Acto I',
             color: '#f472b6',
+            finalScore: '9,1',
             arcs: [
               { id: 'arc-1', name: 'Piltover y Zaun', color: '#38bdf8' }
             ],
@@ -265,7 +267,10 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   const afterPutBody = await afterPutGet.json();
   const savedSeries = afterPutBody.profile.data.seriesList[0];
   const savedSeason = savedSeries.seasons[0];
+  assert.equal(afterPutBody.profile.data.chartScope, 'seasons');
+  assert.deepEqual(savedSeries.selectedSeasonIds, ['t1']);
   assert.equal(savedSeries.finalScore, 9.25);
+  assert.equal(savedSeason.finalScore, 9.1);
   assert.equal(savedSeason.name, 'Acto I');
   assert.equal(savedSeason.color, '#f472b6');
   assert.equal(savedSeason.arcs.length, 1);

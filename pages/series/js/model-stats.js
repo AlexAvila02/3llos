@@ -279,11 +279,27 @@
       ? allRated.reduce((acc, item) => acc + item.score, 0) / allRated.length
       : null;
 
-    const useSeriesData = chartScope === 'series' || (chartScope === 'compare' && series.seasons.length > 1);
-    const scopeRated = useSeriesData ? allRated : seasonRated;
-    const scopeTotalEpisodes = useSeriesData
-      ? totalSeriesEpisodes
-      : activeSeason.episodes.length;
+    const selectedSeasons = typeof core.getSelectedSeasons === 'function'
+      ? core.getSelectedSeasons(series, activeSeason, chartScope)
+      : (chartScope === 'series' ? [...series.seasons] : [activeSeason]);
+
+    let scopeRated;
+    let scopeTotalEpisodes;
+    let selectionAvg;
+
+    if (chartScope === 'seasons') {
+      const selectedIdSet = new Set(selectedSeasons.map((s) => s.id));
+      scopeRated = allRated.filter((pt) => selectedIdSet.has(pt.seasonId));
+      scopeTotalEpisodes = selectedSeasons.reduce((acc, sea) => acc + sea.episodes.length, 0);
+      selectionAvg = scopeRated.length > 0
+        ? scopeRated.reduce((acc, item) => acc + item.score, 0) / scopeRated.length
+        : null;
+    } else {
+      const useSeriesData = chartScope === 'series' || (chartScope === 'compare' && series.seasons.length > 1);
+      scopeRated = useSeriesData ? allRated : seasonRated;
+      scopeTotalEpisodes = useSeriesData ? totalSeriesEpisodes : activeSeason.episodes.length;
+      selectionAvg = useSeriesData ? seriesAvg : seasonAvg;
+    }
 
     let maxScore = null;
     let minScore = null;
@@ -304,8 +320,10 @@
       seasonRated,
       allRated,
       scopeRated,
+      selectedSeasons,
       seasonAvg,
       seriesAvg,
+      selectionAvg,
       seasonsWithRatings,
       maxScore,
       minScore,
@@ -327,13 +345,21 @@
   function buildChartSegments(pointsData, series, activeSeason, chartScope) {
     if (!Array.isArray(pointsData) || pointsData.length === 0) return [];
     const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    const selectedSeasons = chartScope === 'seasons' && typeof core.getSelectedSeasons === 'function'
+      ? core.getSelectedSeasons(series, activeSeason, 'seasons')
+      : (chartScope === 'series' ? seasons : [activeSeason]);
+    const effectiveSingleSeason = chartScope === 'season'
+      ? activeSeason
+      : (chartScope === 'seasons' && selectedSeasons.length === 1 ? selectedSeasons[0] : null);
+    const isSingleMode = Boolean(effectiveSingleSeason);
+    const visibleSeasonCount = chartScope === 'seasons' ? selectedSeasons.length : seasons.length;
 
-    if (chartScope === 'season') {
-      const hasArcs = Array.isArray(activeSeason?.arcs) && activeSeason.arcs.length > 0;
+    if (isSingleMode) {
+      const hasArcs = Array.isArray(effectiveSingleSeason?.arcs) && effectiveSingleSeason.arcs.length > 0;
       if (!hasArcs) return [];
-    } else if (chartScope === 'series') {
+    } else if (chartScope === 'series' || chartScope === 'seasons') {
       const hasAnyArc = pointsData.some((p) => Boolean(p.arcId));
-      if (!hasAnyArc && seasons.length <= 1) return [];
+      if (!hasAnyArc && visibleSeasonCount <= 1) return [];
     } else {
       return [];
     }
@@ -350,7 +376,7 @@
       let name;
       let color;
 
-      if (chartScope === 'season') {
+      if (isSingleMode) {
         if (item.arcId) {
           key = `arc:${item.arcId}`;
           kind = 'arc';
@@ -371,7 +397,7 @@
           id = item.arcId;
           name = item.arcName || 'Arco';
           color = item.arcColor || item.seasonColor || palette[0];
-        } else if (seasons.length > 1) {
+        } else if (visibleSeasonCount > 1) {
           const seaObj = seasonById.get(item.seasonId);
           key = `season:${item.seasonId}`;
           kind = 'season';
