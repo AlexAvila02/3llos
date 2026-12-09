@@ -20,6 +20,11 @@
       scopeCompareBtn: document.getElementById('scope-compare-btn'),
       arcsBar: document.getElementById('arcs-bar'),
       arcsChips: document.getElementById('arcs-chips'),
+      arcsDropdown: document.getElementById('arcs-dropdown'),
+      arcsDropdownBtn: document.getElementById('arcs-dropdown-btn'),
+      arcsDropdownLabel: document.getElementById('arcs-dropdown-label'),
+      arcsDropdownMenu: document.getElementById('arcs-dropdown-menu'),
+      arcsEmptyHint: document.getElementById('arcs-empty-hint'),
       addArcBtn: document.getElementById('add-arc-btn'),
 
       statSeasonAvg: document.getElementById('stat-season-avg'),

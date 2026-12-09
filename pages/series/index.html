@@ -172,7 +172,28 @@
       <!-- Barra de arcos de la temporada actual -->
       <div class="arcs-bar" id="arcs-bar">
         <span class="arcs-bar-label">Arcos:</span>
-        <div class="arcs-chips" id="arcs-chips" role="group" aria-label="Arcos de la temporada"></div>
+        <div class="arcs-chips" id="arcs-chips">
+          <div class="arcs-dropdown" id="arcs-dropdown" hidden>
+            <button
+              type="button"
+              class="arcs-dropdown-trigger"
+              id="arcs-dropdown-btn"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              <span class="arcs-dropdown-current" id="arcs-dropdown-label">Todos</span>
+              <span class="arcs-dropdown-caret" aria-hidden="true">▾</span>
+            </button>
+            <div
+              class="arcs-dropdown-menu"
+              id="arcs-dropdown-menu"
+              role="listbox"
+              aria-label="Arcos de la temporada"
+              hidden
+            ></div>
+          </div>
+          <span class="arcs-empty-hint" id="arcs-empty-hint" hidden>Sin arcos definidos en esta temporada</span>
+        </div>
         <button type="button" class="btn-pill edit-only" id="add-arc-btn">+ Arco</button>
       </div>
     </section>

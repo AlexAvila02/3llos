@@ -131,9 +131,30 @@
   function bindArcEvents(ctx) {
     const { el } = ctx;
 
+    if (el.arcsDropdownBtn && el.arcsDropdownMenu) {
+      el.arcsDropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ctx.playUiPop();
+        arcsUi.setArcsDropdownOpen(ctx, el.arcsDropdownMenu.hidden);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (el.arcsDropdown && !el.arcsDropdown.contains(e.target)) {
+          arcsUi.setArcsDropdownOpen(ctx, false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !el.arcsDropdownMenu.hidden) {
+          arcsUi.setArcsDropdownOpen(ctx, false);
+        }
+      });
+    }
+
     if (el.addArcBtn) {
       el.addArcBtn.addEventListener('click', () => {
         if (ctx.isReadOnly()) return;
+        arcsUi.setArcsDropdownOpen(ctx, false);
         ctx.playUiPop();
         openArcModal(ctx, null);
       });

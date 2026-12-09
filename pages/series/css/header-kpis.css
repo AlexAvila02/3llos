@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  z-index: 25;
 }
 
 .series-tabs-bar {
@@ -196,7 +197,7 @@
 .arcs-chips {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
   flex: 1;
   min-width: 180px;
@@ -207,56 +208,163 @@
   color: var(--text-muted);
 }
 
-.arc-chip {
+.arcs-empty-hint[hidden] {
+  display: none;
+}
+
+.arcs-dropdown {
   --arc-color: #38bdf8;
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.arcs-dropdown[hidden] {
+  display: none;
+}
+
+.arcs-dropdown-trigger {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 100%;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--arc-color) 42%, rgba(255, 255, 255, 0.14));
-  background: color-mix(in srgb, var(--arc-color) 11%, rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.055);
   color: var(--text-main);
   font-size: 12px;
-  font-weight: 600;
-  transition: all 0.16s ease;
-  overflow: hidden;
+  font-weight: 700;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.arc-chip:hover {
-  border-color: color-mix(in srgb, var(--arc-color) 75%, rgba(255, 255, 255, 0.25));
-  background: color-mix(in srgb, var(--arc-color) 18%, rgba(255, 255, 255, 0.05));
+.arcs-dropdown-trigger:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
 }
 
-.arc-chip.active {
+.arcs-dropdown.has-active-arc .arcs-dropdown-trigger {
   border-color: var(--arc-color);
-  background: color-mix(in srgb, var(--arc-color) 24%, rgba(9, 13, 22, 0.72));
+  background: color-mix(in srgb, var(--arc-color) 20%, rgba(9, 13, 22, 0.72));
   color: #fff;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--arc-color) 28%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--arc-color) 26%, transparent);
 }
 
-.arc-chip-all {
-  padding: 5px 12px;
-  border-color: rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-muted);
+.arcs-dropdown.is-open .arcs-dropdown-trigger {
+  border-color: rgba(56, 189, 248, 0.65);
 }
 
-.arc-chip-all.active {
-  border-color: rgba(56, 189, 248, 0.58);
-  background: rgba(56, 189, 248, 0.2);
-  color: #fff;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+.arcs-dropdown.has-active-arc.is-open .arcs-dropdown-trigger {
+  border-color: var(--arc-color);
 }
 
-.arc-chip-main {
+.arcs-dropdown-current {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 7px;
+  min-width: 0;
+}
+
+.arcs-dropdown-caret {
+  font-size: 11px;
+  opacity: 0.82;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.arcs-dropdown.is-open .arcs-dropdown-caret {
+  transform: rotate(180deg);
+}
+
+.arcs-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 290px;
+  max-width: min(440px, calc(100vw - 44px));
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 7px;
+  border-radius: 15px;
+  background: rgba(12, 18, 32, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arcs-dropdown-menu[hidden] {
+  display: none;
+}
+
+.arcs-dropdown-divider {
+  height: 1px;
+  margin: 2px 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.arcs-dropdown-item {
+  --arc-color: #38bdf8;
+  display: flex;
+  align-items: stretch;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-main);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.arcs-dropdown-item:hover {
+  border-color: color-mix(in srgb, var(--arc-color) 48%, rgba(255, 255, 255, 0.16));
+  background: color-mix(in srgb, var(--arc-color) 12%, rgba(255, 255, 255, 0.05));
+}
+
+.arcs-dropdown-item.active {
+  border-color: var(--arc-color);
+  background: color-mix(in srgb, var(--arc-color) 20%, rgba(9, 13, 22, 0.72));
+  color: #fff;
+}
+
+.arcs-dropdown-item.is-all:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.arcs-dropdown-item.is-all.active {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: rgba(56, 189, 248, 0.18);
+  color: #fff;
+}
+
+.arcs-dropdown-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
   border: none;
   background: transparent;
   color: inherit;
   font-size: 12px;
   font-weight: 700;
+  text-align: left;
+}
+
+.arc-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .arc-chip-dot {
@@ -272,6 +380,8 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .arc-chip-avg {
@@ -282,20 +392,26 @@
   font-size: 11px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.arc-chip-edit {
-  padding: 5px 8px 5px 6px;
+.arcs-dropdown-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
   border: none;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
+  flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.arc-chip-edit:hover {
-  background: rgba(255, 255, 255, 0.12);
+.arcs-dropdown-edit:hover {
+  background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 

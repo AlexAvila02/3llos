@@ -95,22 +95,46 @@
   }
 
   /**
-   * Renderiza la barra superior de arcos de la temporada actual.
+   * Abre o cierra el menú desplegable de arcos de la temporada actual.
+   */
+  function setArcsDropdownOpen(ctx, open) {
+    const { el } = ctx;
+    if (!el.arcsDropdown || !el.arcsDropdownMenu || !el.arcsDropdownBtn) return;
+    const shouldOpen = Boolean(open) && !el.arcsDropdown.hidden;
+    el.arcsDropdownMenu.hidden = !shouldOpen;
+    el.arcsDropdown.classList.toggle('is-open', shouldOpen);
+    el.arcsDropdownBtn.setAttribute('aria-expanded', String(shouldOpen));
+  }
+
+  /**
+   * Formatea el rango de capítulos de un resumen de arco (`C1–2` o `C3`).
+   */
+  function formatArcRangeLabel(summary) {
+    if (!summary || summary.startEp === null || summary.endEp === null) return '';
+    return summary.startEp === summary.endEp
+      ? `C${summary.startEp}`
+      : `C${summary.startEp}–${summary.endEp}`;
+  }
+
+  /**
+   * Renderiza la barra superior de arcos con selector desplegable (seleccionar o editar).
    */
   function renderArcsBar(ctx, stats, series, season) {
     const { el } = ctx;
-    if (!el.arcsBar || !el.arcsChips) return;
+    if (!el.arcsBar || !el.arcsDropdown || !el.arcsDropdownMenu || !el.arcsDropdownLabel) return;
 
     const ro = ctx.isReadOnly();
     const arcs = Array.isArray(season?.arcs) ? season.arcs : [];
 
     if (arcs.length === 0) {
+      setArcsDropdownOpen(ctx, false);
+      el.arcsDropdown.hidden = true;
       if (ro) {
         el.arcsBar.hidden = true;
         return;
       }
       el.arcsBar.hidden = false;
-      el.arcsChips.innerHTML = '<span class="arcs-empty-hint">Sin arcos definidos en esta temporada</span>';
+      if (el.arcsEmptyHint) el.arcsEmptyHint.hidden = false;
       if (el.addArcBtn) {
         el.addArcBtn.textContent = '+ Dividir en arcos';
       }
@@ -118,6 +142,8 @@
     }
 
     el.arcsBar.hidden = false;
+    el.arcsDropdown.hidden = false;
+    if (el.arcsEmptyHint) el.arcsEmptyHint.hidden = true;
     if (el.addArcBtn) {
       el.addArcBtn.textContent = '+ Arco';
     }
@@ -126,36 +152,103 @@
       ctx.activeArcFilter = null;
     }
 
-    el.arcsChips.innerHTML = '';
     const summaryById = new Map((stats?.seasonArcSummaries || []).map((s) => [s.id, s]));
+    const activeArc = ctx.activeArcFilter
+      ? arcs.find((arc) => arc.id === ctx.activeArcFilter) || null
+      : null;
 
-    // Chip "Todos"
-    const allChip = document.createElement('button');
-    allChip.type = 'button';
-    allChip.className = `arc-chip arc-chip-all${ctx.activeArcFilter === null ? ' active' : ''}`;
-    allChip.textContent = 'Todos';
-    allChip.title = 'Ver todos los capítulos de la temporada';
-    allChip.addEventListener('click', () => {
+    // Actualizar etiqueta del botón desplegable principal
+    el.arcsDropdownLabel.innerHTML = '';
+    if (activeArc) {
+      const activeSummary = summaryById.get(activeArc.id);
+      el.arcsDropdown.classList.add('has-active-arc');
+      el.arcsDropdown.style.setProperty('--arc-color', activeArc.color);
+
+      const dot = document.createElement('span');
+      dot.className = 'arc-chip-dot';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'arc-chip-name';
+      nameSpan.textContent = activeArc.name;
+      el.arcsDropdownLabel.appendChild(dot);
+      el.arcsDropdownLabel.appendChild(nameSpan);
+
+      const rangeLabel = formatArcRangeLabel(activeSummary);
+      if (rangeLabel) {
+        const rangeSpan = document.createElement('span');
+        rangeSpan.className = 'arc-chip-meta';
+        rangeSpan.textContent = rangeLabel;
+        el.arcsDropdownLabel.appendChild(rangeSpan);
+      }
+      if (activeSummary && model.isRated(activeSummary.avgScore)) {
+        const avgSpan = document.createElement('span');
+        avgSpan.className = 'arc-chip-avg';
+        avgSpan.textContent = activeSummary.avgScore.toFixed(2);
+        el.arcsDropdownLabel.appendChild(avgSpan);
+      }
+    } else {
+      el.arcsDropdown.classList.remove('has-active-arc');
+      el.arcsDropdown.style.removeProperty('--arc-color');
+
+      const allLabel = document.createElement('span');
+      allLabel.className = 'arc-chip-name';
+      allLabel.textContent = 'Todos los arcos';
+      const countMeta = document.createElement('span');
+      countMeta.className = 'arc-chip-meta';
+      countMeta.textContent = `${arcs.length} ${arcs.length === 1 ? 'arco' : 'arcos'}`;
+      el.arcsDropdownLabel.appendChild(allLabel);
+      el.arcsDropdownLabel.appendChild(countMeta);
+    }
+
+    // Construir lista desplegable con opciones para seleccionar o editar cada arco
+    el.arcsDropdownMenu.innerHTML = '';
+
+    const allItem = document.createElement('div');
+    allItem.className = `arcs-dropdown-item is-all${ctx.activeArcFilter === null ? ' active' : ''}`;
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'arcs-dropdown-option-main';
+    allBtn.setAttribute('role', 'option');
+    allBtn.setAttribute('aria-selected', String(ctx.activeArcFilter === null));
+    allBtn.title = 'Ver todos los capítulos de la temporada';
+
+    const allName = document.createElement('span');
+    allName.className = 'arc-chip-name';
+    allName.textContent = 'Todos';
+    const allMeta = document.createElement('span');
+    allMeta.className = 'arc-chip-meta';
+    allMeta.textContent = `${arcs.length} ${arcs.length === 1 ? 'arco' : 'arcos'}`;
+    allBtn.appendChild(allName);
+    allBtn.appendChild(allMeta);
+
+    allBtn.addEventListener('click', () => {
+      setArcsDropdownOpen(ctx, false);
       if (ctx.activeArcFilter === null) return;
       ctx.playUiPop();
       ctx.activeArcFilter = null;
       ctx.hoveredPointIndex = -1;
       ctx.renderAll();
     });
-    el.arcsChips.appendChild(allChip);
+    allItem.appendChild(allBtn);
+    el.arcsDropdownMenu.appendChild(allItem);
+
+    const divider = document.createElement('div');
+    divider.className = 'arcs-dropdown-divider';
+    el.arcsDropdownMenu.appendChild(divider);
 
     arcs.forEach((arc) => {
       const summary = summaryById.get(arc.id);
       const isSelected = ctx.activeArcFilter === arc.id;
 
-      const wrap = document.createElement('div');
-      wrap.className = `arc-chip${isSelected ? ' active' : ''}`;
-      wrap.style.setProperty('--arc-color', arc.color);
+      const row = document.createElement('div');
+      row.className = `arcs-dropdown-item${isSelected ? ' active' : ''}`;
+      row.style.setProperty('--arc-color', arc.color);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
-      mainBtn.className = 'arc-chip-main';
-      mainBtn.title = isSelected ? 'Quitar filtro de este arco' : `Filtrar y destacar ${arc.name}`;
+      mainBtn.className = 'arcs-dropdown-option-main';
+      mainBtn.setAttribute('role', 'option');
+      mainBtn.setAttribute('aria-selected', String(isSelected));
+      mainBtn.title = isSelected ? 'Quitar filtro de este arco' : `Seleccionar y filtrar ${arc.name}`;
 
       const dot = document.createElement('span');
       dot.className = 'arc-chip-dot';
@@ -167,12 +260,11 @@
       mainBtn.appendChild(dot);
       mainBtn.appendChild(nameSpan);
 
-      if (summary && summary.startEp !== null && summary.endEp !== null) {
+      const rangeLabel = formatArcRangeLabel(summary);
+      if (rangeLabel) {
         const rangeSpan = document.createElement('span');
         rangeSpan.className = 'arc-chip-meta';
-        rangeSpan.textContent = summary.startEp === summary.endEp
-          ? `C${summary.startEp}`
-          : `C${summary.startEp}–${summary.endEp}`;
+        rangeSpan.textContent = rangeLabel;
         mainBtn.appendChild(rangeSpan);
       }
 
@@ -185,29 +277,31 @@
 
       mainBtn.addEventListener('click', () => {
         ctx.playUiPop();
+        setArcsDropdownOpen(ctx, false);
         ctx.activeArcFilter = isSelected ? null : arc.id;
         ctx.hoveredPointIndex = -1;
         ctx.renderAll();
       });
 
-      wrap.appendChild(mainBtn);
+      row.appendChild(mainBtn);
 
       if (!ro) {
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
-        editBtn.className = 'arc-chip-edit edit-only';
+        editBtn.className = 'arcs-dropdown-edit edit-only';
         editBtn.textContent = '✎';
         editBtn.title = `Editar arco "${arc.name}"`;
         editBtn.setAttribute('aria-label', `Editar arco ${arc.name}`);
         editBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           ctx.playUiPop();
+          setArcsDropdownOpen(ctx, false);
           global.SeriesTracker.arcsUi.openArcModal(ctx, arc);
         });
-        wrap.appendChild(editBtn);
+        row.appendChild(editBtn);
       }
 
-      el.arcsChips.appendChild(wrap);
+      el.arcsDropdownMenu.appendChild(row);
     });
   }
 
@@ -394,6 +488,7 @@
   global.SeriesTracker.arcsUi = Object.assign(global.SeriesTracker.arcsUi || {}, {
     renderColorPalette,
     resolveInternalCompareItems,
+    setArcsDropdownOpen,
     renderArcsBar,
     renderChartSegmentsLegend,
     renderInternalCompareBar
