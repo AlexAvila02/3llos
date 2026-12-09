@@ -24,6 +24,8 @@
       extraScoresBar: document.getElementById('extra-scores-bar'),
       extraScoresSeasonBtn: document.getElementById('extra-scores-season-btn'),
       extraScoresSeriesBtn: document.getElementById('extra-scores-series-btn'),
+      extraScoreOpeningSelect: document.getElementById('extra-score-opening-select'),
+      extraOpeningsChips: document.getElementById('extra-openings-chips'),
       extraScoreInputs: document.querySelectorAll('.extra-score-input'),
       extraScoreClearBtns: document.querySelectorAll('.extra-score-clear'),
       compareCurrentSeriesText: document.getElementById('compare-current-series-text'),

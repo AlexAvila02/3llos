@@ -223,7 +223,14 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
         id: 's1',
         title: 'Arcane',
         finalScore: '9,25',
-        extraScores: { soundtrack: '9,8', opening: 9.5, animation: '10' },
+        extraScores: {
+          soundtrack: '9,8',
+          openings: [
+            { number: 2, score: '8,75' },
+            { number: 1, score: 9.5 }
+          ],
+          animation: '10'
+        },
         activeSeasonId: 't1',
         selectedSeasonIds: ['t1'],
         seasons: [
@@ -272,9 +279,22 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
   assert.equal(afterPutBody.profile.data.chartScope, 'seasons');
   assert.deepEqual(savedSeries.selectedSeasonIds, ['t1']);
   assert.equal(savedSeries.finalScore, 9.25);
-  assert.deepEqual(savedSeries.extraScores, { soundtrack: 9.8, opening: 9.5, animation: 10 });
+  assert.deepEqual(savedSeries.extraScores, {
+    soundtrack: 9.8,
+    opening: 9.5,
+    openings: [
+      { number: 1, score: 9.5 },
+      { number: 2, score: 8.75 }
+    ],
+    animation: 10
+  });
   assert.equal(savedSeason.finalScore, 9.1);
-  assert.deepEqual(savedSeason.extraScores, { soundtrack: 9.5, opening: 9.25, animation: 10 });
+  assert.deepEqual(savedSeason.extraScores, {
+    soundtrack: 9.5,
+    opening: 9.25,
+    openings: [{ number: 1, score: 9.25 }],
+    animation: 10
+  });
   assert.equal(savedSeason.name, 'Acto I');
   assert.equal(savedSeason.color, '#f472b6');
   assert.equal(savedSeason.arcs.length, 1);

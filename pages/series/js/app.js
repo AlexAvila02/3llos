@@ -51,6 +51,7 @@
       activeArcFilter: null,
       finalScoreTarget: 'auto',
       extraScoresTarget: 'auto',
+      activeOpeningNumber: null,
       compareInternalMode: 'seasons',
       compareInternalAlign: 'episode',
       hiddenCompareSegments: new Set(),
@@ -336,6 +337,7 @@
         ctx.mediaFilter = 'all';
         ctx.finalScoreTarget = 'auto';
         ctx.extraScoresTarget = 'auto';
+        ctx.activeOpeningNumber = null;
         ctx.hiddenCompareSegments.clear();
         ctx.internalCompareHover = null;
         ctx.hoveredPointIndex = -1;

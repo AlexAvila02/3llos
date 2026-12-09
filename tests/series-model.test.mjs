@@ -521,10 +521,15 @@ test('extraScores (banda sonora, opening, animacion) se sanean y resuelven por t
   assert.deepEqual(model.createEmptyExtraScores(), {
     soundtrack: null,
     opening: null,
+    openings: [],
     animation: null
   });
   assert.equal(model.hasAnyExtraScores(model.createEmptyExtraScores()), false);
   assert.equal(model.hasAnyExtraScores({ soundtrack: 0, opening: null, animation: null }), true);
+  assert.equal(
+    model.hasAnyExtraScores({ soundtrack: null, opening: null, openings: [{ number: 2, score: 8.5 }], animation: null }),
+    true
+  );
 
   const sanitizedExtra = model.sanitizeExtraScores({
     soundtrack: '9,25',
@@ -534,6 +539,7 @@ test('extraScores (banda sonora, opening, animacion) se sanean y resuelven por t
   assert.deepEqual(sanitizedExtra, {
     soundtrack: 9.25,
     opening: 10,
+    openings: [{ number: 1, score: 10 }],
     animation: null
   });
 
@@ -564,18 +570,43 @@ test('extraScores (banda sonora, opening, animacion) se sanean y resuelven por t
   });
 
   const series = sanitized.seriesList[0];
-  assert.deepEqual(series.extraScores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
-  assert.deepEqual(series.seasons[0].extraScores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
-  assert.deepEqual(series.seasons[1].extraScores, { soundtrack: null, opening: null, animation: null });
+  assert.deepEqual(series.extraScores, {
+    soundtrack: 9.4,
+    opening: 10,
+    openings: [{ number: 1, score: 10 }],
+    animation: 9.85
+  });
+  assert.deepEqual(series.seasons[0].extraScores, {
+    soundtrack: 8.5,
+    opening: 9.5,
+    openings: [{ number: 1, score: 9.5 }],
+    animation: 9.2
+  });
+  assert.deepEqual(series.seasons[1].extraScores, {
+    soundtrack: null,
+    opening: null,
+    openings: [],
+    animation: null
+  });
 
   const seasonAuto = model.getEffectiveExtraScores(series, series.seasons[0], 'season');
   assert.equal(seasonAuto.targetType, 'season');
   assert.equal(seasonAuto.hasAny, true);
-  assert.deepEqual(seasonAuto.scores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
+  assert.deepEqual(seasonAuto.scores, {
+    soundtrack: 8.5,
+    opening: 9.5,
+    openings: [{ number: 1, score: 9.5 }],
+    animation: 9.2
+  });
 
   const seasonsMultiAuto = model.getEffectiveExtraScores(series, series.seasons[0], 'seasons');
   assert.equal(seasonsMultiAuto.targetType, 'series');
-  assert.deepEqual(seasonsMultiAuto.scores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
+  assert.deepEqual(seasonsMultiAuto.scores, {
+    soundtrack: 9.4,
+    opening: 10,
+    openings: [{ number: 1, score: 10 }],
+    animation: 9.85
+  });
 
   series.selectedSeasonIds = ['t2'];
   const seasonsSingleEmpty = model.getEffectiveExtraScores(series, series.seasons[0], 'seasons');
@@ -586,12 +617,71 @@ test('extraScores (banda sonora, opening, animacion) se sanean y resuelven por t
   const manualSeries = model.getEffectiveExtraScores(series, series.seasons[0], 'season', 'series');
   assert.equal(manualSeries.targetType, 'series');
   assert.equal(manualSeries.badge, 'Serie');
-  assert.deepEqual(manualSeries.scores, { soundtrack: 9.4, opening: 10, animation: 9.85 });
+  assert.deepEqual(manualSeries.scores, {
+    soundtrack: 9.4,
+    opening: 10,
+    openings: [{ number: 1, score: 10 }],
+    animation: 9.85
+  });
 
   const manualSeason = model.getEffectiveExtraScores(series, series.seasons[0], 'series', 'season');
   assert.equal(manualSeason.targetType, 'season');
   assert.equal(manualSeason.badge, 'T1');
-  assert.deepEqual(manualSeason.scores, { soundtrack: 8.5, opening: 9.5, animation: 9.2 });
+  assert.deepEqual(manualSeason.scores, {
+    soundtrack: 8.5,
+    opening: 9.5,
+    openings: [{ number: 1, score: 9.5 }],
+    animation: 9.2
+  });
+});
+
+test('multiples openings (Opening 1, 2, 3...) se sanean, editan, borran y resuelven correctamente', () => {
+  // Desordenados, duplicados y fuera de rango
+  const multi = model.sanitizeExtraScores({
+    openings: [
+      { number: 3, score: '8,25' },
+      { number: 1, score: 9 },
+      { number: 1, score: 9.5 },
+      { number: 0, score: 7 },
+      { number: 99, score: 8 },
+      { number: 2, score: null }
+    ]
+  });
+  assert.deepEqual(multi.openings, [
+    { number: 1, score: 9.5 },
+    { number: 3, score: 8.25 }
+  ]);
+  assert.equal(multi.opening, 9.5);
+  assert.equal(model.getOpeningScore(multi, 1), 9.5);
+  assert.equal(model.getOpeningScore(multi, 2), null);
+  assert.equal(model.getOpeningScore(multi, 3), 8.25);
+
+  // Añadir Opening 2 y eliminar Opening 1 deja Opening 2 como opening principal
+  let updated = model.setOpeningScore(multi, 2, '8,75');
+  assert.deepEqual(model.getRatedOpenings(updated), [
+    { number: 1, score: 9.5 },
+    { number: 2, score: 8.75 },
+    { number: 3, score: 8.25 }
+  ]);
+  updated = model.setOpeningScore(updated, 1, null);
+  assert.deepEqual(model.getRatedOpenings(updated), [
+    { number: 2, score: 8.75 },
+    { number: 3, score: 8.25 }
+  ]);
+  assert.equal(updated.opening, 8.75);
+
+  // Resolución de número activo en edición y solo lectura
+  assert.equal(model.resolveActiveOpeningNumber(updated, null, false), 2);
+  assert.equal(model.resolveActiveOpeningNumber(updated, 4, false), 4);
+  assert.equal(model.resolveActiveOpeningNumber(updated, 4, true), 2);
+  assert.equal(model.resolveActiveOpeningNumber(updated, 3, true), 3);
+
+  // Borrado total de openings
+  updated = model.setOpeningScore(updated, 2, null);
+  updated = model.setOpeningScore(updated, 3, '');
+  assert.deepEqual(model.getRatedOpenings(updated), []);
+  assert.equal(updated.opening, null);
+  assert.equal(model.resolveActiveOpeningNumber(updated, null, true), 1);
 });
 
 test('soporte de juegos (por avance y por aspectos), etiquetas dinámicas y catálogo separado funcionan correctamente', () => {

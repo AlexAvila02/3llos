@@ -413,10 +413,41 @@
       const { series, season } = ctx.getActiveContext();
       const resolved = model.getEffectiveExtraScores(series, season, ctx.state.chartScope, ctx.extraScoresTarget);
       const targetObj = resolved.targetType === 'season' && resolved.season ? resolved.season : series;
-      targetObj.extraScores = model.sanitizeExtraScores(targetObj.extraScores);
-      targetObj.extraScores[key] = nextVal;
-      episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+      if (key === 'opening') {
+        const opNum = model.resolveActiveOpeningNumber(resolved.scores, ctx.activeOpeningNumber, false);
+        ctx.activeOpeningNumber = opNum;
+        targetObj.extraScores = model.setOpeningScore(targetObj.extraScores, opNum, nextVal);
+      } else {
+        targetObj.extraScores = model.sanitizeExtraScores(targetObj.extraScores);
+        targetObj.extraScores[key] = nextVal;
+      }
+      episodesUi.syncExtraScoresUi(
+        el,
+        series,
+        season,
+        ctx.state.chartScope,
+        ctx.extraScoresTarget,
+        ctx.isReadOnly(),
+        ctx.activeOpeningNumber
+      );
       ctx.saveState();
+    };
+
+    const selectOpeningNumber = (rawNum) => {
+      const parsed = Math.floor(Number(rawNum));
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed > model.MAX_OPENINGS) return;
+      const { series, season } = ctx.getActiveContext();
+      ctx.playUiPop();
+      ctx.activeOpeningNumber = parsed;
+      episodesUi.syncExtraScoresUi(
+        el,
+        series,
+        season,
+        ctx.state.chartScope,
+        ctx.extraScoresTarget,
+        ctx.isReadOnly(),
+        ctx.activeOpeningNumber
+      );
     };
 
     const setExtraScoresTarget = (target) => {
@@ -425,7 +456,16 @@
       if (current.targetType === target && ctx.extraScoresTarget === target) return;
       ctx.playUiPop();
       ctx.extraScoresTarget = target;
-      episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+      ctx.activeOpeningNumber = null;
+      episodesUi.syncExtraScoresUi(
+        el,
+        series,
+        season,
+        ctx.state.chartScope,
+        ctx.extraScoresTarget,
+        ctx.isReadOnly(),
+        ctx.activeOpeningNumber
+      );
     };
 
     if (el.extraScoresSeasonBtn) {
@@ -434,6 +474,20 @@
 
     if (el.extraScoresSeriesBtn) {
       el.extraScoresSeriesBtn.addEventListener('click', () => setExtraScoresTarget('series'));
+    }
+
+    if (el.extraScoreOpeningSelect) {
+      el.extraScoreOpeningSelect.addEventListener('change', (e) => {
+        selectOpeningNumber(e.target.value);
+      });
+    }
+
+    if (el.extraOpeningsChips) {
+      el.extraOpeningsChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-opening-number]');
+        if (!chip) return;
+        selectOpeningNumber(chip.dataset.openingNumber);
+      });
     }
 
     if (el.extraScoreInputs) {
@@ -457,9 +511,22 @@
         input.addEventListener('blur', () => {
           const { series, season } = ctx.getActiveContext();
           const resolved = model.getEffectiveExtraScores(series, season, ctx.state.chartScope, ctx.extraScoresTarget);
-          const val = key ? resolved.scores[key] : null;
+          const isRo = ctx.isReadOnly();
+          let val = key ? resolved.scores[key] : null;
+          if (key === 'opening') {
+            const opNum = model.resolveActiveOpeningNumber(resolved.scores, ctx.activeOpeningNumber, isRo);
+            val = model.getOpeningScore(resolved.scores, opNum);
+          }
           input.value = model.isRated(val) ? String(val) : '';
-          episodesUi.syncExtraScoresUi(el, series, season, ctx.state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+          episodesUi.syncExtraScoresUi(
+            el,
+            series,
+            season,
+            ctx.state.chartScope,
+            ctx.extraScoresTarget,
+            isRo,
+            ctx.activeOpeningNumber
+          );
         });
       });
     }
@@ -497,6 +564,7 @@
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
       ctx.extraScoresTarget = 'auto';
+      ctx.activeOpeningNumber = null;
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -530,6 +598,7 @@
       ctx.activeArcFilter = null;
       ctx.finalScoreTarget = 'auto';
       ctx.extraScoresTarget = 'auto';
+      ctx.activeOpeningNumber = null;
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -671,6 +740,7 @@
           ctx.activeArcFilter = null;
           ctx.finalScoreTarget = 'auto';
           ctx.extraScoresTarget = 'auto';
+          ctx.activeOpeningNumber = null;
           ctx.hiddenCompareSegments.clear();
           ctx.internalCompareHover = null;
           ctx.hoveredPointIndex = -1;
@@ -700,6 +770,7 @@
       ctx.state.chartScope = scope;
       ctx.finalScoreTarget = 'auto';
       ctx.extraScoresTarget = 'auto';
+      ctx.activeOpeningNumber = null;
       ctx.hoveredPointIndex = -1;
       ctx.internalCompareHover = null;
       if (el.chartTooltip) el.chartTooltip.hidden = true;

@@ -49,6 +49,7 @@
   ]);
 
   const MAX_ARCS_PER_SEASON = 40;
+  const MAX_OPENINGS = 50;
   const SEGMENT_PALETTE = Object.freeze([
     '#38bdf8',
     '#f472b6',
@@ -202,14 +203,38 @@
   }
 
   /**
-   * Crea un objeto vacío de puntuaciones extra (banda sonora, opening, animación).
+   * Crea un objeto vacío de puntuaciones extra (banda sonora, opening(s), animación).
    */
   function createEmptyExtraScores() {
     return {
       soundtrack: null,
       opening: null,
+      openings: [],
       animation: null
     };
+  }
+
+  /**
+   * Sanea la lista de openings puntuados (Opening 1..MAX_OPENINGS) o migra el campo legado `opening`.
+   */
+  function sanitizeOpeningsList(rawOpenings, legacyOpening) {
+    if (Array.isArray(rawOpenings)) {
+      const byNumber = new Map();
+      const limit = MAX_OPENINGS * 2;
+      for (let i = 0; i < rawOpenings.length && i < limit; i += 1) {
+        const item = rawOpenings[i];
+        const num = Math.floor(Number(item?.number));
+        const score = normalizeScore(item?.score);
+        if (!Number.isFinite(num) || num < 1 || num > MAX_OPENINGS || score === null) continue;
+        byNumber.set(num, score);
+      }
+      return Array.from(byNumber.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([number, score]) => ({ number, score }));
+    }
+
+    const legacyScore = normalizeScore(legacyOpening);
+    return legacyScore !== null ? [{ number: 1, score: legacyScore }] : [];
   }
 
   /**
@@ -217,11 +242,62 @@
    */
   function sanitizeExtraScores(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
+    const openings = sanitizeOpeningsList(src.openings, src.opening);
+    const primaryOpening = openings.find((op) => op.number === 1) || openings[0] || null;
     return {
       soundtrack: normalizeScore(src.soundtrack),
-      opening: normalizeScore(src.opening),
+      opening: primaryOpening ? primaryOpening.score : null,
+      openings,
       animation: normalizeScore(src.animation)
     };
+  }
+
+  /**
+   * Devuelve los openings puntuados ordenados ascendentemente por número.
+   */
+  function getRatedOpenings(extraScores) {
+    return sanitizeExtraScores(extraScores).openings;
+  }
+
+  /**
+   * Obtiene la puntuación de un número de opening concreto (o null si no está puntuado).
+   */
+  function getOpeningScore(extraScores, openingNumber = 1) {
+    const num = Math.floor(Number(openingNumber));
+    if (!Number.isFinite(num) || num < 1 || num > MAX_OPENINGS) return null;
+    const found = getRatedOpenings(extraScores).find((op) => op.number === num);
+    return found ? found.score : null;
+  }
+
+  /**
+   * Actualiza o elimina la puntuación de un opening concreto y devuelve extraScores saneado.
+   */
+  function setOpeningScore(extraScores, openingNumber = 1, rawScore = null) {
+    const base = sanitizeExtraScores(extraScores);
+    const num = Math.min(MAX_OPENINGS, Math.max(1, Math.floor(Number(openingNumber) || 1)));
+    const score = normalizeScore(rawScore);
+    const nextOpenings = base.openings.filter((op) => op.number !== num);
+    if (score !== null) {
+      nextOpenings.push({ number: num, score });
+      nextOpenings.sort((a, b) => a.number - b.number);
+    }
+    return sanitizeExtraScores({
+      ...base,
+      openings: nextOpenings
+    });
+  }
+
+  /**
+   * Resuelve qué número de opening debe mostrarse activo según preferencia y modo de lectura.
+   */
+  function resolveActiveOpeningNumber(extraScores, preferredNumber = null, isReadOnly = false) {
+    const rated = getRatedOpenings(extraScores);
+    const pref = Math.floor(Number(preferredNumber));
+    if (Number.isFinite(pref) && pref >= 1 && pref <= MAX_OPENINGS) {
+      if (!isReadOnly) return pref;
+      if (rated.length === 0 || rated.some((op) => op.number === pref)) return pref;
+    }
+    return rated.length > 0 ? rated[0].number : 1;
   }
 
   /**
@@ -229,7 +305,10 @@
    */
   function hasAnyExtraScores(extraScores) {
     if (!extraScores || typeof extraScores !== 'object') return false;
-    return EXTRA_RATING_FIELDS.some((field) => isRated(extraScores[field.key]));
+    return isRated(extraScores.soundtrack)
+      || isRated(extraScores.animation)
+      || isRated(extraScores.opening)
+      || (Array.isArray(extraScores.openings) && extraScores.openings.some((op) => isRated(op?.score)));
   }
 
   /**
@@ -932,6 +1011,7 @@
     EXTRA_GAME_ASPECTS,
     EXTRA_RATING_FIELDS,
     MAX_ARCS_PER_SEASON,
+    MAX_OPENINGS,
     SEGMENT_PALETTE,
     COMPARE_PALETTE,
     MAX_COMPARE_ITEMS,
@@ -945,6 +1025,10 @@
     createMediaItem,
     createEmptyExtraScores,
     sanitizeExtraScores,
+    getRatedOpenings,
+    getOpeningScore,
+    setOpeningScore,
+    resolveActiveOpeningNumber,
     hasAnyExtraScores,
     isRated,
     normalizeScore,

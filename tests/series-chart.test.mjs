@@ -595,6 +595,38 @@ test('exportChartPng dibuja la nota final y muestra la temporada junto al títul
     assert.ok(hkExportTexts.includes('Hollow Knight'));
     assert.ok(hkExportTexts.includes('Juego base'));
     assert.ok(hkExportTexts.includes('Nota final: 9.7'));
+
+    // 8. Exportación PNG con múltiples openings (Opening 1 y Opening 2) junto a Banda sonora y Animación
+    const multiOpeningTexts = exportAndReadTexts({
+      chartScope: 'season',
+      seriesList: [
+        {
+          id: 's-op',
+          title: 'Jujutsu Kaisen',
+          seasons: [
+            {
+              id: 't1',
+              number: 1,
+              extraScores: {
+                soundtrack: 9.0,
+                openings: [
+                  { number: 1, score: 9.5 },
+                  { number: 2, score: 8.75 }
+                ],
+                animation: 9.8
+              },
+              episodes: [{ id: 'e1', number: 1, score: 9 }]
+            }
+          ]
+        }
+      ]
+    });
+    assert.ok(multiOpeningTexts.includes('🎵 Banda sonora'));
+    assert.ok(multiOpeningTexts.includes('🎬 Opening 1'));
+    assert.ok(multiOpeningTexts.includes('9.5'));
+    assert.ok(multiOpeningTexts.includes('🎬 Opening 2'));
+    assert.ok(multiOpeningTexts.includes('8.75'));
+    assert.ok(multiOpeningTexts.includes('✨ Animación'));
   } finally {
     globalThis.window = prevWindow;
     globalThis.document = prevDocument;

@@ -46,6 +46,20 @@ body.read-only .extra-score-input {
   padding: 2px 4px;
 }
 
+body.read-only .extra-score-opening-select:disabled {
+  pointer-events: none;
+  border-color: transparent;
+  background: transparent;
+  padding: 2px 4px;
+  opacity: 1;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+body.read-only .extra-score-opening-select:disabled::picker-icon {
+  display: none;
+}
+
 body.read-only .episode-row {
   grid-template-columns: 1fr auto;
 }
@@ -115,6 +129,12 @@ body.read-only .episode-row {
     flex: 1 1 160px;
     justify-content: space-between;
   }
+  .extra-score-item-opening {
+    flex-wrap: wrap;
+  }
+  .extra-openings-chips {
+    gap: 6px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -124,6 +144,9 @@ body.read-only .episode-row {
   }
   .extra-score-item {
     flex: 1 1 100%;
+  }
+  .extra-score-opening-select {
+    max-width: 100%;
   }
   .kpi-grid {
     grid-template-columns: 1fr;

@@ -145,7 +145,7 @@
     }
 
     syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
-    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly(), ctx.activeOpeningNumber);
 
     if (arcsUi) {
       arcsUi.renderArcsBar(ctx, stats, series, activeSeason);
@@ -217,10 +217,115 @@
   }
 
   /**
+   * Sincroniza el selector de número de opening y los chips de openings puntuados.
+   */
+  function syncOpeningSelectorUi(el, extraScores, isReadOnly, activeOpeningNumber) {
+    const ratedOpenings = model.getRatedOpenings(extraScores);
+    const activeOpNum = model.resolveActiveOpeningNumber(extraScores, activeOpeningNumber, isReadOnly);
+    const ratedMap = new Map(ratedOpenings.map((op) => [op.number, op.score]));
+
+    if (el.extraScoreOpeningSelect) {
+      const select = el.extraScoreOpeningSelect;
+      select.innerHTML = '';
+
+      if (isReadOnly) {
+        if (ratedOpenings.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '1';
+          opt.textContent = 'Opening 1';
+          select.appendChild(opt);
+          select.disabled = true;
+        } else if (ratedOpenings.length === 1) {
+          const onlyOp = ratedOpenings[0];
+          const opt = document.createElement('option');
+          opt.value = String(onlyOp.number);
+          opt.textContent = `Opening ${onlyOp.number}`;
+          select.appendChild(opt);
+          select.disabled = true;
+        } else {
+          ratedOpenings.forEach((op) => {
+            const opt = document.createElement('option');
+            opt.value = String(op.number);
+            opt.textContent = op.number === activeOpNum
+              ? `Opening ${op.number}`
+              : `Opening ${op.number} · ${model.formatScore(op.score)}`;
+            select.appendChild(opt);
+          });
+          select.disabled = false;
+        }
+      } else {
+        const maxRated = ratedOpenings.length ? ratedOpenings[ratedOpenings.length - 1].number : 1;
+        const optionCount = Math.min(model.MAX_OPENINGS, Math.max(20, activeOpNum + 5, maxRated + 5));
+        for (let n = 1; n <= optionCount; n += 1) {
+          const opt = document.createElement('option');
+          opt.value = String(n);
+          const score = ratedMap.get(n);
+          opt.textContent = n !== activeOpNum && model.isRated(score)
+            ? `Opening ${n} · ${model.formatScore(score)}`
+            : `Opening ${n}`;
+          select.appendChild(opt);
+        }
+        select.disabled = false;
+      }
+
+      select.value = String(activeOpNum);
+    }
+
+    if (el.extraOpeningsChips) {
+      const showChips = ratedOpenings.length >= 2
+        || (ratedOpenings.length === 1 && ratedOpenings[0].number !== activeOpNum);
+
+      if (!showChips) {
+        el.extraOpeningsChips.hidden = true;
+        el.extraOpeningsChips.innerHTML = '';
+      } else {
+        el.extraOpeningsChips.hidden = false;
+        el.extraOpeningsChips.innerHTML = '';
+
+        const label = document.createElement('span');
+        label.className = 'extra-openings-chips-label';
+        label.textContent = 'Openings:';
+        el.extraOpeningsChips.appendChild(label);
+
+        ratedOpenings.forEach((op) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCurrent = op.number === activeOpNum;
+          btn.className = `extra-opening-chip${isCurrent ? ' active' : ''}`;
+          btn.dataset.openingNumber = String(op.number);
+          btn.setAttribute('aria-pressed', String(isCurrent));
+          btn.title = `Ver o editar Opening ${op.number}`;
+
+          const numSpan = document.createElement('span');
+          numSpan.textContent = `OP ${op.number}`;
+          btn.appendChild(numSpan);
+
+          const scoreSpan = document.createElement('span');
+          scoreSpan.className = `extra-opening-chip-score ${model.getScoreColorClass(op.score)}`;
+          scoreSpan.textContent = model.formatScore(op.score);
+          btn.appendChild(scoreSpan);
+
+          el.extraOpeningsChips.appendChild(btn);
+        });
+      }
+    }
+
+    return activeOpNum;
+  }
+
+  /**
    * Actualiza los botones de ámbito y los valores de Banda sonora, Opening y Animación.
    */
-  function syncExtraScoresUi(el, series, activeSeason, chartScope = 'season', extraScoresTarget = 'auto', isReadOnly = false) {
-    if (!el.extraScoresBar || !el.extraScoreInputs) return;
+  function syncExtraScoresUi(
+    el,
+    series,
+    activeSeason,
+    chartScope = 'season',
+    extraScoresTarget = 'auto',
+    isReadOnly = false,
+    activeOpeningNumber = null
+  ) {
+    if (!el.extraScoresBar || !el.extraScoreInputs) return 1;
 
     const labels = model.getMediaLabels(series);
     const resolved = model.getEffectiveExtraScores(series, activeSeason, chartScope, extraScoresTarget);
@@ -255,6 +360,8 @@
       el.extraScoresSeriesBtn.title = `Puntuar banda sonora, opening y animación de ${labels.wholeLabel.toLowerCase()}`;
     }
 
+    const activeOpNum = syncOpeningSelectorUi(el, resolved.scores, isReadOnly, activeOpeningNumber);
+
     const clearBtnByKey = new Map();
     if (el.extraScoreClearBtns) {
       el.extraScoreClearBtns.forEach((btn) => {
@@ -266,7 +373,9 @@
 
     el.extraScoreInputs.forEach((input) => {
       const key = input.dataset.extraKey;
-      const val = key ? resolved.scores[key] : null;
+      const val = key === 'opening'
+        ? model.getOpeningScore(resolved.scores, activeOpNum)
+        : (key ? resolved.scores[key] : null);
       const rated = model.isRated(val);
 
       if (document.activeElement !== input) {
@@ -274,11 +383,21 @@
       }
       input.className = `extra-score-input ${model.getScoreColorClass(val)}`;
 
+      if (key === 'opening') {
+        input.setAttribute('aria-label', `Nota de Opening ${activeOpNum} (0 a 10)`);
+      }
+
       const clearBtn = key ? clearBtnByKey.get(key) : null;
       if (clearBtn) {
         clearBtn.hidden = !rated;
+        if (key === 'opening') {
+          clearBtn.title = `Quitar nota de Opening ${activeOpNum}`;
+          clearBtn.setAttribute('aria-label', `Quitar nota de Opening ${activeOpNum}`);
+        }
       }
     });
+
+    return activeOpNum;
   }
 
   /**
@@ -340,6 +459,7 @@
             ctx.activeArcFilter = null;
             ctx.finalScoreTarget = 'auto';
             ctx.extraScoresTarget = 'auto';
+            ctx.activeOpeningNumber = null;
             if (ctx.hiddenCompareSegments) ctx.hiddenCompareSegments.clear();
             ctx.internalCompareHover = null;
             ctx.hoveredPointIndex = -1;
@@ -358,7 +478,7 @@
       el.seriesTitleInput.value = series.title;
     }
     syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
-    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly());
+    syncExtraScoresUi(el, series, activeSeason, state.chartScope, ctx.extraScoresTarget, ctx.isReadOnly(), ctx.activeOpeningNumber);
 
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 
@@ -383,6 +503,7 @@
           ctx.playUiPop();
           series.activeSeasonId = sea.id;
           ctx.activeArcFilter = null;
+          ctx.activeOpeningNumber = null;
           ctx.hoveredPointIndex = -1;
           if (!ctx.isReadOnly()) ctx.saveState();
           ctx.renderAll();

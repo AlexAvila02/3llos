@@ -343,11 +343,20 @@
               </div>
             </div>
 
-            <div class="extra-score-item">
-              <label for="extra-score-opening" class="extra-score-label">
+            <div class="extra-score-item extra-score-item-opening">
+              <label for="extra-score-opening" class="extra-score-label extra-score-opening-label">
                 <span class="extra-score-icon" aria-hidden="true">🎬</span>
-                <span>Opening</span>
+                <span class="sr-only">Opening</span>
               </label>
+              <select
+                id="extra-score-opening-select"
+                name="extra_opening_number"
+                class="extra-score-opening-select"
+                aria-label="Elegir número de opening"
+                title="Elegir qué opening puntuar (Opening 1, 2, 3...)"
+              >
+                <option value="1">Opening 1</option>
+              </select>
               <div class="extra-score-controls">
                 <input
                   type="text"
@@ -401,6 +410,14 @@
               </div>
             </div>
           </div>
+
+          <div
+            class="extra-openings-chips"
+            id="extra-openings-chips"
+            role="group"
+            aria-label="Openings puntuados"
+            hidden
+          ></div>
         </div>
 
       <!-- Selector de temporadas/partes y alcance del gráfico -->

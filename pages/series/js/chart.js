@@ -139,61 +139,115 @@
   }
 
   /**
-   * Dibuja una fila centrada de píldoras con las notas extra puntuadas debajo del marco del gráfico.
+   * Construye la lista ordenada de notas extra puntuadas para la barra inferior del PNG.
    */
-  function drawExportExtraScoresBar(c, width, barY, extraScores) {
-    const fields = (model.EXTRA_RATING_FIELDS || []).filter((f) => model.isRated(extraScores?.[f.key]));
-    if (fields.length === 0) return;
+  function buildExportExtraScoreEntries(extraScores) {
+    const entries = [];
+    if (model.isRated(extraScores?.soundtrack)) {
+      entries.push({ labelText: '🎵 Banda sonora', score: extraScores.soundtrack });
+    }
+    const openings = typeof model.getRatedOpenings === 'function'
+      ? model.getRatedOpenings(extraScores)
+      : (model.isRated(extraScores?.opening) ? [{ number: 1, score: extraScores.opening }] : []);
+    openings.forEach((op) => {
+      entries.push({ labelText: `🎬 Opening ${op.number}`, score: op.score });
+    });
+    if (model.isRated(extraScores?.animation)) {
+      entries.push({ labelText: '✨ Animación', score: extraScores.animation });
+    }
+    return entries;
+  }
 
+  /**
+   * Calcula las dimensiones y distribuye en filas centradas las píldoras de notas extra.
+   */
+  function layoutExportExtraScoreRows(c, entries, maxRowWidth) {
+    if (!entries || entries.length === 0) return [];
     const pillH = 34;
     const gap = 14;
     const padX = 16;
-    const items = fields.map((field) => {
-      const val = extraScores[field.key];
-      const labelText = `${field.icon} ${field.label}`;
-      const scoreText = model.formatScore(val);
+    const innerGap = 10;
+
+    const items = entries.map((entry) => {
+      const scoreText = model.formatScore(entry.score);
       c.font = '700 13px system-ui, -apple-system, sans-serif';
-      const labelW = c.measureText(labelText).width;
+      const labelW = c.measureText(entry.labelText).width;
       c.font = '800 14px system-ui, -apple-system, sans-serif';
       const scoreW = c.measureText(scoreText).width;
-      const innerGap = 10;
       const pillW = padX * 2 + labelW + innerGap + scoreW;
       return {
-        labelText,
+        labelText: entry.labelText,
         scoreText,
         labelW,
         innerGap,
+        padX,
         pillW,
-        scoreHex: model.getScoreHexColor(val)
+        pillH,
+        scoreHex: model.getScoreHexColor(entry.score)
       };
     });
 
-    const totalW = items.reduce((acc, it) => acc + it.pillW, 0) + gap * (items.length - 1);
-    let cursorX = Math.max(36, (width - totalW) / 2);
+    const rows = [];
+    let currentRow = [];
+    let currentWidth = 0;
+
+    items.forEach((it) => {
+      const nextWidth = currentRow.length === 0 ? it.pillW : currentWidth + gap + it.pillW;
+      if (currentRow.length > 0 && nextWidth > maxRowWidth) {
+        rows.push({ items: currentRow, totalW: currentWidth, gap, pillH });
+        currentRow = [it];
+        currentWidth = it.pillW;
+      } else {
+        currentRow.push(it);
+        currentWidth = nextWidth;
+      }
+    });
+
+    if (currentRow.length > 0) {
+      rows.push({ items: currentRow, totalW: currentWidth, gap, pillH });
+    }
+
+    return rows;
+  }
+
+  /**
+   * Dibuja filas centradas de píldoras con las notas extra puntuadas debajo del marco del gráfico.
+   */
+  function drawExportExtraScoresBar(c, width, barY, rows) {
+    if (!rows || rows.length === 0) return;
+    const rowGap = 10;
 
     c.save();
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    const centerY = barY + pillH / 2;
 
-    items.forEach((it) => {
-      c.fillStyle = 'rgba(255, 255, 255, 0.055)';
-      c.strokeStyle = cc.hexToRgba(it.scoreHex, 0.48);
-      c.lineWidth = 1.2;
-      cc.drawRoundedRect(c, cursorX, barY, it.pillW, pillH, 10);
-      c.fill();
-      c.stroke();
+    let cursorY = barY;
+    rows.forEach((row) => {
+      let cursorX = Math.max(36, (width - row.totalW) / 2);
+      const centerY = cursorY + row.pillH / 2;
 
-      c.font = '700 13px system-ui, -apple-system, sans-serif';
-      c.fillStyle = '#cbd5e1';
-      c.fillText(it.labelText, cursorX + padX, centerY);
+      row.items.forEach((it) => {
+        c.fillStyle = 'rgba(255, 255, 255, 0.055)';
+        c.strokeStyle = cc.hexToRgba(it.scoreHex, 0.48);
+        c.lineWidth = 1.2;
+        cc.drawRoundedRect(c, cursorX, cursorY, it.pillW, it.pillH, 10);
+        c.fill();
+        c.stroke();
 
-      c.font = '800 14px system-ui, -apple-system, sans-serif';
-      c.fillStyle = it.scoreHex;
-      c.fillText(it.scoreText, cursorX + padX + it.labelW + it.innerGap, centerY);
+        c.font = '700 13px system-ui, -apple-system, sans-serif';
+        c.fillStyle = '#cbd5e1';
+        c.fillText(it.labelText, cursorX + it.padX, centerY);
 
-      cursorX += it.pillW + gap;
+        c.font = '800 14px system-ui, -apple-system, sans-serif';
+        c.fillStyle = it.scoreHex;
+        c.fillText(it.scoreText, cursorX + it.padX + it.labelW + it.innerGap, centerY);
+
+        cursorX += it.pillW + row.gap;
+      });
+
+      cursorY += row.pillH + rowGap;
     });
+
     c.restore();
   }
 
@@ -290,12 +344,18 @@
 
     const width = 1280;
     const baseHeight = 680;
-    const extraBarH = effectiveExtra && effectiveExtra.hasAny ? 54 : 0;
-    const height = baseHeight + extraBarH;
     const offscreen = document.createElement('canvas');
+    const c = offscreen.getContext('2d');
+    const extraEntries = effectiveExtra && effectiveExtra.hasAny
+      ? buildExportExtraScoreEntries(effectiveExtra.scores)
+      : [];
+    const extraRows = layoutExportExtraScoreRows(c, extraEntries, width - 72);
+    const extraBarH = extraRows.length === 0
+      ? 0
+      : 20 + extraRows.length * 34 + (extraRows.length - 1) * 10;
+    const height = baseHeight + extraBarH;
     offscreen.width = width;
     offscreen.height = height;
-    const c = offscreen.getContext('2d');
 
     cc.drawExportBackdrop(c, width, height);
 
@@ -406,8 +466,8 @@
       });
     }
 
-    if (effectiveExtra && effectiveExtra.hasAny) {
-      drawExportExtraScoresBar(c, width, baseHeight - 20, effectiveExtra.scores);
+    if (extraRows.length > 0) {
+      drawExportExtraScoresBar(c, width, baseHeight - 20, extraRows);
     }
 
     const slugTitle = title

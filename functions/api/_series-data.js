@@ -7,6 +7,7 @@ const MAX_SERIES = 200;
 const MAX_SEASONS_PER_SERIES = 50;
 const MAX_EPISODES_PER_SEASON = 500;
 const MAX_ARCS_PER_SEASON = 40;
+const MAX_OPENINGS = 50;
 const SEGMENT_PALETTE = [
   '#38bdf8',
   '#f472b6',
@@ -53,18 +54,45 @@ function createEmptyExtraScores() {
   return {
     soundtrack: null,
     opening: null,
+    openings: [],
     animation: null
   };
 }
 
 /**
- * Sanea puntuaciones extra (banda sonora, opening, animación) en [0, 10] o null.
+ * Sanea la lista de openings puntuados (Opening 1..MAX_OPENINGS) o migra el campo legado `opening`.
+ */
+function sanitizeOpeningsList(rawOpenings, legacyOpening) {
+  if (Array.isArray(rawOpenings)) {
+    const byNumber = new Map();
+    const limit = MAX_OPENINGS * 2;
+    for (let i = 0; i < rawOpenings.length && i < limit; i += 1) {
+      const item = rawOpenings[i];
+      const num = Math.floor(Number(item?.number));
+      const score = normalizeScore(item?.score);
+      if (!Number.isFinite(num) || num < 1 || num > MAX_OPENINGS || score === null) continue;
+      byNumber.set(num, score);
+    }
+    return Array.from(byNumber.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([number, score]) => ({ number, score }));
+  }
+
+  const legacyScore = normalizeScore(legacyOpening);
+  return legacyScore !== null ? [{ number: 1, score: legacyScore }] : [];
+}
+
+/**
+ * Sanea puntuaciones extra (banda sonora, opening(s), animación) en [0, 10] o null.
  */
 function sanitizeExtraScores(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
+  const openings = sanitizeOpeningsList(src.openings, src.opening);
+  const primaryOpening = openings.find((op) => op.number === 1) || openings[0] || null;
   return {
     soundtrack: normalizeScore(src.soundtrack),
-    opening: normalizeScore(src.opening),
+    opening: primaryOpening ? primaryOpening.score : null,
+    openings,
     animation: normalizeScore(src.animation)
   };
 }
