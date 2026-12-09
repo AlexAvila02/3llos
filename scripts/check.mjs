@@ -8,8 +8,13 @@
  * 6. Reporte informativo de archivos mayores a 650 líneas.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const ROOT = process.cwd();
 const EXCLUDED_DIRS = new Set(['node_modules', '.git', 'server']);
@@ -52,28 +57,65 @@ function isEsModuleSource(source) {
   return /^\s*(import|export)\s/m.test(source) || /^\s*export\s*\{/m.test(source);
 }
 
-function checkJsSyntax(files, errors) {
+async function checkEsModuleSyntax(fullPath, relPosix, source, isJsModule) {
+  try {
+    if (isJsModule) {
+      const child = execFileAsync(process.execPath, ['--input-type=module', '--check'], {
+        maxBuffer: 1024 * 1024
+      });
+      child.child.stdin.end(source);
+      await child;
+    } else {
+      await execFileAsync(process.execPath, ['--check', fullPath], {
+        maxBuffer: 1024 * 1024
+      });
+    }
+    return null;
+  } catch (err) {
+    const rawDetail = err.stderr ? String(err.stderr) : err.message;
+    const detail = rawDetail.split(/\r?\n/).slice(0, 3).join(' | ');
+    return `[SINTAXIS] ${relPosix}: ${detail}`;
+  }
+}
+
+async function checkJsSyntax(files, errors) {
   let checked = 0;
+  const externalChecks = [];
+
   for (const { fullPath, relPosix } of files) {
     if (!relPosix.endsWith('.js') && !relPosix.endsWith('.mjs')) continue;
     checked += 1;
     const source = fs.readFileSync(fullPath, 'utf8');
-    try {
-      if (relPosix.endsWith('.js') && isEsModuleSource(source)) {
-        execFileSync(process.execPath, ['--input-type=module', '--check'], {
-          input: source,
-          stdio: ['pipe', 'pipe', 'pipe']
-        });
-      } else {
-        execFileSync(process.execPath, ['--check', fullPath], {
-          stdio: ['pipe', 'pipe', 'pipe']
-        });
+    const isJsModule = relPosix.endsWith('.js') && isEsModuleSource(source);
+    const requiresSubprocess = relPosix.endsWith('.mjs') || isJsModule || source.startsWith('#!');
+
+    if (!requiresSubprocess) {
+      try {
+        // Validar scripts clásicos en memoria con el parser de V8 evita decenas de procesos node --check
+        new vm.Script(source, { filename: relPosix });
+      } catch (err) {
+        const detail = String(err.stack || err.message).split(/\r?\n/).slice(0, 3).join(' | ');
+        errors.push(`[SINTAXIS] ${relPosix}: ${detail}`);
       }
-    } catch (err) {
-      const detail = err.stderr ? err.stderr.toString().split(/\r?\n/).slice(0, 3).join(' | ') : err.message;
-      errors.push(`[SINTAXIS] ${relPosix}: ${detail}`);
+      continue;
+    }
+
+    externalChecks.push({ fullPath, relPosix, source, isJsModule });
+  }
+
+  const concurrency = Math.min(12, Math.max(4, os.cpus().length || 4));
+  let cursor = 0;
+  async function worker() {
+    while (cursor < externalChecks.length) {
+      const item = externalChecks[cursor++];
+      const errMsg = await checkEsModuleSyntax(item.fullPath, item.relPosix, item.source, item.isJsModule);
+      if (errMsg) {
+        errors.push(errMsg);
+      }
     }
   }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, externalChecks.length) }, worker));
   return checked;
 }
 
@@ -231,12 +273,12 @@ function reportLargeFiles(files) {
   return large;
 }
 
-function main() {
+async function main() {
   const files = walkRepo(ROOT);
   const errors = [];
   const warnings = [];
 
-  const jsCount = checkJsSyntax(files, errors);
+  const jsCount = await checkJsSyntax(files, errors);
   const importCount = checkEsImports(files, errors);
   const cssImportCount = checkCssImports(files, errors);
   const refCount = checkHtmlReferences(files, errors, warnings);
@@ -267,4 +309,7 @@ function main() {
   console.log('OK: todas las comprobaciones estáticas pasaron sin errores.');
 }
 
-main();
+main().catch((err) => {
+  console.error(`Error inesperado en check.mjs: ${err.message}`);
+  process.exit(1);
+});

@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 const GUARD_FILE_PATH = path.join(os.tmpdir(), '3llos-antigravity-stop-guard.json');
 const GUARD_COOLDOWN_MS = 10 * 60 * 1000;
 const GUARD_TTL_MS = 60 * 60 * 1000;
-const SKIP_PUSH_REGEX = /\bno\s+(hagas\s+push|pushees|subas|despliegues|commitees)\b/i;
+const SKIP_PUSH_REGEX =
+  /\b(?:no\s+(?:hagas\s+(?:push|deploy)|pushees|subas|despliegues|commitees|quiero\s+subir)|todav[ií]a\s+no\s+(?:subas|despliegues)|sin\s+(?:push|deploy)|d[eé]jalo\s+local)\b/i;
+const MUTATING_SHELL_REGEX =
+  /(?:\b(?:Set-Content|Out-File|Add-Content|New-Item|Remove-Item|Rename-Item|Move-Item|Copy-Item)\b|\bgit\s+(?:add|commit|rm|mv|apply|checkout|restore|reset|merge|rebase)\b|>>?\s*[^\s&|])/i;
+const DEPLOY_SHELL_REGEX = /\b(?:npm(?:\.cmd)?\s+run\s+deploy|scripts[\\/]deploy\.mjs)\b/i;
 
 /**
  * Lee el registro temporal de bloqueos por turno y limpia entradas vencidas (> 1 hora).
@@ -55,6 +59,67 @@ function saveGuardState(state) {
 function respond(payload) {
   process.stdout.write(`${JSON.stringify(payload)}\n`);
   process.exit(0);
+}
+
+/**
+ * Comprueba en el transcript local si esta conversación realizó ediciones de archivos
+ * pendientes desde el último deploy ejecutado.
+ * Si no se puede leer el transcript, devuelve true para conservar el comportamiento seguro.
+ */
+function hasSessionFileMutations(payload) {
+  if (!payload || typeof payload.conversationId !== 'string' || !payload.conversationId.trim()) {
+    return true;
+  }
+
+  const transcriptPath = path.join(
+    os.homedir(),
+    '.gemini',
+    'antigravity',
+    'brain',
+    payload.conversationId.trim(),
+    '.system_generated',
+    'logs',
+    'transcript.jsonl'
+  );
+
+  if (!fs.existsSync(transcriptPath)) {
+    return true;
+  }
+
+  try {
+    const lines = fs.readFileSync(transcriptPath, 'utf8').split(/\r?\n/).filter(Boolean);
+    let hasUnpushedMutations = false;
+
+    for (const line of lines) {
+      let entry;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        continue;
+      }
+
+      if (!Array.isArray(entry.tool_calls)) continue;
+      for (const call of entry.tool_calls) {
+        if (!call || typeof call.name !== 'string') continue;
+        if (call.name === 'edit_file' || call.name === 'write_file') {
+          hasUnpushedMutations = true;
+          continue;
+        }
+        if (call.name === 'run_command') {
+          const cmd = String(call.args?.CommandLine || '');
+          if (DEPLOY_SHELL_REGEX.test(cmd)) {
+            hasUnpushedMutations = false;
+          } else if (MUTATING_SHELL_REGEX.test(cmd)) {
+            hasUnpushedMutations = true;
+          }
+        }
+      }
+    }
+
+    return hasUnpushedMutations;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -112,6 +177,11 @@ async function main() {
 
     // Permitir salir si el usuario pidió explícitamente no subir cambios todavía
     if (typeof payload.lastUserInput === 'string' && SKIP_PUSH_REGEX.test(payload.lastUserInput)) {
+      respond({ decision: 'allow' });
+    }
+
+    // Permitir salir si esta conversación no realizó cambios locales (evita bloquear por WIP ajeno)
+    if (!hasSessionFileMutations(payload)) {
       respond({ decision: 'allow' });
     }
 
