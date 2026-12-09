@@ -34,6 +34,8 @@
     const { minY, maxY, ticks, subTicks } = cc.computeYAxisBounds(data, prefs.yScaleMode);
     const ySpan = Math.max(0.01, maxY - minY);
     const scoreToY = (score) => pad.top + ((maxY - score) / ySpan) * plotH;
+    const hardBoxes = [];
+    const softBoxes = [];
 
     // 1. Grilla horizontal y eje Y
     canvasCtx.save();
@@ -159,6 +161,8 @@
             : cc.fitCanvasText(canvasCtx, seg.name, segW - 12);
           if (fitted) {
             canvasCtx.fillText(fitted, xStart + 6, pad.top + 8);
+            const fittedW = canvasCtx.measureText(fitted).width;
+            hardBoxes.push({ x: xStart + 4, y: pad.top + 6, w: fittedW + 6, h: 14, weight: 400 });
           }
           canvasCtx.restore();
         }
@@ -184,6 +188,7 @@
           canvasCtx.textAlign = 'left';
           canvasCtx.textBaseline = 'top';
           canvasCtx.fillText(`T${points[i].data.seasonNumber}`, sepX + 5, pad.top + 4);
+          hardBoxes.push({ x: sepX + 3, y: pad.top + 2, w: 26, h: 14, weight: 400 });
           canvasCtx.restore();
         }
       }
@@ -222,6 +227,9 @@
         canvasCtx.strokeStyle = isHovered ? '#ffffff' : baseColor;
         canvasCtx.stroke();
         canvasCtx.restore();
+
+        hardBoxes.push({ x: barX - 3, y: p.y - 6, w: barWidth + 6, h: 14, weight: 800 });
+        softBoxes.push({ x: barX - 2, y: p.y, w: barWidth + 4, h: barH, weight: 40 });
       });
     } else if (points.length > 1) {
       // Área degradada bajo la curva
@@ -300,6 +308,19 @@
         canvasCtx.lineCap = 'round';
         canvasCtx.stroke();
         canvasCtx.restore();
+      }
+
+      // Muestrear la trayectoria de la curva para preferir zonas limpias al ubicar píldoras
+      for (let i = 0; i < points.length - 1; i += 1) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const segSteps = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 16));
+        for (let s = 1; s < segSteps; s += 1) {
+          const t = s / segSteps;
+          const sx = p1.x + (p2.x - p1.x) * t;
+          const sy = p1.y + (p2.y - p1.y) * t;
+          softBoxes.push({ x: sx - 4, y: sy - 4, w: 8, h: 8, weight: 8 });
+        }
       }
     }
 
@@ -510,40 +531,55 @@
         canvasCtx.lineWidth = 2;
         canvasCtx.stroke();
         canvasCtx.restore();
+
+        const pointR = (isMax || isMin) ? 13 : 9;
+        hardBoxes.push({ x: p.x - pointR, y: p.y - pointR, w: pointR * 2, h: pointR * 2, weight: 850 });
       }
 
       // Etiquetas destacadas de máximo / mínimo
       let tagDrawn = false;
+      let tagRect = null;
       if (isMax && maxTagsDrawn < 2 && inFilter) {
         maxTagsDrawn += 1;
         tagDrawn = true;
-        cc.drawPointTag(canvasCtx, p.x, p.y, `★ MÁX ${model.formatScore(score)}`, '#fbbf24', true, width);
+        tagRect = cc.drawPointTag(canvasCtx, p.x, p.y, `★ MÁX ${model.formatScore(score)}`, '#fbbf24', true, width);
       } else if (isMin && minTagsDrawn < 2 && inFilter) {
         minTagsDrawn += 1;
         tagDrawn = true;
         const placeAbove = isBarChart || score < minY + ySpan * 0.22;
-        cc.drawPointTag(canvasCtx, p.x, p.y, `▼ MÍN ${model.formatScore(score)}`, '#f87171', placeAbove, width);
+        tagRect = cc.drawPointTag(canvasCtx, p.x, p.y, `▼ MÍN ${model.formatScore(score)}`, '#f87171', placeAbove, width);
       } else if (points.length === 1) {
         tagDrawn = true;
-        cc.drawPointTag(canvasCtx, p.x, p.y, `${model.formatScore(score)} / 10`, '#38bdf8', true, width);
+        tagRect = cc.drawPointTag(canvasCtx, p.x, p.y, `${model.formatScore(score)} / 10`, '#38bdf8', true, width);
+      }
+
+      if (tagRect) {
+        hardBoxes.push({ x: tagRect.x - 2, y: tagRect.y - 2, w: tagRect.w + 4, h: tagRect.h + 4, weight: 1000 });
       }
 
       // Valores numéricos por punto si el toggle está activado
       if (canDrawAllValues && !tagDrawn && inFilter) {
+        const valText = model.formatScore(score);
         canvasCtx.save();
         canvasCtx.font = '700 10px system-ui, sans-serif';
         canvasCtx.textAlign = 'center';
         canvasCtx.textBaseline = 'bottom';
         canvasCtx.fillStyle = isHovered ? '#ffffff' : 'rgba(238, 242, 248, 0.82)';
         const labelY = Math.max(pad.top + 10, p.y - (isBarChart ? 6 : 10));
-        canvasCtx.fillText(model.formatScore(score), p.x, labelY);
+        canvasCtx.fillText(valText, p.x, labelY);
+        const valW = canvasCtx.measureText(valText).width;
+        hardBoxes.push({ x: p.x - valW / 2 - 4, y: labelY - 13, w: valW + 8, h: 15, weight: 1000 });
         canvasCtx.restore();
       }
     });
 
-    // 10. Píldoras de promedio y tendencia (evitando solapamientos verticales)
-    const placedRightYs = [];
-    const placedLeftYs = [];
+    // 10. Píldoras de promedio y tendencia sin tapar puntuaciones ni etiquetas visibles
+    const pillBounds = {
+      minX: pad.left + 4,
+      maxX: width - pad.right - 4,
+      minY: Math.max(6, pad.top - 38),
+      maxY: plotBottom - 2
+    };
 
     pillOverlays.forEach(({ y, labelText, color, labelOnLeft }) => {
       canvasCtx.save();
@@ -551,30 +587,36 @@
       const textWidth = canvasCtx.measureText(labelText).width;
       const pillW = textWidth + 14;
       const pillH = 20;
-      const pillX = labelOnLeft ? pad.left + 8 : width - pad.right - pillW - 4;
-      let pillY = Math.max(6, Math.min(plotBottom - pillH - 2, y - pillH - 4));
 
-      const bucket = labelOnLeft ? placedLeftYs : placedRightYs;
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        const collides = bucket.some((usedY) => Math.abs(usedY - pillY) < pillH + 3);
-        if (!collides) break;
-        pillY = pillY + pillH + 4 <= plotBottom - pillH
-          ? pillY + pillH + 4
-          : Math.max(6, pillY - pillH - 4);
-      }
-      bucket.push(pillY);
+      const placed = cc.placeOverlayPill({
+        pillW,
+        pillH,
+        targetY: y,
+        preferLeft: labelOnLeft,
+        bounds: pillBounds,
+        hardBoxes,
+        softBoxes
+      });
+
+      hardBoxes.push({
+        x: placed.x - 3,
+        y: placed.y - 3,
+        w: pillW + 6,
+        h: pillH + 6,
+        weight: 1500
+      });
 
       canvasCtx.fillStyle = 'rgba(9, 13, 22, 0.94)';
       canvasCtx.strokeStyle = color;
       canvasCtx.lineWidth = 1;
-      cc.drawRoundedRect(canvasCtx, pillX, pillY, pillW, pillH, 6);
+      cc.drawRoundedRect(canvasCtx, placed.x, placed.y, pillW, pillH, 6);
       canvasCtx.fill();
       canvasCtx.stroke();
 
       canvasCtx.fillStyle = color;
       canvasCtx.textAlign = 'left';
       canvasCtx.textBaseline = 'middle';
-      canvasCtx.fillText(labelText, pillX + 7, pillY + pillH / 2 + 0.5);
+      canvasCtx.fillText(labelText, placed.x + 7, placed.y + pillH / 2 + 0.5);
       canvasCtx.restore();
     });
 
@@ -585,4 +627,8 @@
   global.SeriesTracker.chartCore = {
     drawChartCore
   };
-})(window);
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = global.SeriesTracker.chartCore;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

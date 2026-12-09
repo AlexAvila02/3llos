@@ -69,7 +69,8 @@
   }
 
   /**
-   * Dibuja una insignia flotante junto a un punto destacado del gráfico.
+   * Dibuja una insignia flotante junto a un punto destacado del gráfico
+   * y devuelve su rectángulo delimitador.
    */
   function drawPointTag(canvasCtx, x, y, text, color, above, canvasWidth) {
     canvasCtx.font = '800 10px system-ui, -apple-system, sans-serif';
@@ -92,6 +93,141 @@
     canvasCtx.textBaseline = 'middle';
     canvasCtx.fillText(text, tagX + tagW / 2, tagY + tagH / 2 + 0.5);
     canvasCtx.restore();
+
+    return { x: tagX, y: tagY, w: tagW, h: tagH };
+  }
+
+  /**
+   * Calcula el área de solapamiento entre dos rectángulos `{ x, y, w, h }`.
+   */
+  function rectOverlapArea(a, b) {
+    const xOverlap = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+    if (xOverlap <= 0) return 0;
+    const yOverlap = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    return xOverlap * yOverlap;
+  }
+
+  /**
+   * Encuentra la mejor posición `(x, y)` para una píldora flotante (promedio o tendencia)
+   * priorizando mantenerse junto a `targetY` sin tapar puntuaciones, etiquetas ni barras.
+   */
+  function placeOverlayPill(options) {
+    const {
+      pillW,
+      pillH,
+      targetY,
+      preferLeft = false,
+      bounds,
+      hardBoxes = [],
+      softBoxes = []
+    } = options;
+
+    const minX = bounds.minX;
+    const maxX = Math.max(minX, bounds.maxX - pillW);
+    const minY = bounds.minY;
+    const maxY = Math.max(minY, bounds.maxY - pillH);
+
+    const clampX = (x) => Math.max(minX, Math.min(maxX, x));
+    const clampY = (y) => Math.max(minY, Math.min(maxY, y));
+
+    const spanX = maxX - minX;
+    const spanY = maxY - minY;
+    const prefX = preferLeft ? clampX(minX + 4) : maxX;
+    const altX = preferLeft ? maxX : clampX(minX + 4);
+
+    // Candidatos X ordenados según preferencia lateral y barrido completo
+    const xList = [];
+    const seenX = new Set();
+    const pushX = (rawX) => {
+      const cx = Math.round(clampX(rawX));
+      if (!seenX.has(cx)) {
+        seenX.add(cx);
+        xList.push(cx);
+      }
+    };
+
+    pushX(prefX);
+    pushX(altX);
+    const stepsX = Math.min(28, Math.max(8, Math.floor(spanX / 16)));
+    for (let i = 0; i <= stepsX; i += 1) {
+      const ratio = stepsX === 0 ? 0 : i / stepsX;
+      const x = preferLeft ? minX + ratio * spanX : maxX - ratio * spanX;
+      pushX(x);
+    }
+
+    // Candidatos Y: primero pegados a targetY (arriba/abajo), luego desplazamientos progresivos
+    const yList = [];
+    const seenY = new Set();
+    const pushY = (rawY) => {
+      const cy = Math.round(clampY(rawY));
+      if (!seenY.has(cy)) {
+        seenY.add(cy);
+        yList.push(cy);
+      }
+    };
+
+    const yAbove = clampY(targetY - pillH - 4);
+    const yBelow = clampY(targetY + 4);
+    pushY(yAbove);
+    pushY(yBelow);
+
+    for (let offset = 10; offset <= spanY + pillH + 10; offset += 8) {
+      pushY(targetY - pillH - offset);
+      pushY(targetY + offset);
+    }
+    pushY(minY);
+    pushY(maxY);
+
+    let best = null;
+    const linePreferredYs = new Set([Math.round(yAbove), Math.round(yBelow)]);
+
+    for (let yi = 0; yi < yList.length; yi += 1) {
+      const y = yList[yi];
+      const onTargetLine = linePreferredYs.has(y);
+
+      for (let xi = 0; xi < xList.length; xi += 1) {
+        const x = xList[xi];
+        const rect = { x, y, w: pillW, h: pillH };
+
+        let hardPenalty = 0;
+        for (let hi = 0; hi < hardBoxes.length; hi += 1) {
+          const box = hardBoxes[hi];
+          const area = rectOverlapArea(rect, box);
+          if (area > 0) {
+            hardPenalty += area * (box.weight || 1000);
+          }
+        }
+
+        let softPenalty = 0;
+        for (let si = 0; si < softBoxes.length; si += 1) {
+          const box = softBoxes[si];
+          const area = rectOverlapArea(rect, box);
+          if (area > 0) {
+            softPenalty += area * (box.weight || 10);
+          }
+        }
+
+        // Si está pegada a la línea y totalmente libre, retornamos inmediatamente
+        if (onTargetLine && hardPenalty === 0 && softPenalty === 0) {
+          return { x, y, w: pillW, h: pillH, hardPenalty: 0, softPenalty: 0 };
+        }
+
+        const yDist = Math.abs((y + pillH / 2) - targetY);
+        const xDist = Math.abs(x - prefX);
+        const cost = hardPenalty * 1000 + softPenalty * 10 + yDist * 2 + xDist * 0.08;
+
+        if (!best || cost < best.cost) {
+          best = { x, y, w: pillW, h: pillH, hardPenalty, softPenalty, cost };
+        }
+      }
+
+      // Si ya encontramos una posición libre en la banda de la línea, no hace falta alejarse más
+      if (onTargetLine && best && best.hardPenalty === 0 && best.softPenalty === 0) {
+        return best;
+      }
+    }
+
+    return best || { x: prefX, y: yAbove, w: pillW, h: pillH, hardPenalty: 0, softPenalty: 0 };
   }
 
   /**
@@ -236,8 +372,14 @@
     drawRoundedRect,
     drawTopRoundedRect,
     drawPointTag,
+    rectOverlapArea,
+    placeOverlayPill,
     computeYAxisBounds,
     traceMonotoneCurve,
     drawExportBackdrop
   };
-})(window);
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = global.SeriesTracker.chartCanvas;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

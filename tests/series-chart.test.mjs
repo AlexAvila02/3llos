@@ -1,0 +1,327 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const model = require('../pages/series/js/model.js');
+
+globalThis.SeriesTracker = globalThis.SeriesTracker || {};
+globalThis.SeriesTracker.model = model;
+const chartCanvas = require('../pages/series/js/chart-canvas.js');
+globalThis.SeriesTracker.chartCanvas = chartCanvas;
+const chartCore = require('../pages/series/js/chart-core.js');
+
+/**
+ * Crea un contexto 2D simulado que registra las cajas de textos y rectángulos dibujados.
+ */
+function createMockCanvasCtx() {
+  const ops = [];
+  const state = {
+    font: '600 11px system-ui',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    fillStyle: '#fff',
+    strokeStyle: '#fff',
+    lineWidth: 1,
+    globalAlpha: 1
+  };
+  const stack = [];
+  let pathOps = [];
+
+  const measureText = (text) => ({ width: String(text || '').length * 6.5 });
+
+  return {
+    ops,
+    get font() { return state.font; },
+    set font(v) { state.font = v; },
+    get textAlign() { return state.textAlign; },
+    set textAlign(v) { state.textAlign = v; },
+    get textBaseline() { return state.textBaseline; },
+    set textBaseline(v) { state.textBaseline = v; },
+    get fillStyle() { return state.fillStyle; },
+    set fillStyle(v) { state.fillStyle = v; },
+    get strokeStyle() { return state.strokeStyle; },
+    set strokeStyle(v) { state.strokeStyle = v; },
+    get lineWidth() { return state.lineWidth; },
+    set lineWidth(v) { state.lineWidth = v; },
+    get globalAlpha() { return state.globalAlpha; },
+    set globalAlpha(v) { state.globalAlpha = v; },
+    set shadowColor(_) {},
+    set shadowBlur(_) {},
+    set lineJoin(_) {},
+    set lineCap(_) {},
+    save() { stack.push({ ...state }); },
+    restore() { Object.assign(state, stack.pop() || {}); },
+    beginPath() { pathOps = []; },
+    closePath() {},
+    moveTo(x, y) { pathOps.push({ type: 'moveTo', x, y }); },
+    lineTo(x, y) { pathOps.push({ type: 'lineTo', x, y }); },
+    arcTo(x1, y1, x2, y2, r) { pathOps.push({ type: 'arcTo', x1, y1, x2, y2, r }); },
+    quadraticCurveTo(cpx, cpy, x, y) { pathOps.push({ type: 'qCurve', cpx, cpy, x, y }); },
+    bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y) { pathOps.push({ type: 'bezier', cp1x, cp1y, cp2x, cp2y, x, y }); },
+    arc(x, y, r) { pathOps.push({ type: 'arc', x, y, r }); },
+    rect(x, y, w, h) { pathOps.push({ type: 'rect', x, y, w, h }); },
+    clip() {},
+    setLineDash() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    fillRect(x, y, w, h) { ops.push({ type: 'fillRect', x, y, w, h }); },
+    fill() { ops.push({ type: 'fill', path: [...pathOps] }); },
+    stroke() { ops.push({ type: 'stroke', path: [...pathOps] }); },
+    measureText,
+    fillText(text, x, y) {
+      const str = String(text);
+      const w = measureText(str).width;
+      let left = x;
+      if (state.textAlign === 'center') left = x - w / 2;
+      else if (state.textAlign === 'right') left = x - w;
+
+      let top = y - 10;
+      if (state.textBaseline === 'top') top = y;
+      else if (state.textBaseline === 'middle') top = y - 5.5;
+      else if (state.textBaseline === 'bottom') top = y - 11;
+
+      ops.push({
+        type: 'fillText',
+        text: str,
+        x,
+        y,
+        box: { x: left, y: top, w, h: 11 }
+      });
+    }
+  };
+}
+
+/**
+ * Extrae las cajas reales de píldoras de promedio/tendencia dibujadas en el mock.
+ */
+function findDrawnPills(ops, prefix) {
+  const pills = [];
+  for (let i = 0; i < ops.length; i += 1) {
+    const op = ops[i];
+    if (op.type === 'fillText' && op.text.startsWith(prefix)) {
+      const w = op.box.w + 14;
+      const h = 20;
+      pills.push({
+        text: op.text,
+        box: { x: op.x - 7, y: op.y - h / 2 - 0.5, w, h }
+      });
+    }
+  }
+  return pills;
+}
+
+/**
+ * Extrae las cajas de puntuaciones numéricas y tags visibles dibujados en el gráfico.
+ */
+function findVisibleScoreBoxes(ops, pad) {
+  const boxes = [];
+  for (const op of ops) {
+    if (op.type !== 'fillText') continue;
+    // Ignorar ejes Y, eje X y píldoras de promedio/tendencia
+    if (op.x < pad.left) continue;
+    if (op.text.startsWith('Prom.') || op.text.startsWith('↗') || op.text.startsWith('↘') || op.text.startsWith('→')) continue;
+    if (op.text.startsWith('Cap ') || /^T\d+/.test(op.text)) continue;
+
+    if (op.text.startsWith('★ MÁX') || op.text.startsWith('▼ MÍN') || op.text.endsWith('/ 10')) {
+      boxes.push({
+        text: op.text,
+        box: { x: op.x - (op.box.w + 14) / 2, y: op.y - 10.5, w: op.box.w + 14, h: 20 }
+      });
+    } else if (/^\d+(\.\d+)?$/.test(op.text)) {
+      boxes.push({ text: op.text, box: op.box });
+    }
+  }
+  return boxes;
+}
+
+test('placeOverlayPill evita hardBoxes y encuentra hueco sobre o cerca de la línea', () => {
+  const bounds = { minX: 50, maxX: 760, minY: 6, maxY: 344 };
+  const pillW = 115;
+  const pillH = 20;
+  const targetY = 120;
+
+  // Ocupamos el extremo derecho justo arriba y abajo de targetY
+  const hardBoxes = [
+    { x: 640, y: 90, w: 120, h: 60, weight: 1000 }
+  ];
+
+  const placed = chartCanvas.placeOverlayPill({
+    pillW,
+    pillH,
+    targetY,
+    preferLeft: false,
+    bounds,
+    hardBoxes,
+    softBoxes: []
+  });
+
+  const rect = { x: placed.x, y: placed.y, w: pillW, h: pillH };
+  assert.equal(chartCanvas.rectOverlapArea(rect, hardBoxes[0]), 0);
+  // Debe permanecer pegada a la línea (arriba o abajo de targetY) al deslizarse en X
+  assert.ok(Math.abs((placed.y + pillH / 2) - targetY) <= 20);
+});
+
+test('drawChartCore evita que el promedio tape valores numéricos, puntos o tags en línea y barras', () => {
+  const state = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's1',
+        title: 'Serie de Prueba',
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            episodes: [
+              { id: 'e1', number: 1, title: '', score: 8.1 },
+              { id: 'e2', number: 2, title: '', score: 8.3 },
+              { id: 'e3', number: 3, title: '', score: 9.5 },
+              { id: 'e4', number: 4, title: '', score: 7.4 },
+              { id: 'e5', number: 5, title: '', score: 8.2 },
+              { id: 'e6', number: 6, title: '', score: 8.15 }
+            ]
+          },
+          {
+            id: 't2',
+            number: 2,
+            episodes: [
+              { id: 'e7', number: 1, title: '', score: 8.25 }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+
+  const series = state.seriesList[0];
+  const season = series.seasons[0];
+  const stats = model.computeStats(series, season, 'season');
+  const pad = { top: 44, right: 28, bottom: 44, left: 46 };
+
+  for (const chartType of ['smooth', 'bar']) {
+    for (const yScaleMode of ['fixed', 'auto']) {
+      const ctx = createMockCanvasCtx();
+      const points = chartCore.drawChartCore(ctx, {
+        width: 720,
+        height: 390,
+        stats,
+        series,
+        activeSeason: season,
+        activeArcFilter: null,
+        chartScope: 'season',
+        prefs: {
+          ...model.DEFAULT_CHART_PREFS,
+          chartType,
+          yScaleMode,
+          showValues: true,
+          showAverage: true,
+          showTrend: true,
+          showMax: true,
+          showMin: true
+        },
+        hoveredPointIndex: -1
+      });
+
+      const pills = [
+        ...findDrawnPills(ctx.ops, 'Prom.'),
+        ...findDrawnPills(ctx.ops, '↗'),
+        ...findDrawnPills(ctx.ops, '↘'),
+        ...findDrawnPills(ctx.ops, '→')
+      ];
+      assert.equal(pills.length, 3, `Se esperaban 3 píldoras en ${chartType}/${yScaleMode}`);
+
+      const scoreBoxes = findVisibleScoreBoxes(ctx.ops, pad);
+      assert.ok(scoreBoxes.length >= 6);
+
+      // Ninguna píldora debe tapar ninguna puntuación visible ni tag MÁX/MÍN
+      for (const pill of pills) {
+        for (const sb of scoreBoxes) {
+          assert.equal(
+            chartCanvas.rectOverlapArea(pill.box, sb.box),
+            0,
+            `La píldora "${pill.text}" tapó "${sb.text}" en ${chartType}/${yScaleMode}`
+          );
+        }
+        // Tampoco debe tapar los puntos del gráfico
+        for (const pt of points) {
+          const ptBox = { x: pt.x - 6, y: pt.y - 6, w: 12, h: 12 };
+          assert.equal(
+            chartCanvas.rectOverlapArea(pill.box, ptBox),
+            0,
+            `La píldora "${pill.text}" tapó el punto (${pt.x}, ${pt.y}) en ${chartType}/${yScaleMode}`
+          );
+        }
+      }
+
+      // Ninguna píldora debe tapar a otra píldora
+      for (let i = 0; i < pills.length; i += 1) {
+        for (let j = i + 1; j < pills.length; j += 1) {
+          assert.equal(
+            chartCanvas.rectOverlapArea(pills[i].box, pills[j].box),
+            0,
+            `Las píldoras "${pills[i].text}" y "${pills[j].text}" se solaparon`
+          );
+        }
+      }
+    }
+  }
+});
+
+test('drawChartCore evita tapar la insignia de puntuación cuando hay 1 solo capítulo y respeta padOverride', () => {
+  const state = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's1',
+        title: 'Mini',
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            episodes: [{ id: 'e1', number: 1, title: '', score: 8 }]
+          }
+        ]
+      }
+    ]
+  });
+  const series = state.seriesList[0];
+  const season = series.seasons[0];
+  const stats = model.computeStats(series, season, 'season');
+
+  const ctx = createMockCanvasCtx();
+  const points = chartCore.drawChartCore(ctx, {
+    width: 320,
+    height: 300,
+    stats,
+    series,
+    activeSeason: season,
+    activeArcFilter: null,
+    chartScope: 'season',
+    prefs: { ...model.DEFAULT_CHART_PREFS, showAverage: true },
+    hoveredPointIndex: -1
+  });
+
+  const pills = findDrawnPills(ctx.ops, 'Prom.');
+  const scoreBoxes = findVisibleScoreBoxes(ctx.ops, { top: 44, right: 28, bottom: 44, left: 46 });
+  assert.equal(pills.length, 1);
+  assert.equal(scoreBoxes.length, 1);
+  assert.equal(chartCanvas.rectOverlapArea(pills[0].box, scoreBoxes[0].box), 0);
+  const ptBox = { x: points[0].x - 6, y: points[0].y - 6, w: 12, h: 12 };
+  assert.equal(chartCanvas.rectOverlapArea(pills[0].box, ptBox), 0);
+
+  // Con padOverride de exportación PNG (top: 152), la píldora no debe invadir la cabecera
+  const exportCtx = createMockCanvasCtx();
+  chartCore.drawChartCore(exportCtx, {
+    width: 1280,
+    height: 680,
+    stats,
+    series,
+    activeSeason: season,
+    activeArcFilter: null,
+    chartScope: 'season',
+    prefs: { ...model.DEFAULT_CHART_PREFS, showAverage: true },
+    hoveredPointIndex: -1,
+    padOverride: { top: 152, right: 68, bottom: 78, left: 88 }
+  });
+  const exportPills = findDrawnPills(exportCtx.ops, 'Prom.');
+  assert.equal(exportPills.length, 1);
+  assert.ok(exportPills[0].box.y >= 114);
+});
