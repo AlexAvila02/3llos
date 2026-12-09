@@ -481,4 +481,38 @@ test('selección de 1 o varias temporadas y resolución de nota final funcionan 
   assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'seasons'), 'Toda la serie');
   assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'season'), 'T1: Inicio');
   assert.equal(model.formatSeasonsScopeLabel(series, series.seasons[0], 'series'), 'Toda la serie');
+
+  // Selección manual entre temporada y serie en getEffectiveFinalScore
+  const overrideToSeries = model.getEffectiveFinalScore(series, series.seasons[0], 'season', 'series');
+  assert.equal(overrideToSeries.targetType, 'series');
+  assert.equal(overrideToSeries.score, 9.4);
+  assert.equal(overrideToSeries.badge, 'Serie');
+
+  const overrideToSeason = model.getEffectiveFinalScore(series, series.seasons[1], 'series', 'season');
+  assert.equal(overrideToSeason.targetType, 'season');
+  assert.equal(overrideToSeason.score, 9.1);
+  assert.equal(overrideToSeason.badge, 'T2');
+
+  // Independencia entre nota de temporada y nota de serie cuando hay 1 sola temporada
+  const singleSeasonOnly = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's-single',
+        title: 'Mini',
+        finalScore: 9.5,
+        seasons: [
+          {
+            id: 'ts1',
+            number: 1,
+            finalScore: 8.2,
+            episodes: [{ id: 'es1', number: 1, title: '', score: 8 }]
+          }
+        ]
+      }
+    ]
+  }).seriesList[0];
+  assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'season').score, 8.2);
+  assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'series').score, 9.5);
+  assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'season', 'series').score, 9.5);
+  assert.equal(model.getEffectiveFinalScore(singleSeasonOnly, singleSeasonOnly.seasons[0], 'series', 'season').score, 8.2);
 });

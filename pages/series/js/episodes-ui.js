@@ -139,7 +139,7 @@
       el.chartExportPngBtn.disabled = isCompareScope ? !compareHasData : stats.scopeRated.length === 0;
     }
 
-    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope);
+    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
 
     if (arcsUi) {
       arcsUi.renderArcsBar(ctx, stats, series, activeSeason);
@@ -152,24 +152,53 @@
   }
 
   /**
-   * Actualiza la apariencia visual y el valor del campo de nota final según el alcance activo.
+   * Actualiza la apariencia visual, los botones de ámbito y el valor del campo de nota final.
    */
-  function syncSeriesFinalScoreUi(el, series, activeSeason, chartScope = 'season') {
+  function syncSeriesFinalScoreUi(el, series, activeSeason, chartScope = 'season', finalScoreTarget = 'auto') {
     if (!el.seriesFinalScoreInput) return;
-    const resolved = model.getEffectiveFinalScore(series, activeSeason, chartScope);
+    const resolved = model.getEffectiveFinalScore(series, activeSeason, chartScope, finalScoreTarget);
     const rated = model.isRated(resolved.score);
+    const selectedSeasons = model.getSelectedSeasons(series, activeSeason, chartScope);
+    const seasonForBtn = (resolved.targetType === 'season' && resolved.season)
+      ? resolved.season
+      : (chartScope === 'seasons' && selectedSeasons.length === 1 ? selectedSeasons[0] : activeSeason)
+        || (Array.isArray(series?.seasons) ? series.seasons[0] : null);
+    const seasonTitle = seasonForBtn ? model.getSeasonLabel(seasonForBtn, false) : 'la temporada actual';
+
     if (document.activeElement !== el.seriesFinalScoreInput) {
       el.seriesFinalScoreInput.value = rated ? String(resolved.score) : '';
     }
-    if (el.seriesFinalScoreScope) {
-      el.seriesFinalScoreScope.textContent = resolved.badge;
-      el.seriesFinalScoreScope.title = resolved.targetType === 'season'
-        ? `Nota final correspondiente a ${model.getSeasonLabel(resolved.season || activeSeason, false)}`
-        : 'Nota final general de la serie';
+
+    if (el.seriesFinalScoreSeasonBtn) {
+      const isSeasonActive = resolved.targetType === 'season';
+      el.seriesFinalScoreSeasonBtn.textContent = seasonForBtn ? `T${seasonForBtn.number}` : 'Temp';
+      el.seriesFinalScoreSeasonBtn.classList.toggle('active', isSeasonActive);
+      el.seriesFinalScoreSeasonBtn.classList.toggle('has-score', model.isRated(seasonForBtn?.finalScore));
+      el.seriesFinalScoreSeasonBtn.setAttribute('aria-pressed', String(isSeasonActive));
+      el.seriesFinalScoreSeasonBtn.title = `Nota final de ${seasonTitle}`;
     }
+
+    if (el.seriesFinalScoreSeriesBtn) {
+      const isSeriesActive = resolved.targetType === 'series';
+      el.seriesFinalScoreSeriesBtn.classList.toggle('active', isSeriesActive);
+      el.seriesFinalScoreSeriesBtn.classList.toggle('has-score', model.isRated(series?.finalScore));
+      el.seriesFinalScoreSeriesBtn.setAttribute('aria-pressed', String(isSeriesActive));
+      el.seriesFinalScoreSeriesBtn.title = 'Nota final general de toda la serie';
+    }
+
     el.seriesFinalScoreInput.className = `series-final-score-input ${model.getScoreColorClass(resolved.score)}`;
+    el.seriesFinalScoreInput.setAttribute(
+      'aria-label',
+      resolved.targetType === 'season'
+        ? `Nota final de ${seasonTitle} (0 a 10)`
+        : 'Nota final de toda la serie (0 a 10)'
+    );
+
     if (el.seriesFinalScoreClearBtn) {
       el.seriesFinalScoreClearBtn.hidden = !rated;
+      el.seriesFinalScoreClearBtn.title = resolved.targetType === 'season'
+        ? `Quitar nota final de ${seasonTitle}`
+        : 'Quitar nota final de la serie';
     }
   }
 
@@ -190,6 +219,7 @@
           ctx.playUiPop();
           state.activeSeriesId = item.id;
           ctx.activeArcFilter = null;
+          ctx.finalScoreTarget = 'auto';
           if (ctx.hiddenCompareSegments) ctx.hiddenCompareSegments.clear();
           ctx.internalCompareHover = null;
           ctx.hoveredPointIndex = -1;
@@ -203,7 +233,7 @@
     if (el.seriesTitleInput.value !== series.title && document.activeElement !== el.seriesTitleInput) {
       el.seriesTitleInput.value = series.title;
     }
-    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope);
+    syncSeriesFinalScoreUi(el, series, activeSeason, state.chartScope, ctx.finalScoreTarget);
 
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 

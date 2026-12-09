@@ -188,7 +188,24 @@
           </div>
           <div class="series-final-score-box" id="series-final-score-box">
             <label for="series-final-score-input" class="series-final-score-label" id="series-final-score-label">Nota final</label>
-            <span class="series-final-score-scope" id="series-final-score-scope">T1</span>
+            <div class="series-final-score-scope-switch" role="group" aria-label="Elegir si la nota final es para la temporada o la serie">
+              <button
+                type="button"
+                class="series-final-score-scope-btn active"
+                id="series-final-score-season-btn"
+                data-final-target="season"
+                aria-pressed="true"
+                title="Dar nota final a la temporada actual"
+              >T1</button>
+              <button
+                type="button"
+                class="series-final-score-scope-btn"
+                id="series-final-score-series-btn"
+                data-final-target="series"
+                aria-pressed="false"
+                title="Dar nota final general a toda la serie"
+              >Serie</button>
+            </div>
             <div class="series-final-score-controls">
               <input
                 type="number"

@@ -150,6 +150,7 @@
     const hasFinalScore = model.isRated(effectiveFinal.score);
     const finalText = `Nota final: ${hasFinalScore ? model.formatScore(effectiveFinal.score) : '—'}`;
 
+    const headerCenterY = 52;
     c.font = '700 17px system-ui, -apple-system, sans-serif';
     c.textBaseline = 'middle';
     const finalW = c.measureText(finalText).width;
@@ -158,43 +159,57 @@
     const avgW = c.measureText(avgText).width;
     const metricsTotalW = avgW + sepW + finalW;
 
-    c.font = '600 14px system-ui, -apple-system, sans-serif';
-    const scopeW = c.measureText(scopeLabel).width;
-    const rightColW = Math.max(metricsTotalW, scopeW);
-
     c.textAlign = 'right';
-    c.font = '700 17px system-ui, -apple-system, sans-serif';
     c.fillStyle = hasFinalScore ? model.getScoreHexColor(effectiveFinal.score) : 'rgba(238, 242, 248, 0.55)';
-    c.fillText(finalText, width - 48, 39);
+    c.fillText(finalText, width - 48, headerCenterY);
 
     c.fillStyle = 'rgba(238, 242, 248, 0.35)';
-    c.fillText(sepText, width - 48 - finalW, 39);
+    c.fillText(sepText, width - 48 - finalW, headerCenterY);
 
     c.fillStyle = '#7dd3fc';
-    c.fillText(avgText, width - 48 - finalW - sepW, 39);
+    c.fillText(avgText, width - 48 - finalW - sepW, headerCenterY);
 
-    c.fillStyle = 'rgba(238, 242, 248, 0.72)';
-    c.font = '600 14px system-ui, -apple-system, sans-serif';
-    c.fillText(scopeLabel, width - 48, 66);
+    const maxHeaderLeftW = Math.max(200, width - 96 - metricsTotalW - 32);
+    const titleSuffix = scopeLabel && scopeLabel !== 'Toda la serie' ? scopeLabel : '';
+    const titleBaselineY = 62;
 
-    const maxTitleW = Math.max(200, width - 96 - rightColW - 32);
-    c.fillStyle = '#eef2f8';
-    c.font = '800 30px system-ui, -apple-system, sans-serif';
     c.textAlign = 'left';
-    c.fillText(cc.fitCanvasText(c, title, maxTitleW), 48, 52);
+    c.textBaseline = 'alphabetic';
+    if (titleSuffix) {
+      c.font = '700 22px system-ui, -apple-system, sans-serif';
+      const maxSuffixW = Math.min(c.measureText(titleSuffix).width, Math.floor(maxHeaderLeftW * 0.48));
+      const fittedSuffix = cc.fitCanvasText(c, titleSuffix, maxSuffixW);
+      const suffixW = c.measureText(fittedSuffix).width;
+      const gap = 12;
+
+      c.font = '800 30px system-ui, -apple-system, sans-serif';
+      const fittedTitle = cc.fitCanvasText(c, title, Math.max(120, maxHeaderLeftW - suffixW - gap));
+      const titleW = c.measureText(fittedTitle).width;
+
+      c.fillStyle = '#eef2f8';
+      c.fillText(fittedTitle, 48, titleBaselineY);
+
+      c.font = '700 22px system-ui, -apple-system, sans-serif';
+      c.fillStyle = 'rgba(238, 242, 248, 0.72)';
+      c.fillText(fittedSuffix, 48 + titleW + gap, titleBaselineY);
+    } else {
+      c.fillStyle = '#eef2f8';
+      c.font = '800 30px system-ui, -apple-system, sans-serif';
+      c.fillText(cc.fitCanvasText(c, title, maxHeaderLeftW), 48, titleBaselineY);
+    }
 
     // Marco interior del gráfico
     c.fillStyle = 'rgba(0, 0, 0, 0.26)';
     c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
     c.lineWidth = 1.5;
-    cc.drawRoundedRect(c, 36, 98, width - 72, height - 134, 18);
+    cc.drawRoundedRect(c, 36, 94, width - 72, height - 130, 18);
     c.fill();
     c.stroke();
 
     const prefs = appCtx.chartPrefs || model.DEFAULT_CHART_PREFS;
     if (isCompareScope) {
       let legendX = 56;
-      const legendY = 112;
+      const legendY = 108;
       compareResolved.items.forEach((item) => {
         const text = `${item.label} · ${item.avgScore !== null ? item.avgScore.toFixed(2) : '—'}`;
         c.font = '700 12px system-ui, -apple-system, sans-serif';
@@ -218,7 +233,7 @@
         alignMode: appCtx.compareInternalAlign || 'episode',
         prefs,
         hoverState: null,
-        padOverride: { top: 148, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 144, right: 68, bottom: 78, left: 88 }
       });
     } else {
       core.drawChartCore(c, {
@@ -231,7 +246,7 @@
         chartScope: appCtx.state.chartScope,
         prefs,
         hoveredPointIndex: -1,
-        padOverride: { top: 138, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 134, right: 68, bottom: 78, left: 88 }
       });
     }
 

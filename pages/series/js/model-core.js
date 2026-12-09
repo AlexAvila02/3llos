@@ -483,21 +483,23 @@
   }
 
   /**
-   * Resuelve qué nota final corresponde editar y mostrar según el alcance activo.
+   * Resuelve qué nota final corresponde editar y mostrar según el alcance activo
+   * o la selección explícita del usuario ('auto', 'season', 'series').
    */
-  function getEffectiveFinalScore(series, activeSeason, chartScope) {
+  function getEffectiveFinalScore(series, activeSeason, chartScope, targetOverride = 'auto') {
     const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
     const selected = getSelectedSeasons(series, activeSeason, chartScope);
-    const isSingleSeasonView = chartScope === 'season' || (chartScope === 'seasons' && selected.length === 1);
+    const autoSingleSeason = chartScope === 'season' || (chartScope === 'seasons' && selected.length === 1);
+    const useSeasonTarget = targetOverride === 'season'
+      ? true
+      : (targetOverride === 'series' ? false : autoSingleSeason);
 
-    if (isSingleSeasonView) {
-      const targetSeason = selected[0] || activeSeason;
+    if (useSeasonTarget) {
+      const singleSelectedSeason = chartScope === 'seasons' && selected.length === 1 ? selected[0] : null;
+      const targetSeason = singleSelectedSeason || activeSeason || selected[0] || seasons[0];
       const rawScore = targetSeason ? targetSeason.finalScore : null;
-      const resolvedScore = (!isRated(rawScore) && seasons.length === 1 && isRated(series?.finalScore))
-        ? series.finalScore
-        : (isRated(rawScore) ? rawScore : null);
       return {
-        score: resolvedScore,
+        score: isRated(rawScore) ? rawScore : null,
         targetType: 'season',
         season: targetSeason || null,
         badge: targetSeason ? `T${targetSeason.number}` : 'Temp'

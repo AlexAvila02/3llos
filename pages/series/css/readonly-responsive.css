@@ -101,6 +101,10 @@ body.read-only .episode-row {
 }
 
 @media (max-width: 480px) {
+  .series-final-score-box {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
   .kpi-grid {
     grid-template-columns: 1fr;
   }

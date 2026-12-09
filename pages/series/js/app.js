@@ -48,6 +48,7 @@
       chartPoints: [],
       hoveredPointIndex: -1,
       activeArcFilter: null,
+      finalScoreTarget: 'auto',
       compareInternalMode: 'seasons',
       compareInternalAlign: 'episode',
       hiddenCompareSegments: new Set(),
@@ -308,6 +309,7 @@
           ctx.state.activeSeriesId = options.seriesId;
         }
         ctx.activeArcFilter = null;
+        ctx.finalScoreTarget = 'auto';
         ctx.hiddenCompareSegments.clear();
         ctx.internalCompareHover = null;
         ctx.hoveredPointIndex = -1;

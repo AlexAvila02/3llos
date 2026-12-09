@@ -347,18 +347,32 @@
 
     const applyEffectiveFinalScore = (nextVal) => {
       const { series, season } = ctx.getActiveContext();
-      const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope);
+      const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope, ctx.finalScoreTarget);
       if (resolved.targetType === 'season' && resolved.season) {
         resolved.season.finalScore = nextVal;
-        if (series.seasons.length === 1) {
-          series.finalScore = nextVal;
-        }
       } else {
         series.finalScore = nextVal;
       }
-      episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope);
+      episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope, ctx.finalScoreTarget);
       ctx.saveState();
     };
+
+    const setFinalScoreTarget = (target) => {
+      const { series, season } = ctx.getActiveContext();
+      const current = model.getEffectiveFinalScore(series, season, ctx.state.chartScope, ctx.finalScoreTarget);
+      if (current.targetType === target && ctx.finalScoreTarget === target) return;
+      ctx.playUiPop();
+      ctx.finalScoreTarget = target;
+      episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope, ctx.finalScoreTarget);
+    };
+
+    if (el.seriesFinalScoreSeasonBtn) {
+      el.seriesFinalScoreSeasonBtn.addEventListener('click', () => setFinalScoreTarget('season'));
+    }
+
+    if (el.seriesFinalScoreSeriesBtn) {
+      el.seriesFinalScoreSeriesBtn.addEventListener('click', () => setFinalScoreTarget('series'));
+    }
 
     if (el.seriesFinalScoreInput) {
       el.seriesFinalScoreInput.addEventListener('input', (e) => {
@@ -378,9 +392,9 @@
 
       el.seriesFinalScoreInput.addEventListener('blur', () => {
         const { series, season } = ctx.getActiveContext();
-        const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope);
+        const resolved = model.getEffectiveFinalScore(series, season, ctx.state.chartScope, ctx.finalScoreTarget);
         el.seriesFinalScoreInput.value = model.isRated(resolved.score) ? String(resolved.score) : '';
-        episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope);
+        episodesUi.syncSeriesFinalScoreUi(el, series, season, ctx.state.chartScope, ctx.finalScoreTarget);
       });
     }
 
@@ -423,6 +437,7 @@
       });
       ctx.state.activeSeriesId = seriesId;
       ctx.activeArcFilter = null;
+      ctx.finalScoreTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -441,6 +456,7 @@
       ctx.state.seriesList = ctx.state.seriesList.filter((item) => item.id !== series.id);
       ctx.state.activeSeriesId = ctx.state.seriesList[0].id;
       ctx.activeArcFilter = null;
+      ctx.finalScoreTarget = 'auto';
       ctx.hiddenCompareSegments.clear();
       ctx.internalCompareHover = null;
       ctx.hoveredPointIndex = -1;
@@ -594,6 +610,7 @@
       if (ctx.state.chartScope === scope) return;
       ctx.playUiPop();
       ctx.state.chartScope = scope;
+      ctx.finalScoreTarget = 'auto';
       ctx.hoveredPointIndex = -1;
       ctx.internalCompareHover = null;
       if (el.chartTooltip) el.chartTooltip.hidden = true;
