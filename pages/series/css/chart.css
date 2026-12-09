@@ -121,12 +121,20 @@
 .dot-ma { background: #facc15; }
 .dot-values { background: #e2e8f0; }
 .dot-segments { background: conic-gradient(#f472b6, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6); }
+.dot-season-prefix { background: #818cf8; }
 
 .chart-toggle-btn.is-segments.active {
   color: #f8fafc;
   background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(56, 189, 248, 0.16), rgba(52, 211, 153, 0.14));
   border-color: rgba(192, 132, 252, 0.5);
 }
+
+.chart-toggle-btn.is-season-prefix.active {
+  color: #c7d2fe;
+  background: rgba(129, 140, 248, 0.16);
+  border-color: rgba(129, 140, 248, 0.48);
+}
+.chart-toggle-btn.is-season-prefix.active .toggle-dot { box-shadow: 0 0 8px rgba(129, 140, 248, 0.85); }
 
 .chart-toggle-btn.is-max.active {
   color: #fde68a;

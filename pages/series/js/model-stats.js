@@ -22,6 +22,7 @@
       showMovingAvg: typeof src.showMovingAvg === 'boolean' ? src.showMovingAvg : defaults.showMovingAvg,
       showValues: typeof src.showValues === 'boolean' ? src.showValues : defaults.showValues,
       showSegments: typeof src.showSegments === 'boolean' ? src.showSegments : defaults.showSegments,
+      showSeasonPrefix: typeof src.showSeasonPrefix === 'boolean' ? src.showSeasonPrefix : defaults.showSeasonPrefix,
       chartType: ['smooth', 'line', 'bar'].includes(src.chartType) ? src.chartType : defaults.chartType,
       yScaleMode: ['fixed', 'auto'].includes(src.yScaleMode) ? src.yScaleMode : defaults.yScaleMode
     };
@@ -183,6 +184,7 @@
           arcName: arc ? arc.name : '',
           arcColor: arc ? arc.color : '',
           number: ep.number,
+          seriesNumber: ep.number,
           title: ep.title,
           score: ep.score
         });
@@ -194,6 +196,8 @@
     const allArcSummaries = [];
     let totalSeriesEpisodes = 0;
     let seasonsWithRatings = 0;
+    let seriesNumberOffset = 0;
+    let prevMaxSeriesNumber = 0;
 
     series.seasons.forEach((sea, seaIdx) => {
       totalSeriesEpisodes += sea.episodes.length;
@@ -202,7 +206,22 @@
       const arcMap = new Map((sea.arcs || []).map((arc) => [arc.id, arc]));
       const seaRatedPoints = [];
 
+      // Si una temporada reinicia la numeración (p. ej. 1..N), acumulamos el desplazamiento para mantener orden numérico continuo
+      const firstEpNum = sea.episodes.length > 0
+        ? Math.min(...sea.episodes.map((ep) => ep.number))
+        : 1;
+      if (seaIdx > 0 && firstEpNum <= prevMaxSeriesNumber) {
+        seriesNumberOffset = prevMaxSeriesNumber;
+      } else {
+        seriesNumberOffset = 0;
+      }
+
+      let seaMaxSeriesNum = prevMaxSeriesNumber;
       sea.episodes.forEach((ep) => {
+        const seriesNumber = seriesNumberOffset + ep.number;
+        if (seriesNumber > seaMaxSeriesNum) {
+          seaMaxSeriesNum = seriesNumber;
+        }
         if (core.isRated(ep.score)) {
           const arc = ep.arcId ? arcMap.get(ep.arcId) : null;
           const pt = {
@@ -215,6 +234,7 @@
             arcName: arc ? arc.name : '',
             arcColor: arc ? arc.color : '',
             number: ep.number,
+            seriesNumber,
             title: ep.title,
             score: ep.score
           };
@@ -222,6 +242,7 @@
           allRated.push(pt);
         }
       });
+      prevMaxSeriesNumber = seaMaxSeriesNum;
 
       if (seaRatedPoints.length > 0) seasonsWithRatings += 1;
 

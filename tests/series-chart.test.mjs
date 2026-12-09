@@ -325,3 +325,70 @@ test('drawChartCore evita tapar la insignia de puntuación cuando hay 1 solo cap
   assert.equal(exportPills.length, 1);
   assert.ok(exportPills[0].box.y >= 114);
 });
+
+test('drawChartCore usa orden numérico Cap N por defecto y muestra T#·C# solo cuando showSeasonPrefix está activo', () => {
+  const state = model.sanitizeState({
+    seriesList: [
+      {
+        id: 's1',
+        title: 'Multi Temp',
+        seasons: [
+          {
+            id: 't1',
+            number: 1,
+            episodes: [
+              { id: 'e1', number: 1, title: '', score: 8 },
+              { id: 'e2', number: 2, title: '', score: 9 }
+            ]
+          },
+          {
+            id: 't2',
+            number: 2,
+            episodes: [
+              { id: 'e3', number: 1, title: '', score: 7.5 }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+
+  const series = state.seriesList[0];
+  const season = series.seasons[0];
+  const statsSeries = model.computeStats(series, season, 'series');
+  const pad = { top: 44, right: 28, bottom: 44, left: 46 };
+  const plotBottom = 390 - pad.bottom;
+  const extractXLabels = (ops) => ops
+    .filter((op) => op.type === 'fillText' && Math.abs(op.y - (plotBottom + 12)) < 0.5)
+    .map((op) => op.text);
+
+  // Por defecto (showSeasonPrefix: false), usa orden numérico continuo (Cap 1, Cap 2, Cap 3)
+  const ctxDefault = createMockCanvasCtx();
+  chartCore.drawChartCore(ctxDefault, {
+    width: 720,
+    height: 390,
+    stats: statsSeries,
+    series,
+    activeSeason: season,
+    activeArcFilter: null,
+    chartScope: 'series',
+    prefs: { ...model.DEFAULT_CHART_PREFS },
+    hoveredPointIndex: -1
+  });
+  assert.deepEqual(extractXLabels(ctxDefault.ops), ['Cap 1', 'Cap 2', 'Cap 3']);
+
+  // Con showSeasonPrefix: true, muestra el formato T#·C#
+  const ctxSeasonPrefix = createMockCanvasCtx();
+  chartCore.drawChartCore(ctxSeasonPrefix, {
+    width: 720,
+    height: 390,
+    stats: statsSeries,
+    series,
+    activeSeason: season,
+    activeArcFilter: null,
+    chartScope: 'series',
+    prefs: { ...model.DEFAULT_CHART_PREFS, showSeasonPrefix: true },
+    hoveredPointIndex: -1
+  });
+  assert.deepEqual(extractXLabels(ctxSeasonPrefix.ops), ['T1·C1', 'T1·C2', 'T2·C1']);
+});

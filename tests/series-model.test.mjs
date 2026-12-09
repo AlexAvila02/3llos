@@ -105,6 +105,7 @@ test('computeStats y computeProfileSummaryClient calculan promedios y extremos c
   assert.equal(stats.seriesAvg, (7 + 9.5 + 8.5) / 3);
   assert.equal(stats.maxScore, 9.5);
   assert.equal(stats.minScore, 7);
+  assert.deepEqual(stats.allRated.map((p) => p.seriesNumber), [1, 2, 4]);
 
   const summary = model.computeProfileSummaryClient('arroz', 'Arroz', state, '2026-01-01', '2026-01-02');
   assert.equal(summary.seriesCount, 1);
@@ -155,8 +156,12 @@ test('computeLinearTrend, computeMovingAverage, computeAnalytics y sanitizeChart
   assert.equal(prefs.showMax, false);
   assert.equal(prefs.showMin, true);
   assert.equal(prefs.showTrend, true);
+  assert.equal(prefs.showSeasonPrefix, false);
   assert.equal(prefs.chartType, 'bar');
   assert.equal(prefs.yScaleMode, 'fixed');
+
+  const prefsWithSeason = model.sanitizeChartPrefs({ showSeasonPrefix: true });
+  assert.equal(prefsWithSeason.showSeasonPrefix, true);
 });
 
 test('normalizeSeriesTitle, buildSeriesCatalog, groupSharedSeries y computeHeadToHead funcionan correctamente', () => {

@@ -18,6 +18,7 @@
     showMovingAvg: false,
     showValues: false,
     showSegments: true,
+    showSeasonPrefix: false,
     chartType: 'smooth', // 'smooth' | 'line' | 'bar'
     yScaleMode: 'fixed'  // 'fixed' (0-10) | 'auto'
   });

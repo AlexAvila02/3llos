@@ -464,9 +464,12 @@
 
     points.forEach((p, idx) => {
       if (idx % step === 0 || idx === points.length - 1) {
-        const xLabel = isSeriesScope
+        const displayEpNum = isSeriesScope && Number.isFinite(p.data.seriesNumber)
+          ? p.data.seriesNumber
+          : p.data.number;
+        const xLabel = prefs.showSeasonPrefix
           ? `T${p.data.seasonNumber}·C${p.data.number}`
-          : `Cap ${p.data.number}`;
+          : `Cap ${displayEpNum}`;
         canvasCtx.fillStyle = idx === hoveredPointIndex
           ? '#ffffff'
           : 'rgba(238, 242, 248, 0.55)';
