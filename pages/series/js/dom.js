@@ -10,6 +10,8 @@
       seriesTabs: document.getElementById('series-tabs'),
       addSeriesBtn: document.getElementById('add-series-btn'),
       seriesTitleInput: document.getElementById('series-title-input'),
+      seriesFinalScoreInput: document.getElementById('series-final-score-input'),
+      seriesFinalScoreClearBtn: document.getElementById('series-final-score-clear-btn'),
       deleteSeriesBtn: document.getElementById('delete-series-btn'),
       seasonTabs: document.getElementById('season-tabs'),
       addSeasonBtn: document.getElementById('add-season-btn'),

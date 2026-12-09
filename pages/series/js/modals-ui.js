@@ -47,6 +47,10 @@
       el.seriesTitleInput.readOnly = ro;
       el.seriesTitleInput.tabIndex = ro ? -1 : 0;
     }
+    if (el.seriesFinalScoreInput) {
+      el.seriesFinalScoreInput.readOnly = ro;
+      el.seriesFinalScoreInput.tabIndex = ro ? -1 : 0;
+    }
     if (el.chartEmptyHint) {
       el.chartEmptyHint.textContent = ro
         ? 'Este usuario todavía no puntuó capítulos en esta vista.'

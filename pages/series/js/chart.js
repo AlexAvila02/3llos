@@ -107,50 +107,51 @@
 
     cc.drawExportBackdrop(c, width, height);
 
-    // Cabecera del PNG
+    // Cabecera del PNG: solo nombre de la serie, promedio y nota final
     const isSeriesScope = appCtx.state.chartScope === 'series';
     const title = (series.title || 'Serie sin título').trim();
-    const scopeText = isCompareScope
-      ? `Comparativa de ${compareResolved.effectiveMode === 'arcs' ? 'arcos' : 'temporadas'} · ${compareResolved.items.length} elementos`
-      : (isSeriesScope
-        ? `Toda la serie · ${stats.allRated.length} capítulos puntuados`
-        : `${model.getSeasonLabel(season, false)} · ${stats.seasonRated.length} capítulos puntuados`);
     const activeAvg = isSeriesScope || isCompareScope ? stats.seriesAvg : stats.seasonAvg;
-    const userLabel = appCtx.viewedProfile ? `@${appCtx.viewedProfile.slug}` : 'Series Tracker';
+    const avgText = `Prom: ${activeAvg !== null ? activeAvg.toFixed(2) : '—'}`;
+    const hasFinalScore = model.isRated(series.finalScore);
+    const finalText = `Nota final: ${hasFinalScore ? model.formatScore(series.finalScore) : '—'}`;
 
+    const headerCenterY = 52;
+    c.font = '700 17px system-ui, -apple-system, sans-serif';
+    c.textBaseline = 'middle';
+    const finalW = c.measureText(finalText).width;
+    const sepText = '   ·   ';
+    const sepW = c.measureText(sepText).width;
+    const avgW = c.measureText(avgText).width;
+    const metricsTotalW = avgW + sepW + finalW;
+
+    c.textAlign = 'right';
+    c.fillStyle = hasFinalScore ? model.getScoreHexColor(series.finalScore) : 'rgba(238, 242, 248, 0.55)';
+    c.fillText(finalText, width - 48, headerCenterY);
+
+    c.fillStyle = 'rgba(238, 242, 248, 0.35)';
+    c.fillText(sepText, width - 48 - finalW, headerCenterY);
+
+    c.fillStyle = '#7dd3fc';
+    c.fillText(avgText, width - 48 - finalW - sepW, headerCenterY);
+
+    const maxTitleW = Math.max(200, width - 96 - metricsTotalW - 32);
     c.fillStyle = '#eef2f8';
     c.font = '800 30px system-ui, -apple-system, sans-serif';
     c.textAlign = 'left';
-    c.textBaseline = 'top';
-    c.fillText(title, 48, 34);
-
-    c.fillStyle = 'rgba(238, 242, 248, 0.62)';
-    c.font = '600 15px system-ui, -apple-system, sans-serif';
-    c.fillText(`${scopeText} · ${userLabel}`, 48, 72);
-
-    // Resumen en esquina superior derecha
-    const summaryText = `Prom: ${activeAvg !== null ? activeAvg.toFixed(2) : '—'}   ·   Máx: ${model.formatScore(stats.maxScore)}   ·   Mín: ${model.formatScore(stats.minScore)}`;
-    c.textAlign = 'right';
-    c.fillStyle = '#7dd3fc';
-    c.font = '700 15px system-ui, -apple-system, sans-serif';
-    c.fillText(summaryText, width - 48, 44);
-
-    c.fillStyle = 'rgba(238, 242, 248, 0.42)';
-    c.font = '600 12px system-ui, -apple-system, sans-serif';
-    c.fillText('Papubanda · Series Tracker', width - 48, 72);
+    c.fillText(cc.fitCanvasText(c, title, maxTitleW), 48, headerCenterY);
 
     // Marco interior del gráfico
     c.fillStyle = 'rgba(0, 0, 0, 0.26)';
     c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
     c.lineWidth = 1.5;
-    cc.drawRoundedRect(c, 36, 112, width - 72, height - 148, 18);
+    cc.drawRoundedRect(c, 36, 94, width - 72, height - 130, 18);
     c.fill();
     c.stroke();
 
     const prefs = appCtx.chartPrefs || model.DEFAULT_CHART_PREFS;
     if (isCompareScope) {
       let legendX = 56;
-      const legendY = 126;
+      const legendY = 108;
       compareResolved.items.forEach((item) => {
         const text = `${item.label} · ${item.avgScore !== null ? item.avgScore.toFixed(2) : '—'}`;
         c.font = '700 12px system-ui, -apple-system, sans-serif';
@@ -174,7 +175,7 @@
         alignMode: appCtx.compareInternalAlign || 'episode',
         prefs,
         hoverState: null,
-        padOverride: { top: 162, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 144, right: 68, bottom: 78, left: 88 }
       });
     } else {
       core.drawChartCore(c, {
@@ -187,7 +188,7 @@
         chartScope: appCtx.state.chartScope,
         prefs,
         hoveredPointIndex: -1,
-        padOverride: { top: 152, right: 68, bottom: 78, left: 88 }
+        padOverride: { top: 134, right: 68, bottom: 78, left: 88 }
       });
     }
 

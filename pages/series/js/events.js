@@ -345,6 +345,46 @@
       }
     });
 
+    if (el.seriesFinalScoreInput) {
+      el.seriesFinalScoreInput.addEventListener('input', (e) => {
+        if (ctx.isReadOnly()) return;
+        const { series } = ctx.getActiveContext();
+        const raw = e.target.value.trim();
+        if (raw === '') {
+          series.finalScore = null;
+          episodesUi.syncSeriesFinalScoreUi(el, series);
+          ctx.saveState();
+          return;
+        }
+        const normalizedText = raw.replace(',', '.');
+        if (normalizedText === '.') return;
+        const val = model.normalizeScore(normalizedText);
+        if (val !== null) {
+          series.finalScore = val;
+          episodesUi.syncSeriesFinalScoreUi(el, series);
+          ctx.saveState();
+        }
+      });
+
+      el.seriesFinalScoreInput.addEventListener('blur', () => {
+        const { series } = ctx.getActiveContext();
+        el.seriesFinalScoreInput.value = model.isRated(series.finalScore) ? String(series.finalScore) : '';
+        episodesUi.syncSeriesFinalScoreUi(el, series);
+      });
+    }
+
+    if (el.seriesFinalScoreClearBtn) {
+      el.seriesFinalScoreClearBtn.addEventListener('click', () => {
+        if (ctx.isReadOnly()) return;
+        ctx.playUiPop();
+        const { series } = ctx.getActiveContext();
+        series.finalScore = null;
+        el.seriesFinalScoreInput.value = '';
+        episodesUi.syncSeriesFinalScoreUi(el, series);
+        ctx.saveState();
+      });
+    }
+
     el.addSeriesBtn.addEventListener('click', () => {
       if (ctx.isReadOnly()) return;
       ctx.playUiPop();
@@ -354,6 +394,7 @@
       ctx.state.seriesList.push({
         id: seriesId,
         title: `Nueva Serie ${nextIdx}`,
+        finalScore: null,
         activeSeasonId: seasonId,
         seasons: [
           {

@@ -135,6 +135,30 @@
               autocomplete="off"
             >
           </div>
+          <div class="series-final-score-box" id="series-final-score-box">
+            <label for="series-final-score-input" class="series-final-score-label">Nota final</label>
+            <div class="series-final-score-controls">
+              <input
+                type="number"
+                id="series-final-score-input"
+                class="series-final-score-input score-unrated"
+                min="0"
+                max="10"
+                step="0.1"
+                inputmode="decimal"
+                placeholder="—"
+                aria-label="Nota final de la serie (0 a 10)"
+              >
+              <button
+                type="button"
+                class="series-final-score-clear edit-only"
+                id="series-final-score-clear-btn"
+                title="Quitar nota final"
+                aria-label="Quitar nota final"
+                hidden
+              >×</button>
+            </div>
+          </div>
           <button type="button" class="btn-secondary series-compare-btn" id="compare-current-series-btn" title="Comparar esta serie con las demás">
             ⚖️ Comparar esta serie
           </button>

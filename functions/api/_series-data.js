@@ -63,6 +63,7 @@ export function createEmptyTrackerData() {
       {
         id: series1Id,
         title: 'Mi primera serie',
+        finalScore: null,
         activeSeasonId: season1Id,
         seasons: [
           {
@@ -166,6 +167,7 @@ export function sanitizeTrackerData(raw) {
     return {
       id: seriesId,
       title,
+      finalScore: normalizeScore(src.finalScore),
       activeSeasonId: hasActiveSeason ? src.activeSeasonId : seasons[0].id,
       seasons
     };

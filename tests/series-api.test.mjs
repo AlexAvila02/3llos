@@ -222,6 +222,7 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
       {
         id: 's1',
         title: 'Arcane',
+        finalScore: '9,25',
         activeSeasonId: 't1',
         seasons: [
           {
@@ -262,7 +263,9 @@ test('Flujo completo de Series API: register, list, get, put, login y logout', a
     params: { username: 'calipso' }
   });
   const afterPutBody = await afterPutGet.json();
-  const savedSeason = afterPutBody.profile.data.seriesList[0].seasons[0];
+  const savedSeries = afterPutBody.profile.data.seriesList[0];
+  const savedSeason = savedSeries.seasons[0];
+  assert.equal(savedSeries.finalScore, 9.25);
   assert.equal(savedSeason.name, 'Acto I');
   assert.equal(savedSeason.color, '#f472b6');
   assert.equal(savedSeason.arcs.length, 1);

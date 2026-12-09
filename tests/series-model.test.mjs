@@ -47,6 +47,7 @@ test('sanitizeState repara estructuras incompletas sin perder notas válidas', (
       {
         id: 's1',
         title: 'Breaking Bad',
+        finalScore: '9,75',
         seasons: [
           {
             id: 't1',
@@ -64,8 +65,10 @@ test('sanitizeState repara estructuras incompletas sin perder notas válidas', (
   assert.equal(repaired.activeSeriesId, 's1');
   assert.equal(repaired.chartScope, 'season');
   assert.equal(repaired.episodeFilter, 'rated');
+  assert.equal(repaired.seriesList[0].finalScore, 9.75);
   assert.equal(repaired.seriesList[0].seasons[0].episodes[0].score, 9.5);
   assert.equal(repaired.seriesList[0].seasons[0].episodes[1].score, 0);
+  assert.equal(fallback.seriesList[0].finalScore, null);
 });
 
 test('computeStats y computeProfileSummaryClient calculan promedios y extremos correctamente', () => {

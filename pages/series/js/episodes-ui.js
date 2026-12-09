@@ -134,6 +134,21 @@
   }
 
   /**
+   * Actualiza la apariencia visual y el valor del campo de nota final de la serie activa.
+   */
+  function syncSeriesFinalScoreUi(el, series) {
+    if (!el.seriesFinalScoreInput) return;
+    const rated = model.isRated(series.finalScore);
+    if (document.activeElement !== el.seriesFinalScoreInput) {
+      el.seriesFinalScoreInput.value = rated ? String(series.finalScore) : '';
+    }
+    el.seriesFinalScoreInput.className = `series-final-score-input ${model.getScoreColorClass(series.finalScore)}`;
+    if (el.seriesFinalScoreClearBtn) {
+      el.seriesFinalScoreClearBtn.hidden = !rated;
+    }
+  }
+
+  /**
    * Renderiza las pestañas de series y temporadas.
    */
   function renderSeriesAndSeasons(ctx, series, activeSeason) {
@@ -163,6 +178,7 @@
     if (el.seriesTitleInput.value !== series.title && document.activeElement !== el.seriesTitleInput) {
       el.seriesTitleInput.value = series.title;
     }
+    syncSeriesFinalScoreUi(el, series);
 
     el.deleteSeriesBtn.disabled = state.seriesList.length <= 1;
 
@@ -619,6 +635,7 @@
   global.SeriesTracker.episodesUi = {
     renderStats,
     renderSeriesAndSeasons,
+    syncSeriesFinalScoreUi,
     syncEpisodeRowsVisualState,
     createEpisodeRow,
     renderEpisodesList
