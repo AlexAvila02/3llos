@@ -64,6 +64,7 @@ function createMockCanvasCtx() {
     clip() {},
     setLineDash() {},
     createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
     fillRect(x, y, w, h) { ops.push({ type: 'fillRect', x, y, w, h }); },
     fill() { ops.push({ type: 'fill', path: [...pathOps] }); },
     stroke() { ops.push({ type: 'stroke', path: [...pathOps] }); },
@@ -391,4 +392,111 @@ test('drawChartCore usa orden numérico Cap N por defecto y muestra T#·C# solo 
     hoveredPointIndex: -1
   });
   assert.deepEqual(extractXLabels(ctxSeasonPrefix.ops), ['T1·C1', 'T1·C2', 'T2·C1']);
+});
+
+test('exportChartPng dibuja la nota final y muestra la temporada junto al título solo cuando corresponde', () => {
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const canvases = [];
+  const mockBody = {
+    appendChild() {},
+    removeChild() {}
+  };
+
+  globalThis.window = globalThis;
+  globalThis.SeriesTracker.chartCore = chartCore;
+  globalThis.document = {
+    body: mockBody,
+    createElement(tag) {
+      if (tag === 'canvas') {
+        const ctx = createMockCanvasCtx();
+        const canvas = {
+          width: 0,
+          height: 0,
+          ctx,
+          getContext() { return ctx; },
+          toDataURL() { return 'data:image/png;base64,test'; }
+        };
+        canvases.push(canvas);
+        return canvas;
+      }
+      return { click() {}, download: '', href: '' };
+    }
+  };
+
+  try {
+    require('../pages/series/js/chart-internal-compare.js');
+    require('../pages/series/js/chart.js');
+    const chartApi = globalThis.SeriesTracker.chart;
+
+    const exportAndReadTexts = (stateInput, finalScoreTarget = 'auto') => {
+      const prevCount = canvases.length;
+      const st = model.sanitizeState(stateInput);
+      const s = st.seriesList[0];
+      const sea = s.seasons[0];
+      const stats = model.computeStats(s, sea, st.chartScope);
+      chartApi.exportChartPng({
+        state: st,
+        finalScoreTarget,
+        chartPrefs: { ...model.DEFAULT_CHART_PREFS },
+        activeArcFilter: null,
+        showToast() {}
+      }, stats, s, sea);
+      return canvases[prevCount].ctx.ops
+        .filter((op) => op.type === 'fillText')
+        .map((op) => op.text);
+    };
+
+    // 1. Temporada 1 de serie con 1 temporada donde solo Serie tenía nota (respaldo automático)
+    const textsSingleFallback = exportAndReadTexts({
+      chartScope: 'season',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.2,
+        seasons: [{ id: 't1', number: 1, finalScore: null, episodes: [{ id: 'e1', number: 1, score: 9 }] }]
+      }]
+    });
+    assert.ok(textsSingleFallback.includes('SNK'));
+    assert.ok(textsSingleFallback.includes('Temporada 1'));
+    assert.ok(textsSingleFallback.includes('Nota final: 9.2'));
+
+    // 2. Serie completa: solo muestra el nombre de la serie (sin "Temporada 1" ni "Toda la serie")
+    const textsFullSeries = exportAndReadTexts({
+      chartScope: 'series',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.4,
+        seasons: [
+          { id: 't1', number: 1, finalScore: 8.8, episodes: [{ id: 'e1', number: 1, score: 8.5 }] },
+          { id: 't2', number: 2, finalScore: 9.1, episodes: [{ id: 'e2', number: 1, score: 9.5 }] }
+        ]
+      }]
+    });
+    assert.ok(textsFullSeries.includes('SNK'));
+    assert.ok(!textsFullSeries.includes('Temporada 1'));
+    assert.ok(!textsFullSeries.includes('Toda la serie'));
+    assert.ok(textsFullSeries.includes('Nota final: 9.4'));
+
+    // 3. Multi-temporada: si la temporada no tiene nota pero el usuario dejó seleccionada "Serie" con nota, se muestra
+    const textsManualFallback = exportAndReadTexts({
+      chartScope: 'season',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.4,
+        seasons: [
+          { id: 't1', number: 1, finalScore: null, episodes: [{ id: 'e1', number: 1, score: 8.5 }] },
+          { id: 't2', number: 2, finalScore: 9.1, episodes: [{ id: 'e2', number: 1, score: 9.5 }] }
+        ]
+      }]
+    }, 'series');
+    assert.ok(textsManualFallback.includes('SNK'));
+    assert.ok(textsManualFallback.includes('Temporada 1'));
+    assert.ok(textsManualFallback.includes('Nota final: 9.4'));
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+  }
 });

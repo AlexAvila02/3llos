@@ -80,6 +80,34 @@
   }
 
   /**
+   * Resuelve la nota final para exportar PNG respetando el alcance del gráfico
+   * y usando respaldo automático en series de 1 temporada o según la selección activa.
+   */
+  function resolveExportFinalScore(appCtx, series, targetSeason, defaultScope) {
+    const resolved = model.getEffectiveFinalScore(series, targetSeason, defaultScope, 'auto');
+    if (model.isRated(resolved.score)) return resolved;
+
+    const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+    if (seasons.length === 1) {
+      const fallbackScope = defaultScope === 'series' ? 'season' : 'series';
+      const singleFallback = model.getEffectiveFinalScore(series, seasons[0], fallbackScope, 'auto');
+      if (model.isRated(singleFallback.score)) return singleFallback;
+    }
+
+    if (appCtx.finalScoreTarget === 'season' || appCtx.finalScoreTarget === 'series') {
+      const manual = model.getEffectiveFinalScore(
+        series,
+        targetSeason,
+        appCtx.state.chartScope,
+        appCtx.finalScoreTarget
+      );
+      if (model.isRated(manual.score)) return manual;
+    }
+
+    return resolved;
+  }
+
+  /**
    * Exporta el gráfico actual a un archivo PNG de alta resolución listo para compartir.
    */
   function exportChartPng(appCtx, stats, series, season) {
@@ -127,12 +155,12 @@
           ? visiblePoints.reduce((acc, ep) => acc + ep.score, 0) / visiblePoints.length
           : stats.seriesAvg;
         effectiveFinal = visibleSeasons.length === 1
-          ? model.getEffectiveFinalScore(series, visibleSeasons[0], 'season')
-          : model.getEffectiveFinalScore(series, season, 'series');
+          ? resolveExportFinalScore(appCtx, series, visibleSeasons[0], 'season')
+          : resolveExportFinalScore(appCtx, series, season, 'series');
       } else {
         scopeLabel = `${model.getSeasonLabel(season, false)} · Arcos`;
         activeAvg = stats.seasonAvg;
-        effectiveFinal = model.getEffectiveFinalScore(series, season, 'season');
+        effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'season');
       }
     } else {
       scopeLabel = model.formatSeasonsScopeLabel(series, season, chartScope, stats.selectedSeasons);
@@ -143,7 +171,7 @@
       } else {
         activeAvg = stats.seasonAvg;
       }
-      effectiveFinal = model.getEffectiveFinalScore(series, season, chartScope);
+      effectiveFinal = resolveExportFinalScore(appCtx, series, season, chartScope);
     }
 
     const avgText = `Prom: ${activeAvg !== null ? activeAvg.toFixed(2) : '—'}`;
