@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/readonly-responsive.css">
   <link rel="stylesheet" href="css/compare-layout.css">
   <link rel="stylesheet" href="css/compare-catalog.css">
+  <link rel="stylesheet" href="css/dropdowns.css">
 </head>
 <body>
   <div class="bg"></div>
@@ -37,17 +38,39 @@
     <div class="topbar-actions">
       <span class="sync-badge is-local" id="sync-status-badge" title="Estado de sincronización">● Listo</span>
 
-      <button type="button" class="btn-secondary topbar-compare-btn" id="open-compare-btn" title="Comparar puntuaciones de todas las series subidas">
-        ⚖️ Comparar
-      </button>
-
-      <button type="button" class="btn-secondary topbar-users-btn" id="open-users-btn" title="Ver perfiles de otros usuarios">
-        👥 Usuarios <span class="users-count-badge" id="users-count-badge">0</span>
-      </button>
-
-      <button type="button" class="btn-secondary" id="share-profile-btn" title="Copiar enlace directo al perfil actual" hidden>
-        🔗 Compartir
-      </button>
+      <!-- Desplegable Explorar: comparador, usuarios y compartir -->
+      <div class="dd">
+        <button
+          type="button"
+          class="dd-trigger dd-trigger-ghost"
+          id="explore-dd-btn"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          commandfor="explore-dd"
+          command="toggle-popover"
+        >
+          <span class="dd-trigger-icon" aria-hidden="true">🧭</span>
+          <span class="dd-current">Explorar</span>
+          <span class="dd-caret" aria-hidden="true"></span>
+        </button>
+        <div class="dd-panel dd-panel-end" id="explore-dd" popover="auto" data-dd-mode="menu">
+          <div focusgroup="menu nomemory" aria-labelledby="explore-dd-btn">
+            <button type="button" class="dd-item topbar-compare-btn" id="open-compare-btn" title="Comparar puntuaciones de todas las series subidas">
+              <span class="dd-item-icon" aria-hidden="true">⚖️</span>
+              <span class="dd-item-text">Comparador global<small>Todas las series subidas</small></span>
+            </button>
+            <button type="button" class="dd-item topbar-users-btn" id="open-users-btn" title="Ver perfiles de otros usuarios">
+              <span class="dd-item-icon" aria-hidden="true">👥</span>
+              <span class="dd-item-text">Usuarios<small>Perfiles de la Papubanda</small></span>
+              <span class="users-count-badge" id="users-count-badge">0</span>
+            </button>
+            <button type="button" class="dd-item" id="share-profile-btn" title="Copiar enlace directo al perfil actual" hidden>
+              <span class="dd-item-icon" aria-hidden="true">🔗</span>
+              <span class="dd-item-text">Compartir perfil<small>Copia el enlace directo</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div class="account-dropdown" id="account-dropdown">
         <button
@@ -110,9 +133,37 @@
         <div class="profile-banner-actions">
           <button type="button" class="btn-accent" id="banner-my-tracker-btn" hidden>← Volver a mi tracker</button>
           <button type="button" class="btn-accent" id="banner-auth-btn" hidden>Crear mi tracker / Entrar</button>
-          <button type="button" class="btn-secondary" id="banner-compare-btn">⚖️ Comparar series</button>
-          <button type="button" class="btn-secondary" id="banner-users-btn">👥 Ver otros usuarios</button>
-          <button type="button" class="btn-secondary" id="banner-share-btn">🔗 Copiar enlace</button>
+          <div class="dd">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="banner-dd-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              commandfor="banner-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">✨</span>
+              <span class="dd-current">Más opciones</span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel dd-panel-end" id="banner-dd" popover="auto" data-dd-mode="menu">
+              <div focusgroup="menu nomemory" aria-labelledby="banner-dd-btn">
+                <button type="button" class="dd-item" id="banner-compare-btn">
+                  <span class="dd-item-icon" aria-hidden="true">⚖️</span>
+                  <span class="dd-item-text">Comparar series</span>
+                </button>
+                <button type="button" class="dd-item" id="banner-users-btn">
+                  <span class="dd-item-icon" aria-hidden="true">👥</span>
+                  <span class="dd-item-text">Ver otros usuarios</span>
+                </button>
+                <button type="button" class="dd-item" id="banner-share-btn">
+                  <span class="dd-item-icon" aria-hidden="true">🔗</span>
+                  <span class="dd-item-text">Copiar enlace</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -160,13 +211,34 @@
               >×</button>
             </div>
           </div>
-          <button type="button" class="btn-secondary series-compare-btn" id="compare-current-series-btn" title="Comparar esta serie con las demás">
-            ⚖️ Comparar esta serie
-          </button>
-          <div class="series-meta-actions edit-only">
-            <button type="button" class="btn-danger-ghost" id="delete-series-btn" title="Eliminar serie actual">
-              Eliminar serie
+          <!-- Desplegable de acciones de la serie activa -->
+          <div class="dd series-meta-actions">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="series-dd-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              commandfor="series-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">⋯</span>
+              <span class="dd-current">Opciones</span>
+              <span class="dd-caret" aria-hidden="true"></span>
             </button>
+            <div class="dd-panel dd-panel-end" id="series-dd" popover="auto" data-dd-mode="menu">
+              <div focusgroup="menu nomemory" aria-labelledby="series-dd-btn">
+                <button type="button" class="dd-item series-compare-btn" id="compare-current-series-btn" title="Comparar esta serie con las demás">
+                  <span class="dd-item-icon" aria-hidden="true">⚖️</span>
+                  <span class="dd-item-text">Comparar esta serie<small>Contra las del resto</small></span>
+                </button>
+                <hr class="dd-divider edit-only" aria-hidden="true">
+                <button type="button" class="dd-item is-danger edit-only" id="delete-series-btn" title="Eliminar serie actual">
+                  <span class="dd-item-icon" aria-hidden="true">🗑️</span>
+                  <span class="dd-item-text">Eliminar serie</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -174,26 +246,78 @@
       <div class="season-bar">
         <div class="season-left">
           <div class="tabs-scroll" id="season-tabs" role="tablist" aria-label="Temporadas"></div>
-          <button type="button" class="btn-pill edit-only" id="add-season-btn">+ Temporada</button>
-          <button type="button" class="btn-pill edit-only" id="edit-season-btn" title="Editar nombre o color de la temporada actual">🎨 Editar temp</button>
-          <button type="button" class="btn-pill btn-pill-danger edit-only" id="delete-season-btn" title="Eliminar temporada actual">
-            Eliminar temporada
-          </button>
+          <!-- Desplegable de gestión de temporadas (solo edición) -->
+          <div class="dd edit-only">
+            <button
+              type="button"
+              class="dd-trigger dd-trigger-sm"
+              id="season-dd-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              commandfor="season-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">⚙️</span>
+              <span class="dd-current">Temporada</span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel" id="season-dd" popover="auto" data-dd-mode="menu">
+              <div focusgroup="menu nomemory" aria-labelledby="season-dd-btn">
+                <button type="button" class="dd-item" id="add-season-btn">
+                  <span class="dd-item-icon" aria-hidden="true">➕</span>
+                  <span class="dd-item-text">Nueva temporada</span>
+                </button>
+                <button type="button" class="dd-item" id="edit-season-btn" title="Editar nombre o color de la temporada actual">
+                  <span class="dd-item-icon" aria-hidden="true">🎨</span>
+                  <span class="dd-item-text">Editar nombre o color</span>
+                </button>
+                <hr class="dd-divider" aria-hidden="true">
+                <button type="button" class="dd-item is-danger" id="delete-season-btn" title="Eliminar temporada actual">
+                  <span class="dd-item-icon" aria-hidden="true">🗑️</span>
+                  <span class="dd-item-text">Eliminar temporada</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="scope-switch" role="group" aria-label="Alcance del gráfico">
-          <span class="scope-label">Ver en gráfico:</span>
-          <button type="button" class="scope-btn active" data-scope="season" id="scope-season-btn">
-            Temporada Actual
+
+        <!-- Desplegable del alcance del gráfico -->
+        <div class="dd scope-dd">
+          <button
+            type="button"
+            class="dd-trigger dd-trigger-accent"
+            id="scope-dd-btn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            commandfor="scope-dd"
+            command="toggle-popover"
+          >
+            <span class="dd-trigger-icon" aria-hidden="true">👁️</span>
+            <span class="dd-trigger-text">
+              <small class="dd-kicker">Ver en gráfico</small>
+              <span class="dd-current" data-dd-current>Temporada actual</span>
+            </span>
+            <span class="dd-caret" aria-hidden="true"></span>
           </button>
-          <button type="button" class="scope-btn" data-scope="seasons" id="scope-seasons-btn" title="Elegir una o varias temporadas para mostrar en el gráfico y exportar">
-            Elegir Temps
-          </button>
-          <button type="button" class="scope-btn" data-scope="series" id="scope-series-btn">
-            Toda la Serie
-          </button>
-          <button type="button" class="scope-btn" data-scope="compare" id="scope-compare-btn" title="Comparar temporadas o arcos de esta serie">
-            Comparar Temps
-          </button>
+          <div class="dd-panel dd-panel-end" id="scope-dd" popover="auto" data-dd-mode="radio" role="group" aria-label="Alcance del gráfico">
+            <span class="dd-panel-title">Alcance del gráfico</span>
+            <button type="button" class="dd-item scope-btn active" data-scope="season" id="scope-season-btn" data-dd-label="Temporada actual">
+              <span class="dd-item-icon" aria-hidden="true">📍</span>
+              <span class="dd-item-text">Temporada actual<small>Solo la temporada seleccionada</small></span>
+            </button>
+            <button type="button" class="dd-item scope-btn" data-scope="seasons" id="scope-seasons-btn" data-dd-label="Elegir temporadas" title="Elegir una o varias temporadas para mostrar en el gráfico y exportar">
+              <span class="dd-item-icon" aria-hidden="true">🧩</span>
+              <span class="dd-item-text">Elegir temporadas<small>Una o varias, para ver y exportar</small></span>
+            </button>
+            <button type="button" class="dd-item scope-btn" data-scope="series" id="scope-series-btn" data-dd-label="Toda la serie">
+              <span class="dd-item-icon" aria-hidden="true">🎞️</span>
+              <span class="dd-item-text">Toda la serie<small>Todas las temporadas seguidas</small></span>
+            </button>
+            <button type="button" class="dd-item scope-btn" data-scope="compare" id="scope-compare-btn" data-dd-label="Comparar temporadas" title="Comparar temporadas o arcos de esta serie">
+              <span class="dd-item-icon" aria-hidden="true">📊</span>
+              <span class="dd-item-text"><span data-scope-label>Comparar temporadas</span><small>Temporadas o arcos superpuestos</small></span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -285,45 +409,115 @@
       <!-- Barra de herramientas profesional del gráfico -->
       <div class="chart-controls-bar" role="toolbar" aria-label="Opciones del gráfico">
         <div class="chart-control-group">
-          <span class="chart-control-label">Destacar</span>
-          <div class="chart-toggle-group" role="group" aria-label="Capas del gráfico">
-            <button type="button" class="chart-toggle-btn is-max active" data-chart-toggle="showMax" aria-pressed="true" title="Destacar capítulos con puntuación máxima">
+          <!-- Desplegable de capas (varias activables a la vez) -->
+          <div class="dd">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="layers-dd-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              commandfor="layers-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">🎛️</span>
+              <span class="dd-trigger-text">
+                <small class="dd-kicker">Destacar</small>
+                <span class="dd-current">Capas del gráfico</span>
+              </span>
+              <span class="dd-badge" data-dd-count>0</span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+          <div class="dd-panel dd-panel-layers" id="layers-dd" popover="auto" data-dd-mode="multi" role="group" aria-label="Capas del gráfico">
+            <span class="dd-panel-title">Capas visibles</span>
+            <button type="button" class="dd-item chart-toggle-btn is-max active" data-chart-toggle="showMax" aria-pressed="true" title="Destacar capítulos con puntuación máxima">
               <i class="toggle-dot dot-max"></i> Máximos
             </button>
-            <button type="button" class="chart-toggle-btn is-min active" data-chart-toggle="showMin" aria-pressed="true" title="Destacar capítulos con puntuación mínima">
+            <button type="button" class="dd-item chart-toggle-btn is-min active" data-chart-toggle="showMin" aria-pressed="true" title="Destacar capítulos con puntuación mínima">
               <i class="toggle-dot dot-min"></i> Mínimos
             </button>
-            <button type="button" class="chart-toggle-btn is-avg active" data-chart-toggle="showAverage" aria-pressed="true" title="Mostrar líneas de promedio">
+            <button type="button" class="dd-item chart-toggle-btn is-avg active" data-chart-toggle="showAverage" aria-pressed="true" title="Mostrar líneas de promedio">
               <i class="toggle-dot dot-avg"></i> Promedio
             </button>
-            <button type="button" class="chart-toggle-btn is-trend" data-chart-toggle="showTrend" aria-pressed="false" title="Mostrar línea de tendencia (regresión lineal)">
+            <button type="button" class="dd-item chart-toggle-btn is-trend" data-chart-toggle="showTrend" aria-pressed="false" title="Mostrar línea de tendencia (regresión lineal)">
               <i class="toggle-dot dot-trend"></i> Tendencia
             </button>
-            <button type="button" class="chart-toggle-btn is-ma" data-chart-toggle="showMovingAvg" aria-pressed="false" title="Mostrar curva de media móvil (3 caps)">
+            <button type="button" class="dd-item chart-toggle-btn is-ma" data-chart-toggle="showMovingAvg" aria-pressed="false" title="Mostrar curva de media móvil (3 caps)">
               <i class="toggle-dot dot-ma"></i> Media móvil
             </button>
-            <button type="button" class="chart-toggle-btn is-values" data-chart-toggle="showValues" aria-pressed="false" title="Mostrar nota sobre cada punto">
+            <button type="button" class="dd-item chart-toggle-btn is-values" data-chart-toggle="showValues" aria-pressed="false" title="Mostrar nota sobre cada punto">
               <i class="toggle-dot dot-values"></i> Valores
             </button>
-            <button type="button" class="chart-toggle-btn is-segments active" data-chart-toggle="showSegments" aria-pressed="true" title="Mostrar filtro de color por arco o temporada">
+            <button type="button" class="dd-item chart-toggle-btn is-segments active" data-chart-toggle="showSegments" aria-pressed="true" title="Mostrar filtro de color por arco o temporada">
               <i class="toggle-dot dot-segments"></i> Arcos / Temps
             </button>
-            <button type="button" class="chart-toggle-btn is-season-prefix" data-chart-toggle="showSeasonPrefix" aria-pressed="false" title="Mostrar temporada en el eje X (ej. T1·C1) en lugar del orden numérico">
+            <button type="button" class="dd-item chart-toggle-btn is-season-prefix" data-chart-toggle="showSeasonPrefix" aria-pressed="false" title="Mostrar temporada en el eje X (ej. T1·C1) en lugar del orden numérico">
               <i class="toggle-dot dot-season-prefix"></i> Temp · Cap
             </button>
+          </div>
           </div>
         </div>
 
         <div class="chart-control-group chart-control-group-right">
-          <div class="chart-segmented" role="group" aria-label="Estilo de gráfico">
-            <button type="button" class="chart-seg-btn active" data-chart-type="smooth" aria-pressed="true" title="Curva suavizada">Suave</button>
-            <button type="button" class="chart-seg-btn" data-chart-type="line" aria-pressed="false" title="Línea recta">Recta</button>
-            <button type="button" class="chart-seg-btn" data-chart-type="bar" aria-pressed="false" title="Barras por capítulo">Barras</button>
+          <!-- Desplegable del estilo de trazo -->
+          <div class="dd">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="chart-type-dd-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              commandfor="chart-type-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">〰️</span>
+              <span class="dd-trigger-text">
+                <small class="dd-kicker">Estilo</small>
+                <span class="dd-current" data-dd-current>Suave</span>
+              </span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel dd-panel-end" id="chart-type-dd" popover="auto" data-dd-mode="radio" role="group" aria-label="Estilo de gráfico">
+              <span class="dd-panel-title">Estilo de gráfico</span>
+              <button type="button" class="dd-item chart-seg-btn active" data-chart-type="smooth" aria-pressed="true" title="Curva suavizada" data-dd-label="Suave">
+                <span class="dd-item-icon" aria-hidden="true">〰️</span><span class="dd-item-text">Suave<small>Curva suavizada</small></span>
+              </button>
+              <button type="button" class="dd-item chart-seg-btn" data-chart-type="line" aria-pressed="false" title="Línea recta" data-dd-label="Recta">
+                <span class="dd-item-icon" aria-hidden="true">📈</span><span class="dd-item-text">Recta<small>Línea entre puntos</small></span>
+              </button>
+              <button type="button" class="dd-item chart-seg-btn" data-chart-type="bar" aria-pressed="false" title="Barras por capítulo" data-dd-label="Barras">
+                <span class="dd-item-icon" aria-hidden="true">📊</span><span class="dd-item-text">Barras<small>Una barra por capítulo</small></span>
+              </button>
+            </div>
           </div>
 
-          <div class="chart-segmented" role="group" aria-label="Escala del eje Y">
-            <button type="button" class="chart-seg-btn active" data-chart-scale="fixed" aria-pressed="true" title="Escala fija de 0 a 10">0–10</button>
-            <button type="button" class="chart-seg-btn" data-chart-scale="auto" aria-pressed="false" title="Ajustar escala automáticamente al rango de notas">Auto</button>
+          <!-- Desplegable de la escala del eje Y -->
+          <div class="dd">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="chart-scale-dd-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              commandfor="chart-scale-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">📏</span>
+              <span class="dd-trigger-text">
+                <small class="dd-kicker">Escala</small>
+                <span class="dd-current" data-dd-current>0–10</span>
+              </span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel dd-panel-end" id="chart-scale-dd" popover="auto" data-dd-mode="radio" role="group" aria-label="Escala del eje Y">
+              <span class="dd-panel-title">Escala del eje Y</span>
+              <button type="button" class="dd-item chart-seg-btn active" data-chart-scale="fixed" aria-pressed="true" title="Escala fija de 0 a 10" data-dd-label="0–10">
+                <span class="dd-item-icon" aria-hidden="true">🔒</span><span class="dd-item-text">Fija 0–10<small>Siempre de 0 a 10</small></span>
+              </button>
+              <button type="button" class="dd-item chart-seg-btn" data-chart-scale="auto" aria-pressed="false" title="Ajustar escala automáticamente al rango de notas" data-dd-label="Auto">
+                <span class="dd-item-icon" aria-hidden="true">🔍</span><span class="dd-item-text">Automática<small>Se ajusta al rango de notas</small></span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -424,23 +618,69 @@
         </div>
 
         <div class="toolbar-controls">
-          <div class="filter-group" role="group" aria-label="Filtrar capítulos">
-            <button type="button" class="filter-btn active" data-filter="all">Todos</button>
-            <button type="button" class="filter-btn" data-filter="rated">Puntuados</button>
-            <button type="button" class="filter-btn" data-filter="unrated">Sin puntuar</button>
+          <!-- Desplegable de filtro de capítulos -->
+          <div class="dd">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="filter-dd-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              commandfor="filter-dd"
+              command="toggle-popover"
+            >
+              <span class="dd-trigger-icon" aria-hidden="true">🔎</span>
+              <span class="dd-trigger-text">
+                <small class="dd-kicker">Mostrar</small>
+                <span class="dd-current" data-dd-current>Todos</span>
+              </span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel dd-panel-end" id="filter-dd" popover="auto" data-dd-mode="radio" role="group" aria-label="Filtrar capítulos">
+              <span class="dd-panel-title">Filtrar capítulos</span>
+              <button type="button" class="dd-item filter-btn active" data-filter="all" data-dd-label="Todos">
+                <span class="dd-item-icon" aria-hidden="true">📋</span><span class="dd-item-text">Todos</span>
+              </button>
+              <button type="button" class="dd-item filter-btn" data-filter="rated" data-dd-label="Puntuados">
+                <span class="dd-item-icon" aria-hidden="true">⭐</span><span class="dd-item-text">Puntuados</span>
+              </button>
+              <button type="button" class="dd-item filter-btn" data-filter="unrated" data-dd-label="Sin puntuar">
+                <span class="dd-item-icon" aria-hidden="true">⏳</span><span class="dd-item-text">Sin puntuar</span>
+              </button>
+            </div>
           </div>
 
-          <div class="batch-group edit-only">
-            <input
-              type="number"
-              id="batch-count-input"
-              class="batch-input"
-              value="12"
-              min="1"
-              max="100"
-              aria-label="Cantidad de capítulos a generar"
+          <!-- Desplegable para generar varios capítulos de una vez -->
+          <div class="dd edit-only">
+            <button
+              type="button"
+              class="dd-trigger"
+              id="batch-dd-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              commandfor="batch-dd"
+              command="toggle-popover"
             >
-            <button type="button" class="btn-secondary" id="batch-add-btn">Generar N capítulos</button>
+              <span class="dd-trigger-icon" aria-hidden="true">⚡</span>
+              <span class="dd-current">Generar varios</span>
+              <span class="dd-caret" aria-hidden="true"></span>
+            </button>
+            <div class="dd-panel dd-panel-end dd-panel-form" id="batch-dd" popover="auto" data-dd-mode="panel">
+              <span class="dd-panel-title">Generar capítulos en lote</span>
+              <label class="dd-form-label" for="batch-count-input">Cantidad de capítulos</label>
+              <div class="batch-group">
+                <input
+                  type="number"
+                  id="batch-count-input"
+                  class="batch-input"
+                  value="12"
+                  min="1"
+                  max="100"
+                  aria-label="Cantidad de capítulos a generar"
+                >
+                <button type="button" class="btn-accent" id="batch-add-btn" data-dd-close>Generar N capítulos</button>
+              </div>
+            </div>
           </div>
 
           <button type="button" class="btn-accent edit-only" id="add-episode-btn">+ Añadir Capítulo</button>
@@ -500,12 +740,39 @@
 
         <div class="chart-controls-bar compare-chart-controls" role="toolbar" aria-label="Opciones del gráfico comparativo">
           <div class="chart-control-group">
-            <span class="chart-control-label">Modo</span>
-            <div class="chart-segmented" role="group" aria-label="Modo de comparación">
-              <button type="button" class="chart-seg-btn active" data-compare-mode="episode" aria-pressed="true">Capítulos</button>
-              <button type="button" class="chart-seg-btn" data-compare-mode="progress" aria-pressed="false">Progreso %</button>
-              <button type="button" class="chart-seg-btn" data-compare-mode="season" aria-pressed="false">Temporadas</button>
-              <button type="button" class="chart-seg-btn" data-compare-mode="summary" aria-pressed="false">Promedios</button>
+            <!-- Desplegable del modo de comparación -->
+            <div class="dd">
+              <button
+                type="button"
+                class="dd-trigger dd-trigger-accent"
+                id="compare-mode-dd-btn"
+                aria-haspopup="true"
+                aria-expanded="false"
+                commandfor="compare-mode-dd"
+                command="toggle-popover"
+              >
+                <span class="dd-trigger-icon" aria-hidden="true">🧭</span>
+                <span class="dd-trigger-text">
+                  <small class="dd-kicker">Modo</small>
+                  <span class="dd-current" data-dd-current>Capítulos</span>
+                </span>
+                <span class="dd-caret" aria-hidden="true"></span>
+              </button>
+              <div class="dd-panel" id="compare-mode-dd" popover="auto" data-dd-mode="radio" role="group" aria-label="Modo de comparación">
+                <span class="dd-panel-title">Modo de comparación</span>
+                <button type="button" class="dd-item chart-seg-btn active" data-compare-mode="episode" aria-pressed="true" data-dd-label="Capítulos">
+                  <span class="dd-item-icon" aria-hidden="true">🎬</span><span class="dd-item-text">Capítulos<small>Nota capítulo a capítulo</small></span>
+                </button>
+                <button type="button" class="dd-item chart-seg-btn" data-compare-mode="progress" aria-pressed="false" data-dd-label="Progreso %">
+                  <span class="dd-item-icon" aria-hidden="true">📐</span><span class="dd-item-text">Progreso %<small>Alinea series de distinto largo</small></span>
+                </button>
+                <button type="button" class="dd-item chart-seg-btn" data-compare-mode="season" aria-pressed="false" data-dd-label="Temporadas">
+                  <span class="dd-item-icon" aria-hidden="true">🗂️</span><span class="dd-item-text">Temporadas<small>Promedio por temporada</small></span>
+                </button>
+                <button type="button" class="dd-item chart-seg-btn" data-compare-mode="summary" aria-pressed="false" data-dd-label="Promedios">
+                  <span class="dd-item-icon" aria-hidden="true">🏆</span><span class="dd-item-text">Promedios<small>Resumen global de cada serie</small></span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -887,5 +1154,6 @@
   <script src="js/dom.js"></script>
   <script src="js/events.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/dropdowns.js"></script>
 </body>
 </html>

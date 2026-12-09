@@ -244,9 +244,17 @@
     if (el.scopeCompareBtn) {
       el.scopeCompareBtn.classList.toggle('active', state.chartScope === 'compare');
       const hasArcsInSeason = Array.isArray(activeSeason.arcs) && activeSeason.arcs.length >= 2;
-      el.scopeCompareBtn.textContent = series.seasons.length <= 1 && hasArcsInSeason
-        ? 'Comparar Arcos'
-        : 'Comparar Temps';
+      const compareLabel = series.seasons.length <= 1 && hasArcsInSeason
+        ? 'Comparar arcos'
+        : 'Comparar temporadas';
+      // Dentro del desplegable solo se reemplaza el texto principal (conserva icono y descripción).
+      const labelSpan = el.scopeCompareBtn.querySelector('[data-scope-label]');
+      if (labelSpan) {
+        if (labelSpan.textContent !== compareLabel) labelSpan.textContent = compareLabel;
+        el.scopeCompareBtn.dataset.ddLabel = compareLabel;
+      } else {
+        el.scopeCompareBtn.textContent = compareLabel;
+      }
     }
   }
 
