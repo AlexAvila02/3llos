@@ -495,6 +495,54 @@ test('exportChartPng dibuja la nota final y muestra la temporada junto al títul
     assert.ok(textsManualFallback.includes('SNK'));
     assert.ok(textsManualFallback.includes('Temporada 1'));
     assert.ok(textsManualFallback.includes('Nota final: 9.4'));
+
+    // 4. Vista 'series' con solo T1 puntuada y selección explícita 'season': muestra "SNK" + "Temporada 1" y nota de T1
+    const textsSelectedT1InSeriesView = exportAndReadTexts({
+      chartScope: 'series',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.5,
+        seasons: [
+          { id: 't1', number: 1, finalScore: 8.7, episodes: [{ id: 'e1', number: 1, score: 8.68 }] }
+        ]
+      }]
+    }, 'season');
+    assert.ok(textsSelectedT1InSeriesView.includes('SNK'));
+    assert.ok(textsSelectedT1InSeriesView.includes('Temporada 1'));
+    assert.ok(textsSelectedT1InSeriesView.includes('Nota final: 8.7'));
+
+    // 5. Vista 'season' con 1 temporada y selección explícita 'series': muestra solo "SNK" y nota de Serie
+    const textsSelectedSeriesInSingleSeason = exportAndReadTexts({
+      chartScope: 'season',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.5,
+        seasons: [
+          { id: 't1', number: 1, finalScore: 8.7, episodes: [{ id: 'e1', number: 1, score: 8.68 }] }
+        ]
+      }]
+    }, 'series');
+    assert.ok(textsSelectedSeriesInSingleSeason.includes('SNK'));
+    assert.ok(!textsSelectedSeriesInSingleSeason.includes('Temporada 1'));
+    assert.ok(textsSelectedSeriesInSingleSeason.includes('Nota final: 9.5'));
+
+    // 6. Vista 'series' con 2 temporadas ambas puntuadas y selección 'season': mantiene solo "SNK"
+    const textsMultiSeasonsInSeriesView = exportAndReadTexts({
+      chartScope: 'series',
+      seriesList: [{
+        id: 's1',
+        title: 'SNK',
+        finalScore: 9.5,
+        seasons: [
+          { id: 't1', number: 1, finalScore: 8.7, episodes: [{ id: 'e1', number: 1, score: 8.5 }] },
+          { id: 't2', number: 2, finalScore: 9.1, episodes: [{ id: 'e2', number: 1, score: 9.0 }] }
+        ]
+      }]
+    }, 'season');
+    assert.ok(textsMultiSeasonsInSeriesView.includes('SNK'));
+    assert.ok(!textsMultiSeasonsInSeriesView.includes('Temporada 1'));
   } finally {
     globalThis.window = prevWindow;
     globalThis.document = prevDocument;

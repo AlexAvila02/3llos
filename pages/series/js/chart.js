@@ -144,6 +144,8 @@
     let scopeLabel;
     let activeAvg;
     let effectiveFinal;
+    let exportFilenameScope = chartScope;
+    let exportSingleSeason = season;
 
     if (isCompareScope) {
       if (compareResolved.effectiveMode === 'seasons') {
@@ -163,7 +165,16 @@
         effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'season');
       }
     } else {
-      scopeLabel = model.formatSeasonsScopeLabel(series, season, chartScope, stats.selectedSeasons);
+      const ratedSeasonIds = Array.isArray(stats?.scopeRated)
+        ? new Set(stats.scopeRated.map((pt) => pt.seasonId).filter(Boolean))
+        : new Set();
+      const singlePlottedSeason = ratedSeasonIds.size === 1
+        ? (series.seasons.find((s) => ratedSeasonIds.has(s.id)) || season)
+        : (series.seasons.length === 1 ? series.seasons[0] : null);
+      const allSeriesRatedPlotted = Array.isArray(stats?.scopeRated)
+        && Array.isArray(stats?.allRated)
+        && stats.scopeRated.length === stats.allRated.length;
+
       if (isSeriesScope) {
         activeAvg = stats.seriesAvg;
       } else if (isSeasonsScope) {
@@ -171,7 +182,20 @@
       } else {
         activeAvg = stats.seasonAvg;
       }
-      effectiveFinal = resolveExportFinalScore(appCtx, series, season, chartScope);
+
+      if (appCtx.finalScoreTarget === 'season' && singlePlottedSeason) {
+        scopeLabel = model.getSeasonLabel(singlePlottedSeason, false);
+        effectiveFinal = resolveExportFinalScore(appCtx, series, singlePlottedSeason, 'season');
+        exportFilenameScope = 'season';
+        exportSingleSeason = singlePlottedSeason;
+      } else if (appCtx.finalScoreTarget === 'series' && allSeriesRatedPlotted) {
+        scopeLabel = 'Toda la serie';
+        effectiveFinal = resolveExportFinalScore(appCtx, series, season, 'series');
+        exportFilenameScope = 'series';
+      } else {
+        scopeLabel = model.formatSeasonsScopeLabel(series, season, chartScope, stats.selectedSeasons);
+        effectiveFinal = resolveExportFinalScore(appCtx, series, season, chartScope);
+      }
     }
 
     const avgText = `Prom: ${activeAvg !== null ? activeAvg.toFixed(2) : '—'}`;
@@ -288,15 +312,15 @@
     let suffix;
     if (isCompareScope) {
       suffix = `comparativa-${compareResolved.effectiveMode}`;
-    } else if (isSeriesScope) {
+    } else if (exportFilenameScope === 'series') {
       suffix = 'completa';
-    } else if (isSeasonsScope) {
+    } else if (exportFilenameScope === 'seasons') {
       const sel = Array.isArray(stats.selectedSeasons) ? stats.selectedSeasons : [season];
       suffix = sel.length >= series.seasons.length && series.seasons.length > 1
         ? 'completa'
         : sel.map((s) => `t${s.number}`).join('-');
     } else {
-      suffix = `t${season.number}`;
+      suffix = `t${exportSingleSeason.number}`;
     }
     const link = document.createElement('a');
     link.download = `grafico-${slugTitle}-${suffix}.png`;
