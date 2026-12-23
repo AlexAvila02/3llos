@@ -141,7 +141,7 @@
         this.hintEl.textContent = mBound ? 'R3 · Esc / B / Start para cerrar' : 'M / R3 · Esc / B / Start para cerrar';
       }
       if (window.soundManager && window.soundManager.playPickup) try { window.soundManager.playPickup(); } catch (e) { /* */ }
-      const loop = () => { this.t++; this.draw(); if (this.isOpen()) this.raf = requestAnimationFrame(loop); };
+      const loop = () => { this.t++; this.draw(); if (window.PixelArt) window.PixelArt.pixelate(this.canvas, 3); if (this.isOpen()) this.raf = requestAnimationFrame(loop); };
       cancelAnimationFrame(this.raf);
       loop();
     }
@@ -161,15 +161,17 @@
 
     draw() {
       const g = this.game, rooms = g.world.rooms;
-      const c = this.canvas, ctx = c.getContext('2d');
+      const c = this.canvas, ctx = c.getContext('2d', { willReadFrequently: !!(window.PixelArt && window.PixelArt.enabled) });
+      if (window.PixelArt && !this.pixelFont) { this.pixelFont = true; window.PixelArt.useFont(ctx); }
       const W = c.width, H = c.height;
       ctx.clearRect(0, 0, W, H);
       // Papel
       ctx.fillStyle = '#efe0bd';
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = 'rgba(58, 36, 22, 0.08)'; ctx.lineWidth = 1;
-      for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      const flat = window.PixelArt && window.PixelArt.enabled; // en pixel art el papel va liso
+      for (let x = 0; x < W && !flat; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H && !flat; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
       const pos = this.pos || (this.pos = layout(rooms));
       if (rooms.length !== this.layoutCount) { this.pos = layout(rooms); this.layoutCount = rooms.length; }

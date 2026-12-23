@@ -835,6 +835,12 @@
     return clamp01(journey.shown);
   }
 
+  // Con pixel art (js/pixel-art.js) las capas avanzan de píxel en píxel: sus contornos no titilan
+  function snapPixel(v) {
+    const PA = typeof window !== 'undefined' ? window.PixelArt : null;
+    return PA ? PA.snap(v) : v;
+  }
+
   // Altura de una cordillera con un valle abierto alrededor del río
   function ridgeY(x, layer, valleyX) {
     const n = fbm1D((x + layer.offset) * layer.freq, 4, 0.5, layer.seed);
@@ -1055,12 +1061,13 @@
     const snowy = biomeKey === 'montana';
     for (let li = 0; li < layers.length; li++) {
       const L = layers[li];
-      const shift = camX * L.par;
+      const shift = snapPixel(camX * L.par);
       const vx = valleyBase - shift;
       const landC = mixRgb(sky.land, NIGHT_INK, night * 0.5 * (1 - L.haze));
       const col = mixRgb(landC, sky.hor, L.haze * (1 - night * 0.55));
       const pts = [];
-      for (let x = -10; x <= width + 10; x += 10) pts.push([x, ridgeY(x + shift, L, valleyBase)]);
+      // Vértices anclados al mundo: la silueta no cambia de forma al mover la cámara
+      for (let x = -10 - (((shift % 10) + 10) % 10); x <= width + 20; x += 10) pts.push([x, ridgeY(x + shift, L, valleyBase)]);
 
       ctx.save();
       // Cuerpo con degradado vertical (más claro en las cumbres que miran al sol)
@@ -1069,9 +1076,9 @@
       mg.addColorStop(1, rgba(mixRgb(col, sky.hor, 0.25 * (1 - night))));
       ctx.fillStyle = mg;
       ctx.beginPath();
-      ctx.moveTo(-10, HOR + 60);
+      ctx.moveTo(-20, HOR + 60);
       for (const p of pts) ctx.lineTo(p[0], p[1]);
-      ctx.lineTo(width + 10, HOR + 60);
+      ctx.lineTo(width + 20, HOR + 60);
       ctx.closePath();
       ctx.fill();
 
@@ -1231,7 +1238,7 @@
 
     for (let hi = 0; hi < hillPlanes.length; hi++) {
       const hp = hillPlanes[hi];
-      const hillShift = camX * hp.par;
+      const hillShift = snapPixel(camX * hp.par);
       const hillC = mixRgb(mixRgb(sky.land, [28, 34, 22], hp.darkMix), NIGHT_INK, night * (0.48 + hi * 0.08));
 
       ctx.save();
@@ -1239,14 +1246,14 @@
       ctx.strokeStyle = rgba(hexToRgb(INK_DEFAULT), 0.55 + hi * 0.18);
       ctx.lineWidth = 1.6 + hi * 0.4;
       ctx.beginPath();
-      ctx.moveTo(-10, height + 10);
+      ctx.moveTo(-20, height + 10);
       const hillPts = [];
-      for (let x = -10; x <= width + 10; x += 10) {
+      for (let x = -10 - (((hillShift % 10) + 10) % 10); x <= width + 20; x += 10) {
         const y = ridgeY(x + hillShift, hp, valleyBase);
         hillPts.push([x, y]);
         ctx.lineTo(x, y);
       }
-      ctx.lineTo(width + 10, height + 10);
+      ctx.lineTo(width + 20, height + 10);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();

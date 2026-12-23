@@ -604,6 +604,8 @@ class CrawlerEnemy {
     const eyeOffsetX = f === 1 ? this.width * 0.78 : this.width * 0.22;
     const ey = sy + this.height / 2 - 3;
     const blink = this.alive && ((Date.now() * 0.001 + this.startX * 0.01) % 4) < 0.12;
+    const PA = window.PixelArt;
+    if (!(this.alive && !blink && PA && PA.eyes(ctx, sx + eyeOffsetX, ey + 1, 'side', f))) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(sx + eyeOffsetX, ey, 4, 0, Math.PI * 2);
@@ -623,6 +625,7 @@ class CrawlerEnemy {
       ctx.beginPath();
       ctx.arc(sx + eyeOffsetX + f * 1.2, ey + 0.5, 1.8, 0, Math.PI * 2);
       ctx.fill();
+    }
     }
 
     // Antenas que se mecen con el paso
@@ -952,7 +955,7 @@ class FlyingShadeEnemy {
       ctx.moveTo(cx - 5.5, cy - 1); ctx.lineTo(cx - 1.5, cy - 1);
       ctx.moveTo(cx + 1.5, cy - 1); ctx.lineTo(cx + 5.5, cy - 1);
       ctx.stroke();
-    } else {
+    } else if (!(window.PixelArt && window.PixelArt.eyes(ctx, cx, cy - 0.5, 'pair'))) {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(cx - 3.5, cy - 1, 2.8, 0, Math.PI * 2);

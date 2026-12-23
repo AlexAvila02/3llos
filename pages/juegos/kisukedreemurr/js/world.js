@@ -509,7 +509,9 @@ class World {
       ctx.shadowBlur = 16;
       if (window.JournalData && window.JournalData.drawIcon) {
         // Llave dibujada a mano con el mismo estilo que los objetos del Diario
-        window.JournalData.drawIcon(ctx, 'llave', kx + 11, ky - 8, 26);
+        const PA = window.PixelArt;
+        if (PA && PA.enabled) PA.sprite(ctx, kx - 13, ky - 32, 48, 48, (k) => window.JournalData.drawIcon(k, 'llave', kx + 11, ky - 8, 32));
+        else window.JournalData.drawIcon(ctx, 'llave', kx + 11, ky - 8, 26);
       } else {
         ctx.font = '22px sans-serif';
         ctx.fillText('🗝️', kx, ky);

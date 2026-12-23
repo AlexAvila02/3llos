@@ -40,11 +40,51 @@
     water: '<path d="M12 3.5c3.6 4.6 6 7.9 6 10.9a6 6 0 0 1-12 0c0-3 2.4-6.3 6-10.9z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.7 2.7" opacity=".6"/>'
   };
 
+  // Versión pixel art de un ícono: se pinta el trazo en grande, se mide cuánto cubre cada
+  // celda de una cuadrícula de 12×12 y las celdas llenas pasan a ser cuadraditos.
+  // Sin colores ni imágenes: hereda currentColor igual que el trazo.
+  const GRID = 12, OVER = 6, pxCache = {};
+  function pixelBody(name) {
+    if (name in pxCache) return pxCache[name];
+    pxCache[name] = '';
+    try {
+      const n = GRID * OVER;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = n;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      c.scale(n / 24, n / 24);
+      c.lineWidth = 2.2; c.lineCap = 'round'; c.lineJoin = 'round';
+      const re = /<(path|circle|rect)([^>]*)>/g;
+      for (let m; (m = re.exec(P[name]));) {
+        const at = (k) => { const r = new RegExp('(?:^|\\s)' + k + '="([^"]*)"').exec(m[2]); return r ? r[1] : null; };
+        const num = (k) => parseFloat(at(k)) || 0;
+        let p;
+        if (m[1] === 'path') p = new Path2D(at('d'));
+        else {
+          p = new Path2D();
+          if (m[1] === 'circle') p.arc(num('cx'), num('cy'), num('r'), 0, Math.PI * 2);
+          else p.roundRect(num('x'), num('y'), num('width'), num('height'), num('rx'));
+        }
+        c.stroke(p);
+        if (at('fill')) c.fill(p);
+      }
+      const d = c.getImageData(0, 0, n, n).data;
+      let out = '';
+      for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+        let sum = 0;
+        for (let j = 0; j < OVER; j++) for (let i = 0; i < OVER; i++) sum += d[((y * OVER + j) * n + x * OVER + i) * 4 + 3];
+        if (sum / (OVER * OVER * 255) > 0.46) out += `M${x * 2} ${y * 2}h2v2h-2z`;
+      }
+      pxCache[name] = out;
+    } catch (e) { /* sin canvas: queda solo el trazo */ }
+    return pxCache[name];
+  }
+
   function svg(name, extraClass) {
     const body = P[name];
     if (!body) return '';
     const cls = 'ui-svg' + (extraClass ? ' ' + extraClass : '');
-    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="vec">${body}</g><path class="px" d="${pixelBody(name)}" fill="currentColor" stroke="none" shape-rendering="crispEdges"/></svg>`;
   }
 
   function fill(root) {

@@ -638,6 +638,10 @@ class Player {
     const feetY = sy + this.height;
     const t = Date.now() * 0.001;
     const f = this.facing;
+    // Pixel art: el contorno lo pone el paso de sprites (PixelArt.sprite); por dentro casi sin
+    // líneas, y la cara se arma con píxeles exactos (más abajo, "cara de píxeles")
+    const PA = window.PixelArt && window.PixelArt.enabled ? window.PixelArt : null;
+    const LW = PA ? 0.7 : 2;
     const flash = a.hurtFlash > 0 && Math.floor(a.hurtFlash / 2) % 2 === 0;
     const idle = this.isGrounded && Math.abs(this.vx) < 0.3 && !this.isAttacking;
     // Pose "Jalar el Aire" (js/wind-pull.js): 0 = normal, 1 = agachado, inclinado hacia atrás,
@@ -689,7 +693,7 @@ class Player {
     const fit = OUTFIT_LOOKS[gear.outfit] || null;   // vestimenta equipada (Diario)
     const TUNIC = flash ? W : (fit && fit.tunic) || (pal && pal.tunic) || '#3f7d5a';    // túnica verde bosque
     const SCARF = flash ? W : (fit && fit.scarf) || (pal && pal.scarf) || '#d9a634';    // bufanda mostaza (el color de la familia)
-    const BOOT = flash ? W : (fit && fit.boot) || '#6b3f22';
+    const BOOT = flash ? W : (fit && fit.boot) || (PA ? '#8f552b' : '#6b3f22');
 
     // Sombra de contacto en el suelo (se encoge al aplastarse/estirarse)
     if (this.isGrounded && !this.dead) {
@@ -707,7 +711,7 @@ class Player {
     }
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = LW;
     ctx.strokeStyle = OUT;
 
     // Derrota: Ruben salta y gira hacia afuera del cuadro
@@ -859,7 +863,7 @@ class Player {
       ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
       ctx.fillStyle = SKIN;
       ctx.beginPath(); ctx.arc(ax1, ay1, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = LW;
     }
 
     // 4. Brazo y espada. Al atacar, la espada barre por delante (alternando arriba/abajo).
@@ -919,7 +923,7 @@ class Player {
       ctx.stroke();
     }
     ctx.strokeStyle = OUT;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = LW;
     // Mano
     ctx.fillStyle = SKIN;
     ctx.beginPath();
@@ -959,7 +963,7 @@ class Player {
       ctx.beginPath();
       ctx.ellipse(ax1 + f * 1.5 * ca, ay1 + 1.5 * sa, 2.8, 3.4, f * rel, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = LW;
     }
 
     // 4c. En el suelo: la otra mano también apoyada en el piso
@@ -980,13 +984,13 @@ class Player {
       ctx.beginPath();
       ctx.ellipse(ax1 + f * 1.5, ay1 + 0.5, 3.4, 2.3, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = LW;
     }
 
     // 5. Nudo de la bufanda al cuello
     ctx.fillStyle = SCARF;
     ctx.beginPath();
-    ctx.ellipse(cx, sy + 17, 8, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, sy + (PA ? 19.5 : 17), PA ? 9 : 8, PA ? 4 : 3.5, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
     // 6. Cabeza redonda grande (proporciones de cartoon). Se retrasa un poco
@@ -1000,6 +1004,12 @@ class Player {
     ctx.beginPath();
     ctx.ellipse(hcx, headY, 10, 10.5, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
+    if (PA && !flash) {
+      // Sombra bajo la barbilla: separa la cara de la bufanda sin usar tinta
+      ctx.strokeStyle = '#d08a5e'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(hcx, headY, 9.2, 0.6, Math.PI - 0.6); ctx.stroke();
+      ctx.strokeStyle = OUT; ctx.lineWidth = LW;
+    }
 
     // Pelo cobrizo despeinado con mechón al frente (el mechón rebota con el movimiento)
     const tuft = Math.sin(t * 9) * (Math.abs(this.vx) / this.speed) * 1.2 + Math.max(-2, Math.min(2, this.vy * 0.25));
@@ -1019,6 +1029,17 @@ class Player {
     const hurt = a.hurtFlash > 0 || (this.invulnerableTimer > 40 && !this.dead);
     const ex = hcx + f * 3;
     const lookY = Math.max(-1, Math.min(1.2, this.vy * 0.15)); // mira hacia donde va
+    const pantK = tired > 0.3 && !hurt && !this.dead ? 0.5 + 0.5 * brW : 0;
+    if (PA) {
+      // Cara de píxeles: ojos de 1×2 (cerrados: 1×1) y boca
+      let eyes = ['K.K', 'K.K'];
+      if (this.dead || hurt) eyes = ['K.K', '...'];
+      else if (blink || col > 0.5 || whs > 0.4 || tired > 0.6) eyes = ['...', 'K.K'];
+      const open = this.isAttacking || hurt || this.dead || whp > 0.4 || wp > 0.35 || pantK > 0.55;
+      PA.stamp(ctx, ex, headY + 2.5, [eyes[0], eyes[1], open ? '.M.' : '...'], { K: '#2b1712', M: '#7a2a20' });
+      if (tired > 0.3 && !this.dead) PA.stamp(ctx, hcx - f * 9, headY - 5 + ((t * (0.7 + kn * 0.6)) % 1) * 8, ['b'], { b: '#85d7f8' });
+    }
+    if (!PA) {
     for (let k = -1; k <= 1; k += 2) {
       const exx = ex + k * 3.5;
       if (this.dead) {
@@ -1028,14 +1049,14 @@ class Player {
         ctx.moveTo(exx - 2, headY - 1); ctx.lineTo(exx + 2, headY + 3);
         ctx.moveTo(exx + 2, headY - 1); ctx.lineTo(exx - 2, headY + 3);
         ctx.stroke();
-        ctx.lineWidth = 2;
+        ctx.lineWidth = LW;
       } else if (hurt) {
         // Ojos apretados por el golpe ( > < )
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(exx - 2 * k, headY - 1); ctx.lineTo(exx + 2 * k, headY + 1); ctx.lineTo(exx - 2 * k, headY + 3);
         ctx.stroke();
-        ctx.lineWidth = 2;
+        ctx.lineWidth = LW;
       } else if (whs > 0.4) {
         // Empujado por el viento: ojos entrecerrados con fuerza
         ctx.lineWidth = 1.5;
@@ -1043,7 +1064,7 @@ class Player {
         ctx.moveTo(exx - 2.4, headY + 0.4); ctx.quadraticCurveTo(exx, headY + 2, exx + 2.4, headY + 0.4);
         ctx.moveTo(exx - 2.2, headY - 2.2 - k * 0.6); ctx.lineTo(exx + 2.2, headY - 2.2 + k * 0.6);
         ctx.stroke();
-        ctx.lineWidth = 2;
+        ctx.lineWidth = LW;
       } else if (blink || col > 0.5) {
         // Parpadeo, o en el suelo: ojos cerrados con fuerza, mirando abajo
         ctx.beginPath();
@@ -1057,7 +1078,7 @@ class Player {
         ctx.beginPath();
         ctx.ellipse(exx, headY + 1, 2.6 * wide, 3.4 * wide, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 2;
+        ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = LW;
         ctx.fillStyle = '#2b1a10';
         ctx.beginPath();
         ctx.arc(exx + f * 0.8 * (1 - whp) + whd * whp, headY + 1.5 + lookY, 1.6 - 0.55 * whp, 0, Math.PI * 2);
@@ -1083,7 +1104,7 @@ class Player {
           ctx.moveTo(inX, inY); ctx.lineTo(outX, outY);
           ctx.moveTo(exx - k * 2.4, headY - 4.6); ctx.lineTo(exx + k * 2, headY - 3.6);
           ctx.stroke();
-          ctx.lineWidth = 2;
+          ctx.lineWidth = LW;
         }
       }
     }
@@ -1146,6 +1167,7 @@ class Player {
       ctx.beginPath();
       ctx.arc(ex + f, headY + 5, 2.2, 0.2, Math.PI - 0.2);
       ctx.stroke();
+    }
     }
 
     ctx.restore();

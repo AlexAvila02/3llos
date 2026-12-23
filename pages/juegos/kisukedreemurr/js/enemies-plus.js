@@ -410,7 +410,7 @@ class WaspEnemy extends FlyingShadeEnemy {
       ctx.moveTo(9, -3.5); ctx.lineTo(12.5, 0);
       ctx.moveTo(12.5, -3.5); ctx.lineTo(9, 0);
       ctx.stroke();
-    } else {
+    } else if (!(window.PixelArt && window.PixelArt.eyes(ctx, 11, -1.5, 'side'))) {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.ellipse(11, -1.5, 2.8, 3.2, 0, 0, Math.PI * 2);
@@ -819,7 +819,7 @@ class ScorpionEnemy extends CrawlerEnemy {
       ctx.moveTo(ex - 2, ey - 2); ctx.lineTo(ex + 2, ey + 2);
       ctx.moveTo(ex + 2, ey - 2); ctx.lineTo(ex - 2, ey + 2);
       ctx.stroke();
-    } else {
+    } else if (!(window.PixelArt && window.PixelArt.eyes(ctx, ex - f, ey, 'pair'))) {
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = OUT;
       ctx.lineWidth = 1.1;

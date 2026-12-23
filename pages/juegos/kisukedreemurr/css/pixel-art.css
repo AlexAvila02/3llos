@@ -1,0 +1,151 @@
+/* Pixel art (js/pixel-art.js). Todo cuelga de html.pixel-art: con el estilo "Dibujo" no cambia nada */
+#pixelCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none; /* el ratón lo sigue recibiendo #gameCanvas */
+}
+
+/* ---------- Letra y esquinas ---------- */
+html.pixel-art body * {
+  border-radius: 0 !important;
+  font-family: 'Jersey 15', 'Outfit', sans-serif !important;
+  font-weight: 400 !important;
+  font-size-adjust: 0.5; /* esta letra es angosta y baja: se agranda hasta igualar a la original */
+  font-style: normal !important;
+}
+html.pixel-art #game-container { box-shadow: 0 0 0 4px #1e130c, 0 0 0 6px #5c3d24, 0 12px 50px rgba(0, 0, 0, 0.85); }
+html.pixel-art #hud-overlay { -webkit-font-smoothing: none; }
+
+html.pixel-art .game-title { font-family: 'Jersey 10', 'Outfit', sans-serif !important; font-size: 72px; letter-spacing: 8px; line-height: 1; color: transparent;
+  background: linear-gradient(#fff6dc 0 42%, #ffd676 42% 62%, #ff974c 62%); -webkit-background-clip: text; background-clip: text; text-shadow: none;
+  filter: drop-shadow(3px 0 0 #1e120e) drop-shadow(-3px 0 0 #1e120e) drop-shadow(0 3px 0 #1e120e) drop-shadow(0 -3px 0 #1e120e) drop-shadow(0 6px 0 #87412f); }
+html.pixel-art .game-subtitle { font-size: 18px; letter-spacing: 5px; color: #ffd676; text-shadow: 2px 2px 0 #1e120e, -2px 2px 0 #1e120e, 2px -2px 0 #1e120e, -2px -2px 0 #1e120e; }
+html.pixel-art .press-hint { text-shadow: 2px 2px 0 #1e120e; }
+html.pixel-art .btn-start,
+html.pixel-art .btn-secondary { letter-spacing: 1.5px; font-size: 15px; }
+html.pixel-art .btn-start { font-size: 17px; }
+html.pixel-art .btn-start,
+html.pixel-art .btn-secondary { line-height: 18px; }
+html.pixel-art .pause-card { padding: 20px 24px 16px; }
+html.pixel-art .pause-actions { margin: 16px 0 12px; }
+html.pixel-art .modal-footer { gap: 14px; }
+html.pixel-art .portrait-name { font-weight: 700; letter-spacing: 3px; font-size: 18px; }
+
+/* ---------- Marcos de píxeles ----------
+   Un solo juego de marcos para toda la interfaz (cada píxel mide 3, como en el juego).
+   Se dibujan con border-image-width, que no cambia el tamaño de nada. */
+html.pixel-art {
+  --px-panel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M6 0h15v3h-15zM3 3h3v3h-3zM21 3h3v3h-3zM0 6h3v3h-3zM24 6h3v3h-3zM0 9h3v3h-3zM24 9h3v3h-3zM0 12h3v3h-3zM24 12h3v3h-3zM0 15h3v3h-3zM24 15h3v3h-3zM0 18h3v3h-3zM24 18h3v3h-3zM3 21h3v3h-3zM21 21h3v3h-3zM6 24h15v3h-15z'/%3E%3Cpath fill='%23b97f48' d='M6 3h15v3h-15zM3 6h3v3h-3zM3 9h3v3h-3zM3 12h3v3h-3zM3 15h3v3h-3zM3 18h3v3h-3z'/%3E%3Cpath fill='%23ffd34d' d='M6 6h3v3h-3zM18 6h3v3h-3zM6 18h3v3h-3zM18 18h3v3h-3z'/%3E%3Cpath fill='%23160d0a' d='M9 6h9v3h-9zM6 9h3v3h-3zM18 9h3v3h-3zM6 12h3v3h-3zM18 12h3v3h-3zM6 15h3v3h-3zM18 15h3v3h-3zM9 18h9v3h-9z'/%3E%3Cpath fill='%237c4c2c' d='M21 6h3v3h-3zM21 9h3v3h-3zM21 12h3v3h-3zM21 15h3v3h-3zM21 18h3v3h-3zM6 21h15v3h-15z'/%3E%3Cpath fill='%232a1a13' d='M9 9h9v3h-9zM9 12h9v3h-9zM9 15h9v3h-9z'/%3E%3C/svg%3E");
+  --px-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M6 0h15v3h-15zM3 3h3v3h-3zM21 3h3v3h-3zM0 6h3v3h-3zM24 6h3v3h-3zM0 9h3v3h-3zM24 9h3v3h-3zM0 12h3v3h-3zM24 12h3v3h-3zM0 15h3v3h-3zM24 15h3v3h-3zM0 18h3v3h-3zM24 18h3v3h-3zM3 21h3v3h-3zM21 21h3v3h-3zM6 24h15v3h-15z'/%3E%3Cpath fill='%23b97f48' d='M6 3h15v3h-15zM3 6h3v3h-3zM3 9h3v3h-3zM3 12h3v3h-3zM3 15h3v3h-3zM3 18h3v3h-3z'/%3E%3Cpath fill='%23ffd34d' d='M6 6h3v3h-3zM18 6h3v3h-3zM6 18h3v3h-3zM18 18h3v3h-3z'/%3E%3Cpath fill='%23c9a672' d='M9 6h9v3h-9zM6 9h3v3h-3zM18 9h3v3h-3zM6 12h3v3h-3zM18 12h3v3h-3zM6 15h3v3h-3zM18 15h3v3h-3zM9 18h9v3h-9z'/%3E%3Cpath fill='%237c4c2c' d='M21 6h3v3h-3zM21 9h3v3h-3zM21 12h3v3h-3zM21 15h3v3h-3zM21 18h3v3h-3zM6 21h15v3h-15z'/%3E%3Cpath fill='%23ffe8b2' d='M9 9h9v3h-9zM9 12h9v3h-9zM9 15h9v3h-9z'/%3E%3C/svg%3E");
+  --px-boton: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%238c5a31' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%23593a2a' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%233e2827' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-boton-luz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%23d1a252' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%237c4c2c' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%23593a2a' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-boton-si: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%238fd08a' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%233f8a5c' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%232c5f4b' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-boton-si-luz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%23c4ee9c' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%2355a56c' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%233a7a57' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-foco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd34d' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%23d1a252' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%237c4c2c' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%23593a2a' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-foco-si: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd34d' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM0 12h15v3h-15zM3 15h9v3h-9z'/%3E%3Cpath fill='%23c4ee9c' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%2355a56c' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%233a7a57' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-casilla: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' shape-rendering='crispEdges'%3E%3Cpath fill='%231e120e' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM3 12h9v3h-9z'/%3E%3Cpath fill='%23160d0a' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%232a1a13' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%237c4c2c' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+  --px-casilla-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' shape-rendering='crispEdges'%3E%3Cpath fill='%238a5d38' d='M3 0h9v3h-9zM0 3h3v3h-3zM12 3h3v3h-3zM0 6h3v3h-3zM12 6h3v3h-3zM0 9h3v3h-3zM12 9h3v3h-3zM3 12h9v3h-9z'/%3E%3Cpath fill='%23d6b684' d='M3 3h9v3h-9z'/%3E%3Cpath fill='%23f8e8c0' d='M3 6h9v3h-9z'/%3E%3Cpath fill='%23fff3cf' d='M3 9h9v3h-9z'/%3E%3C/svg%3E");
+}
+html.pixel-art .modal-card,
+html.pixel-art #map-modal .map-card,
+html.pixel-art .dialog-box,
+html.pixel-art .notification {
+  background: transparent; box-shadow: none; border-color: transparent;
+  border-image: var(--px-panel) 9 fill / 9px / 3px stretch;
+}
+html.pixel-art .journal-page { background: transparent; box-shadow: none; border-color: transparent; border-image: var(--px-papel) 9 fill / 9px stretch; }
+html.pixel-art .btn-start,
+html.pixel-art .btn-secondary,
+html.pixel-art .btn-key-slot,
+html.pixel-art .journal-tab {
+  background: transparent; box-shadow: none; border-color: transparent; border-style: solid;
+  border-image: var(--px-boton) 6 6 9 6 fill / 6px 6px 9px 6px stretch;
+}
+html.pixel-art .btn-start,
+html.pixel-art .btn-secondary,
+html.pixel-art .modal-card,
+html.pixel-art .dialog-box { outline: none; }
+html.pixel-art .mp-or { line-height: 1; padding: 3px 0; }
+html.pixel-art .mp-input,
+html.pixel-art .mp-players li { background: transparent; border: 3px solid transparent; border-image: var(--px-casilla) 6 fill / 6px stretch; }
+html.pixel-art .btn-secondary:hover,
+html.pixel-art .btn-key-slot:hover,
+html.pixel-art .journal-tab:hover { background: transparent; box-shadow: none; border-image-source: var(--px-boton-luz); }
+html.pixel-art .btn-start { border-image-source: var(--px-boton-si); }
+html.pixel-art .btn-start:hover { background: transparent; box-shadow: none; border-image-source: var(--px-boton-si-luz); }
+html.pixel-art .btn-start:active,
+html.pixel-art .btn-secondary:active { transform: translateY(3px); }
+html.pixel-art .btn-secondary:disabled { box-shadow: none; }
+html.pixel-art .btn-start::after,
+html.pixel-art .btn-secondary::after { display: none; }
+html.pixel-art .modal-overlay { backdrop-filter: none; }
+html.pixel-art .overlay-screen { background: rgba(30, 16, 28, 0.5); }
+html.pixel-art .overlay-screen.hidden { filter: none; }
+html.pixel-art .modal-title { text-shadow: 3px 3px 0 #1e120e; letter-spacing: 2px; }
+html.pixel-art .dialog-text { font-weight: 500; font-size: 16px; line-height: 1.4; }
+html.pixel-art .dialog-speaker { font-size: 14px; }
+html.pixel-art .notification { font-size: 15px; font-weight: 500; }
+html.pixel-art .pad-focus { outline: none !important; box-shadow: 0 0 0 3px #ffd34d !important; }
+html.pixel-art .btn-start.pad-focus,
+html.pixel-art .btn-secondary.pad-focus,
+html.pixel-art .btn-key-slot.pad-focus,
+html.pixel-art .journal-tab.pad-focus { box-shadow: none !important; border-image-source: var(--px-foco) !important; }
+html.pixel-art .btn-start.pad-focus { border-image-source: var(--px-foco-si) !important; }
+html.pixel-art .overlay-screen .btn-start { animation: none; }
+html.pixel-art .btn-close { font-size: 0; width: 27px; height: 27px; padding: 0; background: linear-gradient(currentColor 0 0) 50% 50% / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 9px 9px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 15px 9px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 9px 15px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 15px 15px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 6px 6px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 18px 6px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 6px 18px / 3px 3px no-repeat, linear-gradient(currentColor 0 0) 18px 18px / 3px 3px no-repeat; }
+html.pixel-art .btn-close.pad-focus { box-shadow: none !important; color: #ffd34d; }
+
+/* ---------- HUD ---------- */
+html.pixel-art .portrait-glow {
+  width: 16px; height: 16px; border: 0; box-shadow: none;
+  background: linear-gradient(135deg, #ffe484 0 45%, #d9a634 45% 75%, #8d5338 75%);
+  clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 87.5% 12.5%, 87.5% 25%, 100% 25%, 100% 75%, 87.5% 75%, 87.5% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 12.5% 87.5%, 12.5% 75%, 0 75%, 0 25%, 12.5% 25%, 12.5% 12.5%, 25% 12.5%);
+}
+html.pixel-art .item-slot,
+html.pixel-art .btn-hud-pause,
+html.pixel-art .zone-tag,
+html.pixel-art .mini-map { background: transparent; box-shadow: none; border-color: transparent; border-style: solid; border-image: var(--px-casilla) 6 fill / 6px stretch; }
+html.pixel-art .portrait-name { text-shadow: 3px 0 0 #1e120e, -3px 0 0 #1e120e, 0 3px 0 #1e120e, 0 -3px 0 #1e120e; }
+html.pixel-art .hp-track { box-shadow: 0 3px 0 #1e120e; }
+html.pixel-art .hp-fill { background: linear-gradient(180deg, #ff9a78 0 3px, #d94330 3px 10px, #9e2619 10px); box-shadow: none; }
+html.pixel-art .hp-poison .hp-fill { background: linear-gradient(180deg, #b8e07a 0 3px, #6f9e3a 3px 10px, #456a28 10px); }
+html.pixel-art .hp-track .hp-text { font-size: 13px; font-weight: 600; }
+html.pixel-art .stamina-fill { background: linear-gradient(90deg, #1d56b8 0 40%, #4a92e6 40% 75%, #a8d0f8 75% calc(100% - 4px), #ffffff calc(100% - 4px)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+html.pixel-art .health-bar.hp-regen::before { filter: none; height: 26px; }
+html.pixel-art .slot-text { font-size: 15px; }
+html.pixel-art .slot-key { font-size: 12px; }
+
+/* ---------- Diario, mapa y tarjetas ---------- */
+html.pixel-art .journal-tab { letter-spacing: 1px; font-size: 14px; font-weight: 600; }
+html.pixel-art .journal-tab.active { background: transparent; border-image: var(--px-papel) 9 fill / 9px stretch; }
+html.pixel-art .journal-tab.active.pad-focus { border-image-source: var(--px-papel) !important; }
+html.pixel-art .journal-items-grid { overflow-x: hidden; }
+html.pixel-art .journal-items-grid::-webkit-scrollbar { width: 8px; }
+html.pixel-art .journal-items-grid::-webkit-scrollbar-track { background: #dec49a; }
+html.pixel-art .journal-items-grid::-webkit-scrollbar-thumb { background: #b58952; }
+html.pixel-art .journal-slot { background: transparent; border-color: transparent; border-image: var(--px-casilla-papel) 6 fill / 6px stretch; }
+html.pixel-art .journal-slot.unknown { background: transparent; opacity: 0.7; }
+html.pixel-art .journal-equip-btn { background: #eebc50; }
+html.pixel-art .journal-equip-btn.on { background: #8fcda2; }
+html.pixel-art .journal-splash { width: min(100%, 390px); box-shadow: 0 0 0 2px #3a2416, 0 0 0 5px #d9a634; }
+html.pixel-art .journal-icon,
+html.pixel-art .journal-splash,
+html.pixel-art .map-canvas,
+html.pixel-art #element-card canvas { image-rendering: pixelated; }
+html.pixel-art #element-card .ec-paper { box-shadow: 0 0 0 6px #e2c48f, 0 0 0 11px #3a2416; }
+
+html.pixel-art .stat-radar { shape-rendering: crispEdges; }
+html.pixel-art .stat-radar .radar-shape { stroke-width: 3; }
+
+/* ---------- Íconos: ui-icons.js trae las dos versiones ---------- */
+.ui-svg .px { display: none; }
+html.pixel-art .ui-svg .px { display: inline; }
+html.pixel-art .ui-svg .vec { display: none; }
+
+/* ---------- Pie del menú de controles: tres botones en una línea (en los dos estilos) ---------- */
+.modal-footer { gap: 12px; }
+.modal-footer .btn-start,
+.modal-footer .btn-secondary { padding-left: 14px; padding-right: 14px; letter-spacing: 1px; font-size: 13px; white-space: nowrap; }

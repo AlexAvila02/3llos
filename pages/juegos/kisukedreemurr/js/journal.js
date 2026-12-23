@@ -476,8 +476,10 @@
   }
 
   // Lienzo nítido (alta densidad) con un ícono dibujado; `hidden` = silueta "por descubrir"
+  const pixelOn = () => !!(window.PixelArt && window.PixelArt.enabled);
   function iconCanvas(key, size, hidden = false) {
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    // Pixel art: 1:1 con la cuadrícula de 3 (los muy chicos, al doble para que se entiendan)
+    const dpr = pixelOn() ? (size < 30 ? 2 : 1) : Math.min(3, window.devicePixelRatio || 1);
     const cv = document.createElement('canvas');
     cv.width = Math.round(size * dpr);
     cv.height = Math.round(size * dpr);
@@ -491,19 +493,27 @@
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, cv.width, cv.height);
-    drawIcon(c, key, cv.width / 2, cv.height / 2, cv.width * 0.86);
+    if (pixelOn()) window.PixelArt.sprite(c, 0, 0, cv.width, cv.height, (k) => drawIcon(k, key, cv.width / 2, cv.height / 2, cv.width * 0.86));
+    else drawIcon(c, key, cv.width / 2, cv.height / 2, cv.width * 0.86);
     if (hidden) {
       c.globalCompositeOperation = 'source-atop';
       c.fillStyle = 'rgba(58, 36, 22, 0.88)';
       c.fillRect(0, 0, cv.width, cv.height);
       c.globalCompositeOperation = 'source-over';
     }
+    if (window.PixelArt) window.PixelArt.pixelate(cv, 3);
+  }
+
+  function paintSplashPixel(cv, key, t) {
+    paintSplash(cv, key, t);
+    if (window.PixelArt) window.PixelArt.pixelate(cv, 3);
   }
 
   // Splash art del objeto: fondo pintado con rayos que giran, aura, sombra y el objeto
   // grande que flota. t = segundos (se anima mientras el Diario está abierto).
   function paintSplash(cv, key, t) {
-    const c = cv.getContext('2d');
+    const pixel = !!(window.PixelArt && window.PixelArt.enabled);
+    const c = cv.getContext('2d', { willReadFrequently: pixel });
     const W = cv.width, H = cv.height;
     const pal = SPLASH[key] || ['#fff6dc', '#8a623e', '#e6cc9b'];
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -836,7 +846,9 @@
           ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill();
           const spin = c.item === 'emblema' ? Math.cos(now * 0.003 + c.x) : 1;
           const scaleX = c.item === 'emblema' ? (Math.abs(spin) < 0.15 ? 0.15 * Math.sign(spin || 1) : spin) : 1;
-          drawIcon(ctx, c.item, sx, sy, 26, { scaleX });
+          // Pixel art: un poco más grande y con el acabado de sprite de los personajes
+          if (pixelOn()) window.PixelArt.sprite(ctx, sx - 24, sy - 24, 48, 48, (k) => drawIcon(k, c.item, sx, sy, 32, { scaleX }));
+          else drawIcon(ctx, c.item, sx, sy, 26, { scaleX });
           const tw = (now * 0.002 + c.x * 0.03) % 1;
           if (tw < 0.5) sparkle(ctx, sx + 11, sy - 11, 3 * Math.sin(tw * Math.PI * 2));
           ctx.restore();
@@ -1085,12 +1097,12 @@
       }
       const info = ITEMS[id];
       // Splash art: lo que más se ve
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = window.PixelArt && window.PixelArt.enabled ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement('canvas');
       cv.width = Math.round(430 * dpr); cv.height = Math.round(272 * dpr);
       cv.className = 'journal-splash';
       cv.dataset.item = id;
-      paintSplash(cv, id, performance.now() / 1000);
+      paintSplashPixel(cv, id, performance.now() / 1000);
       box.appendChild(cv);
       this.splashCanvas = cv;
       this.startSplashLoop();
@@ -1123,7 +1135,7 @@
       const step = () => {
         const cv = this.splashCanvas;
         if (!cv || !cv.isConnected || !this.isOpen() || this.tab !== 'items') { this.splashRaf = 0; return; }
-        paintSplash(cv, cv.dataset.item, performance.now() / 1000);
+        paintSplashPixel(cv, cv.dataset.item, performance.now() / 1000);
         this.splashRaf = requestAnimationFrame(step);
       };
       this.splashRaf = requestAnimationFrame(step);

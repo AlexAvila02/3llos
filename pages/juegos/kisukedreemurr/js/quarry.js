@@ -272,6 +272,7 @@
     ctx.fillStyle = OUT;
     for (let k = -1; k <= 1; k += 2) {
       const ex = hx + f * 2 + k * 3.8, ey = hy - 2;
+      if (window.PixelArt && window.PixelArt.eyes(ctx, ex, ey, blink ? 'shut' : 'dot')) continue;
       if (blink) { ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(ex - 1.6, ey); ctx.lineTo(ex + 1.6, ey); ctx.stroke(); }
       else { ctx.beginPath(); ctx.arc(ex + f * 0.5 + wind * 0.6, ey, 1.5, 0, Math.PI * 2); ctx.fill(); }
     }
@@ -379,6 +380,7 @@
     ctx.fillStyle = OUT;
     for (let k = -1; k <= 1; k += 2) {
       const ex = hx + f * 2 + k * 3.6, ey = hy - 1;
+      if (window.PixelArt && window.PixelArt.eyes(ctx, ex, ey, blink ? 'shut' : 'dot')) continue;
       if (blink) { ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(ex, ey - 0.6, 1.8, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
       else { ctx.beginPath(); ctx.arc(ex + f * 0.6, ey, 1.5, 0, Math.PI * 2); ctx.fill(); }
     }

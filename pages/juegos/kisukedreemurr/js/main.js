@@ -92,13 +92,14 @@ class Game {
   //  onPlayerHurt(game, amount)                    Ruben recibió daño (player.takeDamage)
   //  onRestartGame(game)                           "Reiniciar juego": borrar progreso propio
   //  onRenderWorld(game, ctx, cam) · onRenderHUD   dibujo
+  //  onAfterRender(game, ctx)                      cuadro terminado (js/pixel-art.js lo convierte)
   static get NO_KEYS() { return Game._noKeys || (Game._noKeys = Object.freeze({})); }
 
   static get HOOK_NAMES() {
     return ['onInit', 'onBeforeUpdate', 'onAfterUpdate', 'onUpdate', 'onAction', 'onBeforeRoomLoad',
       'onRoomLoad', 'onFreezeInput', 'onAfterPlayerUpdate', 'onBlockExits', 'onKeepDialog',
       'onBeforeTogglePause', 'onPlayerHurt', 'onRestartGame', 'onRenderWorld', 'onRenderHUD',
-      'onEnemyTarget', 'onPlayerFall'];
+      'onEnemyTarget', 'onPlayerFall', 'onAfterRender'];
   }
 
   // A quién persigue/ataca un enemigo este cuadro: el primer hook onEnemyTarget que devuelva
@@ -1040,11 +1041,43 @@ class Game {
     this.updateShake();
   }
 
+  // Cámara de dibujo = cámara real + vibración. Con pixel art va de píxel en píxel de la
+  // cuadrícula, y se calcula desde Ruben para que él no tiemble mientras la cámara lo sigue.
+  renderCamera() {
+    const c = this.camera, PA = window.PixelArt;
+    if (!PA || !PA.enabled) return { x: c.x + this.shake.x, y: c.y + this.shake.y };
+    const s = this.snapCam || (this.snapCam = { x: 0, y: 0, rx: NaN, ry: NaN });
+    const p = this.player;
+    if (c.x !== s.rx) { s.rx = c.x; s.x = PA.snap(p.x) - PA.snap(p.x - c.x); }
+    if (c.y !== s.ry) { s.ry = c.y; s.y = PA.snap(p.y) - PA.snap(p.y - c.y); }
+    return { x: s.x + PA.snap(this.shake.x), y: s.y + PA.snap(this.shake.y) };
+  }
+
+  // Dibuja una entidad alineada a la cuadrícula del pixel art (sus líneas no titilan al moverse)
+  renderSnapped(e, ctx, cam) {
+    const PA = window.PixelArt;
+    if (!PA || !PA.enabled) { e.render(ctx, cam); return; }
+    const dx = PA.snap(e.x) - e.x, dy = PA.snap(e.y) - e.y;
+    // Margen alrededor del cuerpo: espada y estela de Ruben, cola del alacrán, alas, antenas
+    const m = (e.real || e).trailN > 0 ? 90 : e === this.player || e.anim || e.isThrown ? 60 : (e.width < 28 && !e.maxHp ? 15 : 42);
+    const fall = e.dead && e.anim ? e.anim.deathY || 0 : 0; // la derrota lo saca volando de su lugar
+    PA.sprite(ctx, e.x + dx - cam.x - m, e.y + dy - cam.y - m + fall, e.width + m * 2, e.height + m * 2, (c) => {
+      c.save();
+      c.translate(dx, dy);
+      try { e.render(c, cam); } finally { c.restore(); }
+    });
+  }
+
   render() {
+    this.renderFrame();
+    this.runHooks('onAfterRender', this.ctx);
+  }
+
+  renderFrame() {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     // Cámara de dibujo = cámara real + vibración
-    const cam = { x: this.camera.x + this.shake.x, y: this.camera.y + this.shake.y };
+    const cam = this.renderCamera();
 
     // 1. Renderizar Mundo y Plataformas
     this.world.render(ctx, cam);
@@ -1055,16 +1088,16 @@ class Game {
 
     // 3. Renderizar Escombros
     for (const item of this.debrisItems) {
-      item.render(ctx, cam);
+      this.renderSnapped(item, ctx, cam);
     }
 
     // 4. Renderizar Enemigos
     for (const enemy of this.enemies) {
-      enemy.render(ctx, cam);
+      this.renderSnapped(enemy, ctx, cam);
     }
 
     // 5. Renderizar al Protagonista Ruben
-    this.player.render(ctx, cam);
+    this.renderSnapped(this.player, ctx, cam);
 
     // 5b. Hooks de dibujo de otros módulos + luz del momento del día (atardecer → noche)
     for (const fn of (window.GameHooks && window.GameHooks.onRenderWorld) || []) {

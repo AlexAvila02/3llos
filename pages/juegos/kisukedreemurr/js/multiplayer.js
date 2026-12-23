@@ -1020,7 +1020,7 @@
       for (const pl of playersInMyRoom()) {
         const gh = pl.ghost;
         if (!gh) continue;
-        try { gh.render(ctx, cam); } catch (e) { /* */ }
+        try { game.renderSnapped(gh, ctx, cam); } catch (e) { /* */ }
         if (!gh.dead) drawNameTag(ctx, cam, gh, pl.name, pl.slot);
       }
     });

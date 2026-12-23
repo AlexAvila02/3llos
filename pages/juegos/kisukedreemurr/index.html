@@ -12,9 +12,10 @@
   <link rel="stylesheet" href="css/ui-icons.css?v=3">
   <link rel="stylesheet" href="css/world-map.css?v=1">
   <link rel="stylesheet" href="css/multiplayer.css?v=1">
+  <link rel="stylesheet" href="css/pixel-art.css?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@300;400;600&family=Jersey+10&family=Jersey+15&display=swap" rel="stylesheet">
 </head>
 <body>
   <div id="game-container">
@@ -129,6 +130,7 @@
 
           <div class="modal-footer">
             <button id="btn-reset-controls" class="btn-secondary btn-danger-subtle">RESTABLECER POR DEFECTO</button>
+            <button id="btn-art-style" class="btn-secondary" title="Cambiar entre pixel art y el dibujo original">ESTILO: PIXEL ART</button>
             <button id="btn-save-controls" class="btn-start">GUARDAR Y SALIR</button>
           </div>
         </div>
@@ -140,16 +142,16 @@
   </div>
 
   <!-- Scripts de la arquitectura modular sin dependencias externas -->
-  <script src="js/ui-icons.js?v=5"></script>
+  <script src="js/ui-icons.js?v=6"></script>
   <script src="js/audio.js?v=3"></script>
   <script src="js/particles.js?v=3"></script>
-  <script src="js/code-art-engine.js?v=7"></script>
+  <script src="js/code-art-engine.js?v=8"></script>
   <script src="js/terrain-art.js?v=4"></script>
-  <script src="js/enemies.js?v=5"></script>
-  <script src="js/enemies-plus.js?v=3"></script>
+  <script src="js/enemies.js?v=6"></script>
+  <script src="js/enemies-plus.js?v=4"></script>
   <script src="js/controls.js?v=13"></script>
-  <script src="js/player.js?v=16"></script>
-  <script src="js/world.js?v=13"></script>
+  <script src="js/player.js?v=17"></script>
+  <script src="js/world.js?v=14"></script>
   <script src="js/menu-nav.js?v=5"></script>
   <!-- Expansión (Claude): fondo continuo entre secciones, salas 4-10 y Diario de Ruben -->
   <script src="js/bg-continuity.js?v=2"></script>
@@ -157,8 +159,8 @@
   <script src="js/levels-torre.js?v=2"></script>
   <script src="js/levels-canteras.js?v=2"></script>
   <script src="js/abyss.js?v=1"></script>
-  <script src="js/journal.js?v=12"></script>
-  <script src="js/world-map.js?v=4"></script>
+  <script src="js/journal.js?v=14"></script>
+  <script src="js/world-map.js?v=6"></script>
   <script src="js/animation-registry.js?v=4"></script>
   <!-- Compartidos (Claude): apuntado ratón/stick y sonidos sintetizados -->
   <script src="js/aim.js?v=4"></script>
@@ -170,10 +172,10 @@
   <script src="js/wind-pull.js?v=12"></script>
   <!-- Ambientes, decorados, NPC y notas (Claude) -->
   <script src="js/ambience.js?v=2"></script>
-  <script src="js/props.js?v=1"></script>
+  <script src="js/props.js?v=2"></script>
   <script src="js/master-home.js?v=1"></script>
-  <script src="js/quarry.js?v=2"></script>
-  <script src="js/npcs.js?v=20"></script>
+  <script src="js/quarry.js?v=3"></script>
+  <script src="js/npcs.js?v=21"></script>
   <script src="js/npc-reactions.js?v=2"></script>
   <script src="js/notes.js?v=1"></script>
   <!-- Agua (Claude): núcleo → misión de la sala 12 → Dominio del Agua -->
@@ -182,13 +184,15 @@
   <script src="js/water-power.js?v=9"></script>
   <script src="js/earth-power.js?v=1"></script>
   <script src="js/memories.js?v=3"></script>
-  <script src="js/element-card.js?v=4"></script>
+  <script src="js/element-card.js?v=6"></script>
   <!-- Partida guardada (CONTINUAR): hooks onInit/onRoomLoad/onAfterUpdate, antes de main.js -->
   <script src="js/save-game.js?v=4"></script>
   <script src="js/room-shortcuts.js?v=1"></script>
   <!-- Multijugador cooperativo (Claude): hasta 4 jugadores, el anfitrión hace de servidor (PeerJS/WebRTC) -->
-  <script src="js/multiplayer.js?v=9"></script>
+  <script src="js/multiplayer.js?v=10"></script>
   <script src="js/coop-elements.js?v=3"></script>
-  <script src="js/main.js?v=19"></script>
+  <!-- Pixel art (Claude): convierte cada cuadro terminado; hook onAfterRender -->
+  <script src="js/pixel-art.js?v=2"></script>
+  <script src="js/main.js?v=21"></script>
 </body>
 </html>

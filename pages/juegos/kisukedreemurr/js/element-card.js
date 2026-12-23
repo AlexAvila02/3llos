@@ -334,10 +334,11 @@
 
   function animate() {
     if (!st.cur) return;
-    const ctx = st.canvas.getContext('2d');
+    const ctx = st.canvas.getContext('2d', { willReadFrequently: !!(window.PixelArt && window.PixelArt.enabled) });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, 260, 260);
     try { st.cur.draw(ctx, performance.now() / 1000); } catch (e) { /* */ }
+    if (window.PixelArt) window.PixelArt.pixelate(st.canvas, 3);
     st.raf = requestAnimationFrame(animate);
   }
 

@@ -108,6 +108,7 @@
   // 'happy' (arco sonriente), 'wide' (sorprendido). squint 0..1 lo entrecierra (viento de
   // cara); look desplaza la pupila. side = -1 / 1 (para que los apretados miren a la nariz).
   function drawEye(ctx, ex, ey, r, mode, squint, look, side) {
+    if (window.PixelArt && window.PixelArt.eyes(ctx, ex, ey, mode === 'wide' ? 'wide' : (mode || squint > 0.5 ? 'shut' : 'dot'))) return;
     ctx.strokeStyle = OUT; ctx.fillStyle = OUT; ctx.lineWidth = 1.6;
     ctx.beginPath();
     if (mode === 'blink') {
@@ -425,6 +426,19 @@
     ctx.save();
     ctx.font = 'bold 11px Georgia, serif';
     const w = ctx.measureText(label).width + 16;
+    if (window.PixelArt && window.PixelArt.enabled) {
+      // Pixel art: cartel con las esquinas mordidas, igual que los marcos de la interfaz
+      const U = window.PixelArt.CELL, sn = window.PixelArt.snap;
+      const W = Math.ceil((w + 8) / U) * U, X = sn(x - W / 2), Y = sn(y - 15);
+      const box = (d, h, color) => { ctx.fillStyle = color; ctx.fillRect(X + d + U, Y + d, W - 2 * d - 2 * U, h - 2 * d); ctx.fillRect(X + d, Y + d + U, W - 2 * d, h - 2 * d - 2 * U); };
+      box(0, 33, '#1e120e'); box(U, 33, '#d1a252'); box(U * 2, 33, '#302228');
+      ctx.fillStyle = '#1e120e'; ctx.fillRect(sn(x) - U * 2, Y + 33, U * 4, U);
+      ctx.fillStyle = '#d1a252'; ctx.fillRect(sn(x) - U, Y + 30, U * 2, U * 2);
+      ctx.fillStyle = '#fff2d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(label, X + W / 2, Y + U * 2);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(48, 30, 18, 0.92)';
     ctx.strokeStyle = '#d9a634';
     ctx.lineWidth = 1.5;
@@ -464,9 +478,14 @@
       }
       // Dibujos de otros archivos: window.NPCLooks[look](ctx, n, cam, t, talking, mira, bocaAbierta)
       const custom = n.look && window.NPCLooks && window.NPCLooks[n.look];
-      if (custom) custom(ctx, n, cam, state.t, talking, look, talking && state.talkT > 0);
-      else if (n.look === 'water-master') drawWaterMaster(ctx, n, cam, state.t, talking, look);
-      else drawShepherd(ctx, n, cam, state.t, talking, look);
+      const paint = (c) => {
+        if (custom) custom(c, n, cam, state.t, talking, look, talking && state.talkT > 0);
+        else if (n.look === 'water-master') drawWaterMaster(c, n, cam, state.t, talking, look);
+        else drawShepherd(c, n, cam, state.t, talking, look);
+      };
+      // Pixel art: el vecino entero pasa por el mismo acabado de sprite que Ruben
+      if (window.PixelArt) window.PixelArt.sprite(ctx, n.x - cam.x - 90, n.y - cam.y - 150, 180, 180, paint);
+      else paint(ctx);
       const reacting = !!(fx && (fx.phase || fx.sayT > 0));
       if (state.near === n && !talking && !n.busy && !reacting) drawPrompt(ctx, g, n, cam, state.t);
     }

@@ -228,7 +228,11 @@
     if (!room.props) return;
     for (const pr of room.props) {
       if (pr.type === 'cabin') drawCabin(ctx, pr, cam, t);
-      else if (pr.type === 'sheep') drawSheep(ctx, pr, cam, t);
+      else if (pr.type === 'sheep') {
+        const reach = (pr.range || 50) + 36;
+        if (window.PixelArt) window.PixelArt.sprite(ctx, pr.x - cam.x - reach, pr.y - cam.y - 45, reach * 2, 54, (c) => drawSheep(c, pr, cam, t));
+        else drawSheep(ctx, pr, cam, t);
+      }
     }
   }
 
