@@ -19,7 +19,8 @@
  *      PixelArt.snap(v) (redondea a la cuadrícula; sin pixel art devuelve v) ·
  *      PixelArt.pixelate(canvas, celda) (convierte un lienzo suelto: Diario, tarjetas) ·
  *      PixelArt.sprite(ctx, x, y, w, h, dibujar) (acabado de sprite para una figura) ·
- *      PixelArt.stamp(ctx, x, y, filas, colores) (píxeles exactos: caras)
+ *      PixelArt.stamp(ctx, x, y, filas, colores) (píxeles exactos: caras) ·
+ *      PixelArt.terrain(canvas) (plataforma ya pintada → celdas con contorno, luz y sombra)
  */
 (function () {
   'use strict';
@@ -406,6 +407,50 @@
     return img;
   }
 
+  // Terreno: el lienzo pintado de una plataforma pasa a celdas (1 píxel = 1 celda) con contorno
+  // de tinta, filo de luz arriba, borde oscuro abajo y su sombra caída sobre el paisaje.
+  // Se hace una sola vez por plataforma (terrain-art.js guarda el resultado).
+  function terrain(cv) {
+    const w = Math.floor(cv.width / CELL), h = Math.floor(cv.height / CELL), W = cv.width;
+    const src = cv.getContext('2d').getImageData(0, 0, W, cv.height).data;
+    const img = new ImageData(w, h), out = img.data, full = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let n = 0, mn = 999, mx = -1;
+      const px = [];
+      for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
+        const o = ((y * CELL + j) * W + x * CELL + i) * 4;
+        if (src[o + 3] < 120) continue;
+        const l = src[o] * 0.299 + src[o + 1] * 0.587 + src[o + 2] * 0.114;
+        px.push(o, l); n++;
+        if (l < mn) mn = l;
+        if (l > mx) mx = l;
+      }
+      if (n < 5) continue;
+      // Dos tonos en la celda: gana la mayoría, nunca la mezcla
+      const mid = mx - mn > 25 ? (mn + mx) / 2 : 999, s = [0, 0, 0, 0], t = [0, 0, 0, 0];
+      for (let k = 0; k < px.length; k += 2) { const q = px[k + 1] <= mid ? s : t, o = px[k]; q[0] += src[o]; q[1] += src[o + 1]; q[2] += src[o + 2]; q[3]++; }
+      const c = s[3] >= t[3] ? s : t, q = (y * w + x) * 4;
+      out[q] = c[0] / c[3]; out[q + 1] = c[1] / c[3]; out[q + 2] = c[2] / c[3]; out[q + 3] = 255;
+      full[y * w + x] = 1;
+    }
+    const F = (x, y) => x >= 0 && y >= 0 && x < w && y < h && full[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const q = (y * w + x) * 4;
+      if (F(x, y)) {
+        if (!F(x, y - 1)) { out[q] += (255 - out[q]) * 0.34; out[q + 1] += (244 - out[q + 1]) * 0.34; out[q + 2] += (170 - out[q + 2]) * 0.2; }
+        else if (!F(x, y + 1)) { out[q] *= 0.6; out[q + 1] *= 0.55; out[q + 2] *= 0.66; }
+      } else if (F(x - 1, y) || F(x + 1, y) || F(x, y - 1) || F(x, y + 1)) {
+        out[q] = INK[0]; out[q + 1] = INK[1]; out[q + 2] = INK[2]; out[q + 3] = 255;
+      } else if (F(x - 1, y - 3) || F(x - 1, y - 4)) {
+        out[q] = 24; out[q + 1] = 14; out[q + 2] = 34; out[q + 3] = 96;
+      }
+    }
+    const small = document.createElement('canvas');
+    small.width = w; small.height = h;
+    small.getContext('2d').putImageData(img, 0, 0);
+    return small;
+  }
+
   // Sello de píxeles exactos (caras): `rows` son filas de letras y `colors` su color; '.' = nada.
   // Se centra en (x, y) del sistema de coordenadas actual y no se deforma con él.
   function stamp(ctx, x, y, rows, colors) {
@@ -550,6 +595,7 @@
     pixelate,
     sprite,
     stamp,
+    terrain,
     eyes,
     useFont: installText, // letra de píxeles para otro lienzo (el mapa)
     setEnabled(on) {

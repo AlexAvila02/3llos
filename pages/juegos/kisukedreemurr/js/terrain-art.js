@@ -63,6 +63,19 @@
     castillo: { soil: '#4a3a34', carpet: '#8c2732', carpetDark: '#5e1a22', gold: '#c99b42', ivy: '#46703f', mortar: '#2c211d' }
   };
 
+  // Paleta del terreno con pixel art: tierra ciruela y verdes vivos, lejos de los ocres y malvas
+  // del paisaje (js/code-art-engine.js → renderDepthVeil). El estilo "Dibujo" usa la de siempre.
+  const PIXEL = {
+    pradera: { biome: { stoneTop: '#7d4a33', stoneBottom: '#472a35', turfMain: '#6f9f2e', turfBlade: '#b9d64c' }, extra: { soil: '#4d2c33', root: '#8a5a38', moss: '#7fa63a' } },
+    bosque: { biome: { stoneTop: '#5d4340', stoneBottom: '#33253a', turfMain: '#3d9150', turfBlade: '#86cf6c' }, extra: { soil: '#38283a', root: '#7a5540', moss: '#4fa85c', fern: '#6cbf6a' } },
+    montana: { biome: { stoneTop: '#7788a8', stoneBottom: '#3c4262', turfMain: '#dce8f2', turfBlade: '#ffffff' }, extra: { soil: '#434b72' } },
+    castillo: { biome: { stoneTop: '#9a7258', stoneBottom: '#4e3236', turfMain: '#b52c3d', turfBlade: '#e0b04a' }, extra: { soil: '#4e3236', carpet: '#c23345', carpetDark: '#7a1d30', gold: '#e8b84c' } }
+  };
+  for (const k in PIXEL) PIXEL[k].extra = Object.assign({}, EXTRA[k], PIXEL[k].extra);
+  const pixelOn = () => !!(window.PixelArt && window.PixelArt.enabled);
+  const extraOf = (k) => (pixelOn() ? PIXEL[k].extra : EXTRA[k]);
+  const biomeOf = (k, biome) => (pixelOn() ? PIXEL[k].biome : biome);
+
   // ---------- piezas de dibujo ----------
   function body(c, x, y, w, h, r, top, bottom) {
     const g = c.createLinearGradient(0, y, 0, y + h);
@@ -160,6 +173,8 @@
       c.quadraticCurveTo(x + off + lean * 0.4 + 1.5, y - hh * 0.5, x + off + 1.6, y);
       c.closePath();
       c.fill();
+      // Con pixel art el contorno lo pone PixelArt.terrain(); acá la hoja solo se engrosa
+      if (pixelOn()) { c.strokeStyle = fill; c.lineWidth = 1.6; }
       c.stroke();
     }
   }
@@ -179,7 +194,7 @@
       c.beginPath();
       c.arc(x + Math.cos(a) * 1.9, y - h + Math.sin(a) * 1.9, 1.5, 0, Math.PI * 2);
       c.fill();
-      c.stroke();
+      if (!pixelOn()) c.stroke();
     }
     c.fillStyle = '#e0a03a';
     c.beginPath();
@@ -356,7 +371,7 @@
     c.stroke();
   }
   function carpet(c, x, y, w, h, R) {
-    const E = EXTRA.castillo;
+    const E = extraOf('castillo');
     const inset = Math.min(10, w * 0.08);
     // alfombra
     c.fillStyle = E.carpet;
@@ -367,10 +382,12 @@
     c.fill();
     c.stroke();
     c.strokeStyle = E.gold;
-    c.lineWidth = 1.2;
+    // Con pixel art el ribete dorado va arriba y ocupa una celda entera: marca dónde se pisa
+    const edge = pixelOn() ? -1.5 : 2.4;
+    c.lineWidth = pixelOn() ? 3 : 1.2;
     c.beginPath();
-    c.moveTo(x + inset + 2, y + 2.4);
-    c.lineTo(x + w - inset - 2, y + 2.4);
+    c.moveTo(x + inset + 2, y + edge);
+    c.lineTo(x + w - inset - 2, y + edge);
     c.stroke();
     // caídas laterales con borla
     for (const side of [0, 1]) {
@@ -457,7 +474,7 @@
     const R = rng(seedOf(p));
     const x = PAD, y = PAD, w = p.w, h = p.h;
     const top = biome.stoneTop, bot = biome.stoneBottom;
-    const E = EXTRA[biomeKey] || EXTRA.pradera;
+    const E = extraOf(biomeKey);
     const type = p.type || 'ruins';
     const isGround = type === 'ground' || (h >= 50 && type !== 'wall');
 
@@ -597,7 +614,7 @@
       }
     } else if (biomeKey === 'castillo') {
       if (isGround) {
-        c.fillStyle = shade(top, 0.18);
+        c.fillStyle = shade(top, pixelOn() ? 0.4 : 0.18);
         c.strokeStyle = OUT;
         c.lineWidth = 1.5;
         c.beginPath();
@@ -631,7 +648,7 @@
   }
 
   function getCanvas(p, biomeKey, biome) {
-    const key = biomeKey + '|' + p.w + '|' + p.h + '|' + p.type + '|' + biome.stoneTop + biome.turfMain;
+    const key = pixelOn() + biomeKey + '|' + p.w + '|' + p.h + '|' + p.type + '|' + biome.stoneTop + biome.turfMain;
     const hit = cache.get(p);
     if (hit && hit.key === key) return hit.canvas;
     const cv = document.createElement('canvas');
@@ -641,8 +658,17 @@
     c.lineJoin = 'round';
     c.lineCap = 'round';
     paint(c, p, biomeKey, biome);
-    cache.set(p, { key, canvas: cv });
-    return cv;
+    const canvas = pixelOn() ? window.PixelArt.terrain(cv) : cv;
+    cache.set(p, { key, canvas });
+    return canvas;
+  }
+  // Con pixel art el lienzo guardado está en celdas: se amplía alineado a la cuadrícula
+  function blit(ctx, cv, sx, sy) {
+    if (!pixelOn()) { ctx.drawImage(cv, Math.round(sx - PAD), Math.round(sy - PAD)); return; }
+    const PA = window.PixelArt, smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cv, PA.snap(sx - PAD), PA.snap(sy - PAD), cv.width * PA.CELL, cv.height * PA.CELL);
+    ctx.imageSmoothingEnabled = smooth;
   }
 
   const NO_BANDS = [];
@@ -704,8 +730,8 @@
   function drawPlatform(ctx, p, sx, sy, biomeKey, biome) {
     if (p.type === 'earth') return;   // pilares de la Tierra: los dibuja js/earth-power.js
     const key = biomeKey in EXTRA ? biomeKey : 'pradera';
-    const cv = getCanvas(p, key, biome);
-    ctx.drawImage(cv, Math.round(sx - PAD), Math.round(sy - PAD));
+    biome = biomeOf(key, biome);
+    blit(ctx, getCanvas(p, key, biome), sx, sy);
     drawLive(ctx, p, sx, sy, key, biome, Date.now() * 0.001);
   }
 
@@ -803,7 +829,8 @@
   }
 
   function drawBreakable(ctx, b, sx, sy, biomeKey, biome) {
-    const key = 'brk|' + biomeKey + '|' + b.w + '|' + b.h;
+    if (biomeKey in EXTRA) biome = biomeOf(biomeKey, biome);
+    const key = pixelOn() + 'brk|' + biomeKey + '|' + b.w + '|' + b.h;
     let hit = cache.get(b);
     if (!hit || hit.key !== key) {
       const cv = document.createElement('canvas');
@@ -812,10 +839,10 @@
       const c = cv.getContext('2d');
       c.lineJoin = 'round';
       paintBreakable(c, b, biomeKey, biome);
-      hit = { key, canvas: cv };
+      hit = { key, canvas: pixelOn() ? window.PixelArt.terrain(cv) : cv };
       cache.set(b, hit);
     }
-    ctx.drawImage(hit.canvas, Math.round(sx - PAD), Math.round(sy - PAD));
+    blit(ctx, hit.canvas, sx, sy);
   }
 
   window.TerrainArt = {

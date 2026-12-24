@@ -264,7 +264,8 @@
     const t = Date.now() * 0.001;
     ctx.save();
     // Oscuridad de gruta (esta capa va detrás de Ruben y los enemigos: ellos quedan claros)
-    ctx.fillStyle = 'rgba(22, 13, 9, 0.62)';
+    // (con pixel art el fondo ya viene oscuro y el piso queda más claro que él)
+    ctx.fillStyle = window.PixelArt && window.PixelArt.enabled ? 'rgba(22, 13, 9, 0.18)' : 'rgba(22, 13, 9, 0.62)';
     ctx.fillRect(0, 0, 960, 540);
     // Estalactitas colgando del techo
     ctx.fillStyle = '#2a1d16'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round';

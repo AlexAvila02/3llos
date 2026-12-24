@@ -853,6 +853,9 @@
   function renderSunsetJourney(ctx, biomeKey, camera, width, height, time, options) {
     const t = getJourneyProgress(options, time);
     const sky = skyAt(t);
+    // Pixel art: la tierra lejana va hacia el malva, para no repetir los ocres del terreno
+    const PA = typeof window !== 'undefined' ? window.PixelArt : null;
+    if (PA && PA.enabled) sky.land = mixRgb(sky.land, [122, 88, 136], 0.68 * (1 - t * 0.6));
     const night = smoothstep(0.5, 0.92, t);
     const dusk = smoothstep(0.08, 0.45, t) * (1 - smoothstep(0.62, 0.85, t));
     const pCam = getSmoothParallaxCamera(camera);
@@ -1347,17 +1350,48 @@
    * Tiñe el primer plano (plataformas, enemigos, Ruben) con la luz del momento:
    * cálido al atardecer y azul de noche, para que el mundo combine con el cielo.
    */
-  function renderTimeOfDayTint(ctx, width = 960, height = 540) {
+  function renderTimeOfDayTint(ctx, width = 960, height = 540, strength = 1) {
     const L = journey.last;
     if (!L) return;
     const warm = smoothstep(0.05, 0.48, L.t) * (1 - L.night);
     let c = mixRgb([255, 255, 255], [255, 208, 178], warm * 0.62);
     c = mixRgb(c, [118, 132, 196], L.night * 0.75);
+    c = mixRgb([255, 255, 255], c, strength);
     if (c[0] > 254 && c[2] > 254) return;
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = rgba(c);
     ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  /**
+   * Aire entre el paisaje y el plano de juego (pixel art, lo llama world.js después del fondo):
+   * aclara y enfría la tierra lejana para que plataformas y personajes, cálidos y con contorno,
+   * se despeguen. El cielo alto queda como está. `cave`: oscurece el fondo de las grutas.
+   */
+  function renderDepthVeil(ctx, width = 960, height = 540, cave = false) {
+    const L = journey.last;
+    if (!L) return;
+    ctx.save();
+    if (cave) {
+      ctx.fillStyle = 'rgba(16, 14, 34, 0.72)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+      return;
+    }
+    const sky = skyAt(L.t);
+    let air = mixRgb(mixRgb(sky.hor, sky.top, 0.42), [196, 158, 190], 0.45);
+    air = mixRgb(air, [150, 116, 176], smoothstep(0.2, 0.55, L.t) * 0.75);
+    air = mixRgb(air, [84, 104, 172], L.night);
+    const k = 1 - L.night * 0.3;
+    const g = ctx.createLinearGradient(0, 170, 0, height);
+    g.addColorStop(0, rgba(air, 0));
+    g.addColorStop(0.4, rgba(air, 0.4 * k));
+    g.addColorStop(0.75, rgba(air, 0.6 * k));
+    g.addColorStop(1, rgba(air, 0.6 * k));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 170, width, height - 170);
     ctx.restore();
   }
 
@@ -1465,6 +1499,7 @@
     drawParchmentTexture,
     renderSunsetJourney,
     renderTimeOfDayTint,
+    renderDepthVeil,
     getJourneyProgress,
     renderBiomeBackground
   };

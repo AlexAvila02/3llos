@@ -304,6 +304,7 @@ class Game {
 
       // Tecla Escape para pausar o cerrar ventanas
       if (e.code === 'Escape') {
+        if (e.repeat) return; // mantenerla apretada no abre y cierra la pausa sin parar
         if (this.controlsManager && this.controlsManager.isModalOpen()) {
           this.controlsManager.closeModal();
           return;
@@ -316,6 +317,12 @@ class Game {
           return;
         }
       }
+
+      // Atajos del navegador (Ctrl+R, Ctrl+F...): no son acciones del juego, salvo que
+      // Ctrl esté asignada en los controles
+      const cmx = this.controlsManager;
+      const ctrlBound = !!cmx && !!(cmx.getActionForKey('ControlLeft') || cmx.getActionForKey('ControlRight'));
+      if (e.metaKey || (e.ctrlKey && !e.altKey && !e.code.startsWith('Control') && !ctrlBound)) return;
 
       // Prevenir scroll en el navegador para teclas de control
       const prevent = this.controlsManager
@@ -349,7 +356,7 @@ class Game {
       const action = this.controlsManager ? this.controlsManager.getActionForKey(e.code) : null;
       if (action) {
         this.doAction(action);
-      } else {
+      } else if (!this.controlsManager) {
         // Respaldo directo en caso de no haberse cargado el gestor
         if (['Space', 'KeyX'].includes(e.code)) this.doAction('jump');
         if (e.code === 'KeyJ' || e.code === 'KeyZ') this.doAction('attack');
@@ -767,6 +774,7 @@ class Game {
     const rp = this.respawnPoint;
     this.loadRoom(this.world.currentRoomIndex, rp.x, rp.y);
     this.showNotification(this.deathCause === 'fall' ? 'Ruben cayó al vacío... vuelve a intentarlo' : 'Ruben vuelve a levantarse...');
+    this.deathCause = null; // que "Reiniciar sala" no repita el aviso de una caída anterior
     this.updateHUD();
   }
 
@@ -1081,7 +1089,9 @@ class Game {
 
     // 1. Renderizar Mundo y Plataformas
     this.world.render(ctx, cam);
-
+    // Con pixel art la luz de la hora tiñe más al terreno que a los personajes: se despegan mejor
+    const pixel = !!(window.PixelArt && window.PixelArt.enabled);
+    if (pixel && window.CodeArt && CodeArt.renderTimeOfDayTint) CodeArt.renderTimeOfDayTint(ctx, this.canvas.width, this.canvas.height, 0.32);
 
     // 2. Renderizar Partículas de Fondo
     window.particleSystem.render(ctx, cam);
@@ -1103,7 +1113,7 @@ class Game {
     for (const fn of (window.GameHooks && window.GameHooks.onRenderWorld) || []) {
       try { fn(this, ctx, cam); } catch (e) { console.error(e); }
     }
-    if (window.CodeArt && CodeArt.renderTimeOfDayTint) CodeArt.renderTimeOfDayTint(ctx, this.canvas.width, this.canvas.height);
+    if (window.CodeArt && CodeArt.renderTimeOfDayTint) CodeArt.renderTimeOfDayTint(ctx, this.canvas.width, this.canvas.height, pixel ? 0.16 : 1);
 
     // 6. Efecto de Iluminación Ambiental (Luz tenue alrededor de Ruben)
     this.renderLighting();

@@ -395,6 +395,8 @@ class World {
     CodeArt.renderBiomeBackground(ctx, room.biome, camera, 960, 540, Date.now(), {
       hasWindmill: !!room.hasWindmill
     });
+    // Pixel art: aire entre el fondo y el plano de juego
+    if (window.PixelArt && window.PixelArt.enabled) CodeArt.renderDepthVeil(ctx, 960, 540, !!room.abyss);
 
     // 2. Dibujar Plataformas (Contorno de tinta cálida y vegetación superior)
     const windWave = Math.sin(Date.now() * 0.003) * 2;
