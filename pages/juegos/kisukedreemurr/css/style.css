@@ -18,14 +18,16 @@ body {
   overflow: hidden;
 }
 
+/* Siempre mide 960×540; js/fullscreen.js lo agranda hasta ocupar la ventana */
 #game-container {
-  position: relative;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
   width: 960px;
   height: 540px;
-  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.85), 0 0 80px rgba(180, 115, 50, 0.2);
-  border-radius: 10px;
+  box-shadow: 0 0 0 3px #5c3d24, 0 12px 50px rgba(0, 0, 0, 0.85), 0 0 80px rgba(180, 115, 50, 0.2);
   overflow: hidden;
-  border: 3px solid #5c3d24;
   background: #1c140d;
 }
 
@@ -454,7 +456,7 @@ body {
 .pause-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 7px;
   width: 100%;
   margin: 22px 0 14px 0;
 }

@@ -29,7 +29,8 @@
   font-size: 20px;
 }
 #map-modal .map-canvas {
-  width: min(880px, 86vw);
+  width: 880px;
+  max-width: 100%;
   height: auto;
   border: 3px solid #3a2416;
   border-radius: 6px;

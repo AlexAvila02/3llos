@@ -30,7 +30,7 @@ html.pixel-art .btn-start { font-size: 17px; }
 html.pixel-art .btn-start,
 html.pixel-art .btn-secondary { line-height: 18px; }
 html.pixel-art .pause-card { padding: 20px 24px 16px; }
-html.pixel-art .pause-actions { margin: 16px 0 12px; }
+html.pixel-art .pause-actions { margin: 12px 0 10px; }
 html.pixel-art .modal-footer { gap: 14px; }
 html.pixel-art .portrait-name { font-weight: 700; letter-spacing: 3px; font-size: 18px; }
 

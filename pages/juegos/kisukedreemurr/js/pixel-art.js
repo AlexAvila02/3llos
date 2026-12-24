@@ -144,7 +144,21 @@
       gl_FragColor = vec4(useB ? B.rgb : A.rgb, 1.0);
     }`;
 
+  // Segundo paso: agranda la imagen de una celda por píxel al tamaño exacto de la pantalla.
+  // Todos los píxeles del juego quedan iguales también con medidas que no son múltiplo justo.
+  const FS_UP = `
+    precision highp float;
+    varying vec2 v;
+    uniform sampler2D img;
+    uniform vec2 grid, outSize;
+    void main() {
+      vec2 p = vec2(v.x, 1.0 - v.y) * grid, k = max(outSize / grid, 1.0);
+      vec2 f = fract(p) - 0.5, r = 0.5 - 0.5 / k;
+      gl_FragColor = vec4(texture2D(img, (floor(p) + (f - clamp(f, -r, r)) * k + 0.5) / grid).rgb, 1.0);
+    }`;
+
   let game = null, view = null, gl = null, U = null, tex = null, view2d = null;
+  let up = null, fitted = false;
 
   function initGL() {
     gl = view.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
@@ -155,15 +169,19 @@
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
       return s;
     };
-    const pr = gl.createProgram();
-    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(pr); gl.useProgram(pr);
+    const link = (code) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
+      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, code));
+      gl.bindAttribLocation(p, 0, 'p'); // los dos pasos dibujan el mismo triángulo
+      gl.linkProgram(p); gl.useProgram(p);
+      return p;
+    };
+    const pr = link(FS);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, 'p');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     U = {};
     for (const n of ['src', 'la', 'lb', 'size', 'raw']) U[n] = gl.getUniformLocation(pr, n);
     const mk = (unit) => {
@@ -179,6 +197,18 @@
     tex = [mk(0), mk(1), mk(2)];
     uploadLut();
     gl.uniform1i(U.src, 0); gl.uniform1i(U.la, 1); gl.uniform1i(U.lb, 2);
+    // Imagen intermedia: una celda del juego = un píxel
+    const cells = mk(3), w = game.canvas.width / CELL, h = game.canvas.height / CELL;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cells, 0);
+    const pu = link(FS_UP);
+    gl.uniform1i(gl.getUniformLocation(pu, 'img'), 3);
+    gl.uniform2f(gl.getUniformLocation(pu, 'grid'), w, h);
+    up = { pr, pu, fb, w, h, out: gl.getUniformLocation(pu, 'outSize') };
     return true;
   }
 
@@ -190,12 +220,14 @@
     });
   }
 
-  // El lienzo mide un múltiplo entero de la cuadrícula ≥ píxeles de la pantalla: así todos
-  // los píxeles del juego se ven iguales también con el zoom de Windows en 125 % o 150 %
-  function fitView(W, H) {
-    const css = view.clientWidth || W;
-    const k = Math.max(1, Math.min(8, Math.ceil((css * (window.devicePixelRatio || 1)) / (W / CELL) - 0.01)));
-    const w = (W / CELL) * k, h = (H / CELL) * k;
+  // El lienzo mide lo mismo que en la pantalla, en píxeles reales (también con el zoom de
+  // Windows en 125 % o 150 %). Se vuelve a medir solo cuando cambia la ventana.
+  function fitView() {
+    if (fitted) return;
+    const r = view.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    fitted = true;
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
   }
 
@@ -203,12 +235,19 @@
     const cv = game.canvas;
     if (gl) {
       if (gl.isContextLost()) { view.style.display = 'none'; return; }
-      fitView(cv.width, cv.height);
-      gl.viewport(0, 0, view.width, view.height);
+      fitView();
+      gl.useProgram(up.pr);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, up.fb);
+      gl.viewport(0, 0, up.w, up.h);
       gl.activeTexture(gl.TEXTURE0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cv);
       gl.uniform2f(U.size, cv.width, cv.height);
       gl.uniform1f(U.raw, raw ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(up.pu);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, view.width, view.height);
+      gl.uniform2f(up.out, view.width, view.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else {
       const w = cv.width / CELL, h = cv.height / CELL;
@@ -597,6 +636,7 @@
     stamp,
     terrain,
     eyes,
+    resized() { fitted = false; }, // la ventana cambió de tamaño (js/fullscreen.js)
     useFont: installText, // letra de píxeles para otro lienzo (el mapa)
     setEnabled(on) {
       PA.enabled = !!on;
@@ -610,6 +650,7 @@
   try { PA.enabled = window.localStorage.getItem(KEY) !== 'clasico'; } catch (e) { /* */ }
 
   function apply() {
+    fitted = false;
     document.documentElement.classList.toggle('pixel-art', PA.enabled);
     if (view) view.style.display = PA.enabled ? '' : 'none';
     const b = document.getElementById('btn-art-style');

@@ -34,6 +34,7 @@
     'arrow-right': '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
     'arrow-up': '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
     'arrow-down': '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
+    expand: '<path d="M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     wind: '<path d="M3 8h10.5a3 3 0 1 0-3-3"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6"/>',
     earth: '<path d="M3.5 20.5h17"/><path d="M8 20.5V11l4-3 4 3v9.5"/><path d="M8 14.5h8M10 11.5h4M12 17.5v3" opacity=".6"/><path d="M5 20.5l1.5-3M19 20.5l-1.5-3"/>',
