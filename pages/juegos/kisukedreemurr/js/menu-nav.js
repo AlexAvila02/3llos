@@ -1,5 +1,5 @@
 /**
- * Navegación de Menús con Mando - Ruben: En Busca de Angelo
+ * Navegación de Menús con Mando y Teclado - Ruben: En Busca de Angelo
  *
  * Permite recorrer con el mando la pantalla de inicio, el menú de pausa y el
  * menú de controles:
@@ -7,6 +7,8 @@
  *   A / ✕                      → elegir el botón seleccionado
  *   B / ○                      → volver / cerrar
  *   Start                      → elegir (inicio) · continuar (pausa) · cerrar (controles)
+ * Con teclado: flechas o WASD mueven, Tab pasa al siguiente, Enter o Espacio eligen
+ * (Esc lo maneja main.js; el Diario y el mapa tienen su propio teclado).
  *
  * Se engancha solo vía window.GameHooks.onInit; main.js le delega el mando
  * mientras haya un menú visible (game.menuNav.handlePad).
@@ -34,6 +36,72 @@ class MenuNavigator {
 
     // Si se vuelve a usar el ratón, quitar el resaltado del mando
     window.addEventListener('mousemove', () => this.clearHighlight(), { passive: true });
+    // En captura: main.js frena Enter, Espacio, Tab y flechas, y los botones no los recibían
+    window.addEventListener('keydown', (e) => this.handleKey(e), true);
+  }
+
+  /** Botón por defecto de un menú. En el inicio, CONTINUAR si hay partida guardada */
+  defaultButton(container) {
+    if (container.id === 'overlay-screen') {
+      const cont = document.getElementById('btn-continue');
+      if (cont && !cont.disabled) return cont;
+    }
+    return document.getElementById(this.defaults[container.id]);
+  }
+
+  /** Si cambió el menú al frente, suelta la selección del anterior */
+  syncMenu(container) {
+    const id = container ? container.id : null;
+    if (id === this.activeId) return;
+    this.clearHighlight();
+    if (!container && document.activeElement && document.activeElement.blur) {
+      const ae = document.activeElement;
+      if (ae.closest && ae.closest('#overlay-screen, #pause-modal, #controls-modal, #mp-modal, #journal-modal, #map-modal')) ae.blur();
+    }
+    this.focused = null;
+    this.activeId = id;
+    this.heldDir = this.readDirection(); // no mover por una dirección que ya venía apretada
+    this.nextRepeat = performance.now() + this.REPEAT_DELAY;
+  }
+
+  /** Teclado en inicio, pausa, controles y multijugador */
+  handleKey(e) {
+    const container = this.getActiveMenu();
+    const id = container ? container.id : null;
+    if (id === 'journal-modal' || id === 'map-modal') return;
+    this.syncMenu(container);
+    if (!container || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const cm = this.game.controlsManager;
+    if (cm && cm.isListening && cm.isListening()) return;
+
+    const dirs = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+    const dir = dirs[e.code];
+    const accept = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space';
+    if (!dir && !accept && e.code !== 'Tab') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const items = this.getItems(container);
+    if (!items.length) return;
+    const visible = !!this.focused && items.includes(this.focused) && this.focused.classList.contains('pad-focus');
+
+    if (accept) {
+      if (e.repeat) return;
+      if (!visible) {
+        // Nada resaltado: nunca elegir a ciegas un botón que no se ve seleccionado
+        const def = this.defaultButton(container);
+        this.setFocus(def && items.includes(def) ? def : items[0], false);
+        if (id !== 'overlay-screen' && id !== 'pause-modal') return;
+      }
+      if (window.soundManager && window.soundManager.init) window.soundManager.init();
+      this.focused.click();
+      return;
+    }
+    if (!visible) { this.ensureFocus(container); return; } // la primera tecla solo muestra la selección
+    if (dir) { this.move(container, dir); return; }
+    const i = items.indexOf(this.focused) + (e.shiftKey ? -1 : 1);
+    this.setFocus(items[(i + items.length) % items.length]);
   }
 
   isVisible(el) {
@@ -83,12 +151,13 @@ class MenuNavigator {
       this.focused.classList.add('pad-focus');
       return;
     }
-    const remembered = this.lastFocus[container.id];
+    // En el inicio no se recuerda el último: NUEVA PARTIDA borra el progreso
+    const remembered = container.id === 'overlay-screen' ? null : this.lastFocus[container.id];
     if (remembered && remembered.isConnected && items.includes(remembered)) {
       this.setFocus(remembered, false);
       return;
     }
-    const def = document.getElementById(this.defaults[container.id]);
+    const def = this.defaultButton(container);
     this.setFocus(def && items.includes(def) ? def : items[0], false);
   }
 
@@ -171,18 +240,7 @@ class MenuNavigator {
     const container = this.getActiveMenu();
     const id = container ? container.id : null;
 
-    if (id !== this.activeId) {
-      // Cambió el menú: soltar la selección anterior
-      this.clearHighlight();
-      if (!container && document.activeElement && document.activeElement.blur) {
-        const ae = document.activeElement;
-        if (ae.closest && ae.closest('#overlay-screen, #pause-modal, #controls-modal, #mp-modal, #journal-modal, #map-modal')) ae.blur();
-      }
-      this.focused = null;
-      this.activeId = id;
-      this.heldDir = this.readDirection(); // no mover por una dirección que ya venía apretada
-      this.nextRepeat = performance.now() + this.REPEAT_DELAY;
-    }
+    this.syncMenu(container);
     if (!container) return false;
 
     const just = (i) => pressed[i] && !prev[i];

@@ -261,6 +261,7 @@ class ControlsManager {
    * Restablece los controles a la configuración original de fábrica
    */
   resetToDefaults() {
+    this.listeningSlot = null; // si esperaba una tecla o un botón, deja de esperarlo
     this.bindings = this.getDefaultBindings();
     this.saveBindings();
     this.padMap = Object.assign({}, this.defaultPadMap);
@@ -454,6 +455,7 @@ class ControlsManager {
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      if (e.repeat) return; // la tecla con la que se eligió la casilla sigue apretada
 
       const { actionId, slotIndex } = this.listeningSlot;
 
@@ -729,5 +731,8 @@ class ControlsManager {
     if (dialogHint) {
       dialogHint.textContent = '[Acercate para interactuar · Alejate para cerrar]';
     }
+    // Tecla del Diario en el HUD (cambia si I o Tab se asignan a otra acción)
+    const journal = this.game && this.game.journal;
+    if (journal && journal.refreshHud) journal.refreshHud();
   }
 }

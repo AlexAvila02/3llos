@@ -635,9 +635,7 @@
     leave(true);
     if (wasGuest && g) {
       // El mundo era del anfitrión: volver al menú para seguir la partida propia
-      g.isPlaying = false;
-      if (g.isPaused) g.togglePause(false);
-      g.overlayScreen.classList.remove('hidden');
+      hostLostToMenu();
       closeModal();
       g.showNotification('Se cerró la sala del anfitrión');
     }
@@ -662,7 +660,13 @@
     if (g) {
       g.player._mpSlot = 0;
       // Invitado que sale: los enemigos vuelven a ser los de su computadora
-      if (wasGuest) g.loadRoom(g.world.currentRoomIndex, g.player.x, g.player.y);
+      if (wasGuest) {
+        // Sin "jugar" durante la carga: save-game.js guardaría el mundo del anfitrión
+        // encima de la partida propia
+        const playing = g.isPlaying;
+        g.isPlaying = false;
+        try { g.loadRoom(g.world.currentRoomIndex, g.player.x, g.player.y); } finally { g.isPlaying = playing; }
+      }
     }
     if (p) { try { p.destroy(); } catch (e) { /* */ } }
     if (!silent) setStatus('');
@@ -798,8 +802,9 @@
   function hostLostToMenu() {
     const g = game();
     if (!g) return;
-    g.isPlaying = false;
+    // Primero la pausa: togglePause no hace nada si ya no se está jugando
     if (g.isPaused) g.togglePause(false);
+    g.isPlaying = false;
     g.overlayScreen.classList.remove('hidden');
   }
 

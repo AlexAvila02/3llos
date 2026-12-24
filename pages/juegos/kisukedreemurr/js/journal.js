@@ -1354,7 +1354,7 @@
 
         if (this.isOpen()) {
           e.stopImmediatePropagation();
-          if (e.code === 'Escape' || isToggle) { e.preventDefault(); this.close(); return; }
+          if (e.code === 'Escape' || isToggle) { e.preventDefault(); if (!e.repeat) this.close(); return; }
           if (e.code === 'KeyQ') { e.preventDefault(); this.cycleTab(-1); return; }
           if (e.code === 'KeyE') { e.preventDefault(); this.cycleTab(1); return; }
           const dirs = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
@@ -1366,6 +1366,8 @@
             else nav.move(this.modal, dirs[e.code]);
             return;
           }
+          // Mantener Enter / Espacio no equipa y quita sin parar
+          if ((e.code === 'Enter' || e.code === 'Space') && e.repeat) { e.preventDefault(); return; }
           if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement && this.modal.contains(document.activeElement)) {
             e.preventDefault();
             const ae = document.activeElement;

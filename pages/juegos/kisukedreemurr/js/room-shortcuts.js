@@ -121,6 +121,9 @@
       if (!isEnye || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
       const game = getGame();
       if (!canUse(game)) return;
+      // Si el jugador asignó esa tecla a una acción, manda la acción
+      const cm = game.controlsManager;
+      if (cm && cm.getActionForKey && cm.getActionForKey(e.code)) return;
       swallow(e);
       armed = true;
       buffer = '';
