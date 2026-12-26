@@ -3,7 +3,7 @@
  *
  * El juego se diseña a 960×540 y acá se agranda (o achica) entero, con HUD y menús incluidos,
  * hasta ocupar toda la ventana sin deformarse. También maneja la pantalla completa del
- * navegador: botón en el menú de inicio y en la pausa.
+ * navegador: botón en el menú de inicio y en la pausa (OPCIONES).
  *
  * Al agrandar con `transform`, el resto del juego sigue midiendo 960×540: nadie tiene que
  * enterarse. Para posiciones del ratón usar getBoundingClientRect() (como js/aim.js).
@@ -83,7 +83,7 @@
   window.GameHooks = window.GameHooks || {};
   (window.GameHooks.onInit = window.GameHooks.onInit || []).push(() => {
     make(document.querySelector('#overlay-screen .menu-actions'), null, false);
-    make(document.querySelector('#pause-modal .pause-actions'), document.getElementById('btn-pause-restart'), true);
+    make(document.querySelector('#pause-options .pause-actions'), document.getElementById('btn-pause-style'), true);
     refresh();
   });
 })();

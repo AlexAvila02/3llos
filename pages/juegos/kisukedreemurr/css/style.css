@@ -456,10 +456,13 @@ body {
 .pause-actions {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 11px;
   width: 100%;
   margin: 22px 0 14px 0;
 }
+.pause-view { width: 100%; }
+/* Opciones: REINICIAR JUEGO borra la partida, va separado del resto */
+#btn-pause-newgame { margin: 12px 0; }
 
 .pause-hint {
   font-size: 11.5px;

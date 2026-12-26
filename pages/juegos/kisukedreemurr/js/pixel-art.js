@@ -655,8 +655,7 @@
     fitted = false;
     document.documentElement.classList.toggle('pixel-art', PA.enabled);
     if (view) view.style.display = PA.enabled ? '' : 'none';
-    const b = document.getElementById('btn-art-style');
-    if (b) b.textContent = PA.enabled ? 'ESTILO: PIXEL ART' : 'ESTILO: DIBUJO';
+    for (const b of document.querySelectorAll('[data-art-style]')) b.textContent = PA.enabled ? 'ESTILO: PIXEL ART' : 'ESTILO: DIBUJO';
   }
   apply();
 
@@ -689,8 +688,10 @@
         if (!gl && (odd = !odd)) return;
         present(false);
       });
-      const btn = document.getElementById('btn-art-style');
-      if (btn) btn.addEventListener('click', () => PA.setEnabled(!PA.enabled));
+      for (const id of ['btn-art-style', 'btn-pause-style']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', () => PA.setEnabled(!PA.enabled));
+      }
       apply();
     } catch (e) {
       PA.enabled = false;

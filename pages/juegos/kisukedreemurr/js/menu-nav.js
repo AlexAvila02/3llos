@@ -287,7 +287,7 @@ class MenuNavigator {
     // B: volver
     if (just(1)) {
       if (id === 'controls-modal' && cm) cm.closeModal();
-      else if (id === 'pause-modal') this.game.togglePause(false);
+      else if (id === 'pause-modal') { if (!(window.PauseMenu && window.PauseMenu.back())) this.game.togglePause(false); }
       else if (id === 'mp-modal' && window.Multiplayer && window.Multiplayer.close) window.Multiplayer.close();
       return true;
     }

@@ -781,7 +781,7 @@
       }
     });
 
-    // Botones MULTIJUGADOR en la pantalla de inicio y en la pausa
+    // Botones MULTIJUGADOR en la pantalla de inicio y en la pausa (OPCIONES)
     const menu = document.querySelector('#overlay-screen .menu-actions');
     if (menu) {
       const b = el('button', { id: 'btn-multiplayer', class: 'btn-secondary' }, 'MULTIJUGADOR');
@@ -789,12 +789,11 @@
       menu.insertBefore(b, opts || null);
       b.addEventListener('click', () => openModal());
     }
-    const pause = document.querySelector('#pause-modal .pause-actions');
+    const pause = document.querySelector('#pause-options .pause-actions');
     if (pause) {
       const b = el('button', { id: 'btn-pause-multiplayer', class: 'btn-secondary' },
         (window.UIIcons ? UIIcons.svg('gamepad', 'ui-icon') : '') + 'MULTIJUGADOR');
-      const ctrl = document.getElementById('btn-pause-controls');
-      pause.insertBefore(b, ctrl ? ctrl.nextSibling : null);
+      pause.insertBefore(b, document.getElementById('btn-pause-newgame'));
       b.addEventListener('click', () => openModal(true));
     }
   }
