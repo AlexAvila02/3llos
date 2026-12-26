@@ -252,6 +252,7 @@
     const w = game && game.world;
     const room = w && typeof w.getCurrentRoom === 'function' ? w.getCurrentRoom() : null;
     const sm = window.soundManager;
+    if (window.MyMusic && window.MyMusic.isOn()) return false;   // el jugador puso su propia música
     return !!(room && room.biome === 'pradera' && !(sm && sm.isLagunaActive));
   }
 

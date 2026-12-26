@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Ruben: En Busca de Angelo - Metroidvania 2D</title>
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
   <link rel="stylesheet" href="css/journal.css?v=3">
   <link rel="stylesheet" href="css/ui-icons.css?v=3">
   <link rel="stylesheet" href="css/world-map.css?v=2">
@@ -106,10 +106,13 @@
             <div class="pause-actions">
               <button id="btn-pause-controls" class="btn-secondary"><span class="ui-icon" data-icon="sliders"></span>MODIFICAR CONTROLES</button>
               <button id="btn-pause-style" class="btn-secondary"><span class="ui-icon" data-icon="brush"></span><span class="btn-label" data-art-style>ESTILO: PIXEL ART</span></button>
+              <div id="my-music-row" class="btn-row">
+                <button id="btn-my-music" class="btn-secondary"><span class="ui-icon" data-icon="music"></span><span class="btn-label">ELEGIR MI MÚSICA</span></button>
+                <button id="btn-my-music-change" class="btn-secondary" title="Elegir otra canción" hidden>CAMBIAR</button>
+              </div>
               <button id="btn-pause-newgame" class="btn-secondary"><span class="ui-icon" data-icon="restart-game"></span><span class="btn-label">REINICIAR JUEGO</span></button>
               <button id="btn-pause-back" class="btn-secondary"><span class="ui-icon" data-icon="arrow-left"></span>VOLVER</button>
             </div>
-            <div class="pause-hint">[ESC o <span class="ui-icon" data-icon="gamepad"></span> B (○) para volver]</div>
           </div>
         </div>
       </div>
@@ -155,8 +158,8 @@
   </div>
 
   <!-- Scripts de la arquitectura modular sin dependencias externas -->
-  <script src="js/ui-icons.js?v=8"></script>
-  <script src="js/audio.js?v=3"></script>
+  <script src="js/ui-icons.js?v=9"></script>
+  <script src="js/audio.js?v=4"></script>
   <script src="js/particles.js?v=3"></script>
   <script src="js/code-art-engine.js?v=9"></script>
   <script src="js/terrain-art.js?v=5"></script>
@@ -165,7 +168,7 @@
   <script src="js/controls.js?v=15"></script>
   <script src="js/player.js?v=17"></script>
   <script src="js/world.js?v=15"></script>
-  <script src="js/menu-nav.js?v=8"></script>
+  <script src="js/menu-nav.js?v=9"></script>
   <!-- Expansión (Claude): fondo continuo entre secciones, salas 4-10 y Diario de Ruben -->
   <script src="js/bg-continuity.js?v=2"></script>
   <script src="js/levels-expansion.js?v=16"></script>
@@ -178,7 +181,7 @@
   <!-- Compartidos (Claude): apuntado ratón/stick y sonidos sintetizados -->
   <script src="js/aim.js?v=4"></script>
   <script src="js/sound-kit.js?v=1"></script>
-  <script src="js/sunset-theme.js?v=3"></script>
+  <script src="js/sunset-theme.js?v=4"></script>
   <!-- Energía elemental (Claude): barra azul compartida por Aire y Agua; va antes de los poderes -->
   <script src="js/stamina.js?v=5"></script>
   <script src="js/potions.js?v=3"></script>
@@ -202,13 +205,14 @@
   <script src="js/save-game.js?v=5"></script>
   <script src="js/room-shortcuts.js?v=3"></script>
   <!-- Multijugador cooperativo (Claude): hasta 4 jugadores, el anfitrión hace de servidor (PeerJS/WebRTC) -->
-  <script src="js/multiplayer.js?v=13"></script>
+  <script src="js/multiplayer.js?v=14"></script>
   <script src="js/coop-elements.js?v=3"></script>
   <!-- Pixel art (Claude): convierte cada cuadro terminado; hook onAfterRender -->
   <script src="js/pixel-art.js?v=6"></script>
   <!-- Pantalla (Claude): el juego ocupa toda la ventana y botón de pantalla completa -->
   <script src="js/fullscreen.js?v=2"></script>
   <script src="js/pause-menu.js?v=1"></script>
+  <script src="js/my-music.js?v=1"></script>
   <script src="js/main.js?v=23"></script>
 </body>
 </html>

@@ -287,6 +287,7 @@ class SoundManager {
     if (this.arpeggioTimer) clearInterval(this.arpeggioTimer);
     this.arpeggioTimer = setInterval(() => {
       if (!this.ctx || this.isMuted || document.hidden || this.isLagunaActive) return;
+      if (window.MyMusic && window.MyMusic.isOn()) return; // música propia del jugador (js/my-music.js)
       const biomeCfg = this.biomeChords[this.currentBiome] || this.biomeChords.pradera;
       const harpNotes = biomeCfg.harp;
       const freq = harpNotes[Math.floor(Math.random() * harpNotes.length)];

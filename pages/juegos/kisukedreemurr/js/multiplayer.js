@@ -793,7 +793,7 @@
     if (pause) {
       const b = el('button', { id: 'btn-pause-multiplayer', class: 'btn-secondary' },
         (window.UIIcons ? UIIcons.svg('gamepad', 'ui-icon') : '') + 'MULTIJUGADOR');
-      pause.insertBefore(b, document.getElementById('btn-pause-newgame'));
+      pause.insertBefore(b, document.getElementById('my-music-row'));
       b.addEventListener('click', () => openModal(true));
     }
   }

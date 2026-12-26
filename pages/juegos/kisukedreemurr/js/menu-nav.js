@@ -178,13 +178,21 @@ class MenuNavigator {
     const vertical = dir === 'up' || dir === 'down';
     const sign = (dir === 'up' || dir === 'left') ? -1 : 1;
 
+    // En la pausa, un botón de media fila cuenta como "justo arriba / abajo" si coincide en ancho
+    const r0 = this.focused.getBoundingClientRect();
+    const aligned = (el) => {
+      if (!vertical || container.id !== 'pause-modal') return false;
+      const r = el.getBoundingClientRect();
+      return r.left < r0.right && r.right > r0.left;
+    };
+
     const findBest = (pool) => {
       let candidate = null, bestScore = Infinity;
       for (const el of pool) {
         if (el === this.focused) continue;
         const c = center(el);
         const main = (vertical ? c.y - c0.y : c.x - c0.x) * sign;
-        const cross = Math.abs(vertical ? c.x - c0.x : c.y - c0.y);
+        const cross = aligned(el) ? 0 : Math.abs(vertical ? c.x - c0.x : c.y - c0.y);
         if (main <= 4) continue; // no está en esa dirección
         const score = main + cross * 2.5;
         if (score < bestScore) { bestScore = score; candidate = el; }
