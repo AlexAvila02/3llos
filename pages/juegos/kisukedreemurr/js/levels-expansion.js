@@ -491,7 +491,7 @@
         farewellLake: 'Bien hecho. Ahora, la campana sobre mi cabeza. Tu agua todavía no llega: úsala mucho, que crece con la práctica, y pronto te obedecerá también en el aire.',
         farewellUpgraded: 'Tu agua ya no se cae. Cerca de la laguna, pulsa G (L3 en el mando) y guía la esfera con el stick izquierdo o las teclas hasta la campana del techo.',
         farewellUpgradedLake: 'Tu agua ya no se cae. Cerca de la laguna, pulsa G (L3 en el mando) y guía la esfera con el stick izquierdo o las teclas. Primero, las campanas que faltan en la laguna.',
-        farewellDone: 'Las cuatro campanas cantan. Ve, Ruben: donde haya agua que te escuche, no estarás solo.'
+        farewellDone: 'Las cuatro campanas cantan: el agua ya es tu amiga. Ven a mi casa, pasando las flores; tengo pociones para tu viaje.'
       }
     ],
     exits: [

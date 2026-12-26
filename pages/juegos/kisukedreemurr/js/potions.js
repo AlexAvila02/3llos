@@ -9,7 +9,7 @@
  * Al morir se pierden los efectos activos (no las pociones que quedan).
  *
  * Hooks: onInit · onAction · onAfterUpdate · onRestartGame (ver MAPA.md).
- * API: window.Potions = { count, restore(n), drink(), activeEffects() }
+ * API: window.Potions = { count, restore(n), add(n), drink(), activeEffects() }
  * La partida guardada (js/save-game.js) guarda y restaura `count`.
  */
 (function () {
@@ -137,9 +137,16 @@
     hud(window.gameInstance);
   }
 
+  // Sumar pociones sin cortar las que ya están haciendo efecto (tienda de Arroyo)
+  function add(n) {
+    state.count += Math.max(0, n | 0);
+    hud(window.gameInstance);
+  }
+
   window.Potions = {
     get count() { return state.count; },
     restore,
+    add,
     drink: () => window.gameInstance && drink(window.gameInstance),
     activeEffects: () => state.effects.length
   };

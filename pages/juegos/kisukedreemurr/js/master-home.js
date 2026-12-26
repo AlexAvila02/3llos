@@ -351,16 +351,22 @@
 
     // Puerta de arco
     const dw = 40, dh = 62, dl = x + 16;
-    ctx.fillStyle = '#7a5434';
+    ctx.fillStyle = pr.open ? '#f2c46a' : '#7a5434';   // abierta: se ve la luz de adentro (js/master-shop.js)
     ctx.beginPath();
     ctx.moveTo(dl, gy); ctx.lineTo(dl, gy - dh + dw / 2);
     ctx.arc(dl + dw / 2, gy - dh + dw / 2, dw / 2, Math.PI, 0);
     ctx.lineTo(dl + dw, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(58, 36, 22, 0.5)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(dl + dw / 2, gy - 2); ctx.lineTo(dl + dw / 2, gy - dh + 4); ctx.stroke();
-    ctx.fillStyle = '#c9a25a';
-    ink(ctx, 1.4);
-    ctx.beginPath(); ctx.arc(dl + dw - 9, gy - 30, 2.6, 0, TAU); ctx.fill(); ctx.stroke();
+    if (pr.open) {
+      // Hoja de la puerta, girada hacia adentro
+      ctx.fillStyle = '#7a5434';
+      ctx.beginPath(); ctx.moveTo(dl, gy); ctx.lineTo(dl, gy - dh + dw / 2); ctx.lineTo(dl + 11, gy - dh + 14); ctx.lineTo(dl + 11, gy - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(58, 36, 22, 0.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(dl + dw / 2, gy - 2); ctx.lineTo(dl + dw / 2, gy - dh + 4); ctx.stroke();
+      ctx.fillStyle = '#c9a25a';
+      ink(ctx, 1.4);
+      ctx.beginPath(); ctx.arc(dl + dw - 9, gy - 30, 2.6, 0, TAU); ctx.fill(); ctx.stroke();
+    }
     // Ola pintada sobre la puerta
     ctx.strokeStyle = '#4f8f8c'; ctx.lineWidth = 2.2;
     ctx.beginPath();

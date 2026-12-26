@@ -66,8 +66,12 @@
     return n.farewell || n.lines[n.lines.length - 1];
   }
 
+  const sells = (n) => !!(n.shop && n.lineIdx >= n.lines.length && window.MasterShop);
+
   function talk(g, n) {
     if (n.lineIdx === undefined) n.lineIdx = 0;
+    // Vendedor (shop: true): después de sus líneas abre la tienda (js/master-shop.js)
+    if (sells(n)) { window.MasterShop.open(g); return; }
     // Si ya enseñó su habilidad (de otra partida guardada), salta directo a la despedida
     if (n.teaches === 'water' && window.WaterControl && window.WaterControl.isLearned() && n.lineIdx === 0) {
       n.lineIdx = n.lines.length;
@@ -422,7 +426,8 @@
   function drawPrompt(ctx, g, n, cam, t) {
     const cm = g.controlsManager;
     const key = cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('interact') : 'E';
-    const label = (g.padIndex !== null && g.padIndex !== undefined) ? `${key} / Y · Hablar` : `${key} · Hablar`;
+    const verb = sells(n) ? 'Comprar' : 'Hablar';
+    const label = (g.padIndex !== null && g.padIndex !== undefined) ? `${key} / Y · ${verb}` : `${key} · ${verb}`;
     drawBubble(ctx, label, n.x - cam.x, n.y - cam.y - 78 + Math.sin(t * 0.08) * 2);
   }
 

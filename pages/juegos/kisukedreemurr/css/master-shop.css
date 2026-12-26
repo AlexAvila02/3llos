@@ -1,0 +1,22 @@
+/* Tienda del Maestro Arroyo (Claude, js/master-shop.js) */
+#shop-modal { z-index: 110; background: rgba(14, 9, 6, 0.6); }
+#shop-modal .ui-icon { width: 18px; height: 18px; color: #ffd76a; vertical-align: middle; }
+#shop-modal .shop-potion { color: #9cf0a4; }
+.shop-card { width: 420px; }
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 18px;
+  text-align: left;
+}
+#shop-modal .shop-item > .shop-potion { width: 42px; height: 42px; flex: none; }
+.shop-desc { flex: 1 1 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #d9c3a0; }
+.shop-desc b { font-size: 17px; color: #f7ebd2; }
+.shop-price { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; color: #ffd76a; }
+.shop-have { display: flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 15px; color: #d9c3a0; }
+.shop-have b { color: #f7ebd2; margin-right: 8px; }
+.shop-msg { height: 18px; margin-top: 8px; font-size: 14px; color: #9cf0a4; }
+.shop-msg.is-bad { color: #ff9a78; }
+#shop-modal .pause-actions { margin: 10px 0 0; }
