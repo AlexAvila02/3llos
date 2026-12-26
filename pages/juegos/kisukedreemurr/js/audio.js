@@ -18,6 +18,14 @@ class SoundManager {
     this.initialized = false;
     this.waterImpactBuffer = null;
 
+    // Volumen elegido por el jugador (0 a 10), por separado; se cambia con setVolume (js/volume.js)
+    this.volume = { music: 10, sfx: 10 };
+    this.buses = {};
+    try {
+      const v = JSON.parse(window.localStorage.getItem('ruben_volumen_v1')) || {};
+      for (const k in this.volume) if (v[k] >= 0 && v[k] <= 10) this.volume[k] = Math.round(v[k]);
+    } catch (e) { /* sin almacenamiento */ }
+
     // Acordes pastorales y atmosféricos según la zona del reino (ver docs/LORE.md)
     this.biomeChords = {
       // Praderas del Reino Caído: Sol Mayor 9 (G2, B2, D3, F#3, A3) - cálido y esperanzador
@@ -71,12 +79,41 @@ class SoundManager {
     }
   }
 
+  // Salida de cada tipo de sonido: 'music' o 'sfx'. Nada se conecta directo a ctx.destination.
+  out(kind) {
+    if (!this.buses[kind]) {
+      const bus = this.buses[kind] = this.ctx.createGain();
+      bus.gain.value = this.level(kind);
+      bus.connect(this.ctx.destination);
+    }
+    return this.buses[kind];
+  }
+
+  // Nivel real (0 a 1): la curva hace que cada paso se note parecido al oído
+  level(kind) {
+    return Math.pow(this.volume[kind] / 10, 1.5);
+  }
+
+  setVolume(kind, v) {
+    const from = this.level(kind);
+    this.volume[kind] = Math.max(0, Math.min(10, Math.round(v)));
+    if (this.buses[kind]) {
+      // Rampa corta para que no haga "clic". (setTargetAtTime no sirve: en silencio no avanza
+      // y el sonido siguiente saldría con el volumen anterior)
+      const g = this.buses[kind].gain, now = this.ctx.currentTime;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(from, now);
+      g.linearRampToValueAtTime(this.level(kind), now + 0.03);
+    }
+    try { window.localStorage.setItem('ruben_volumen_v1', JSON.stringify(this.volume)); } catch (e) { /* */ }
+  }
+
   ensureLagunaGain() {
     if (!this.ctx) return null;
     if (!this.lagunaGain) {
       this.lagunaGain = this.ctx.createGain();
       this.lagunaGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
-      this.lagunaGain.connect(this.ctx.destination);
+      this.lagunaGain.connect(this.out('music'));
     }
     return this.lagunaGain;
   }
@@ -96,7 +133,7 @@ class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out('sfx'));
 
     osc.start(now);
     osc.stop(now + 0.15);
@@ -129,7 +166,7 @@ class SoundManager {
 
     whiteNoise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out('sfx'));
 
     whiteNoise.start(now);
   }
@@ -150,7 +187,7 @@ class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out('sfx'));
 
     osc.start(now);
     osc.stop(now + 0.15);
@@ -172,7 +209,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.26);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out('sfx'));
 
       osc.start(now + i * 0.045);
       osc.stop(now + i * 0.045 + 0.28);
@@ -194,7 +231,7 @@ class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out('sfx'));
 
     osc.start(now);
     osc.stop(now + 0.19);
@@ -216,7 +253,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.45);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out('sfx'));
 
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.46);
@@ -236,7 +273,7 @@ class SoundManager {
       gain.gain.setValueAtTime(0.25, now + i * 0.04);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.24);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out('sfx'));
       osc.start(now + i * 0.04);
       osc.stop(now + i * 0.04 + 0.25);
     });
@@ -254,7 +291,7 @@ class SoundManager {
       gain.gain.setValueAtTime(0.2, now + i * 0.07);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.5);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out('sfx'));
       osc.start(now + i * 0.07);
       osc.stop(now + i * 0.07 + 0.52);
     });
@@ -303,7 +340,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.00001, now + 1.8);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out('music'));
       osc.start(now);
       osc.stop(now + 1.85);
     }, 2200);
@@ -466,14 +503,14 @@ class SoundManager {
         const I = Math.max(0.2, Math.min(1.5, intensity));
         gain.gain.value = 0.5 * I;
         src.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out('sfx'));
         src.start();
         return;
       } catch (_) {}
     }
     try {
       const a = new Audio('sounds/water-impact.mp3');
-      a.volume = Math.max(0.1, Math.min(1.0, 0.5 * intensity));
+      a.volume = Math.max(0.1, Math.min(1.0, 0.5 * intensity)) * this.level('sfx');
       a.play().catch(() => {});
     } catch (_) {}
   }

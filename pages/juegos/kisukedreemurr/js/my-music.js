@@ -17,10 +17,11 @@
   'use strict';
 
   const KEY = 'ruben_mi_musica_v1';
-  const LEVEL = 0.3;         // volumen: por debajo de los efectos del juego
+  const LEVEL = 0.3;         // volumen máximo: por debajo de los efectos (× el elegido en OPCIONES)
   const FADE = 1 / 60;       // fundido de ~1 s
 
   let game = null, song = null, url = '', on = true, starting = false, wait = 0;
+  let fade = 0;              // fundido actual, de 0 a 1
   let btn = null, change = null, picker = null;
   const audio = new Audio();
   audio.loop = true;
@@ -50,7 +51,7 @@
     song = { name };
     url = URL.createObjectURL(blob);
     audio.pause();
-    audio.volume = 0;
+    audio.volume = fade = 0;
     audio.src = url;
     refresh();
   }
@@ -100,8 +101,9 @@
       return;
     }
     if (audio.paused) return;
-    audio.volume = Math.max(0, Math.min(LEVEL, audio.volume + (want ? 1 : -1) * LEVEL * FADE));
-    if (!want && audio.volume <= 0.001) audio.pause();   // sigue desde ahí al volver
+    fade = Math.max(0, Math.min(1, fade + (want ? FADE : -FADE)));
+    audio.volume = fade * LEVEL * (sm ? sm.level('music') : 1);
+    if (!want && !fade) audio.pause();   // sigue desde ahí al volver
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); });
 
@@ -153,7 +155,7 @@
       song = { name: 'Tema principal' };
       url = '';
       audio.pause();
-      audio.volume = 0;
+      audio.volume = fade = 0;
       audio.src = 'sounds/tema-principal.mp3';
       refresh();
     };

@@ -38,6 +38,7 @@
     expand: '<path d="M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"/>',
     brush: '<path d="M19.5 4.5 11 13"/><path d="M9.5 12.5l3 3c-.5 3-3.5 4.5-8 4 1.5-1.5 1-4.5 5-7z"/>',
     music: '<path d="M9 17.5V5l10-2v12.5"/><path d="M9 8.5l10-2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    sound: '<path d="M3 10h3l5-4.5v13L6 14H3z"/><path d="M15.5 9.5v5M20 6.5v11"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     // Estadísticas del Diario (journal.js)
     timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4h3.5"/>',

@@ -178,6 +178,12 @@ class MenuNavigator {
     const vertical = dir === 'up' || dir === 'down';
     const sign = (dir === 'up' || dir === 'left') ? -1 : 1;
 
+    // En una barra (js/volume.js), izquierda / derecha cambian el valor
+    if (!vertical && this.focused.getAttribute('role') === 'slider') {
+      this.focused.dispatchEvent(new CustomEvent('menu-step', { detail: sign }));
+      return;
+    }
+
     // En la pausa, un botón de media fila cuenta como "justo arriba / abajo" si coincide en ancho
     const r0 = this.focused.getBoundingClientRect();
     const aligned = (el) => {

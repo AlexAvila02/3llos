@@ -3,7 +3,7 @@
  *
  * Piezas compartidas para los efectos que se arman con ruido filtrado o un oscilador
  * (agua, brisa, viento, macetas). Usa el AudioContext de window.soundManager (audio.js) y
- * respeta el silencio del juego. Los ruidos se generan una sola vez (2 s, en caché).
+ * respeta el silencio y el volumen de los efectos. Los ruidos se generan una sola vez (2 s, en caché).
  *
  * API: window.SoundKit
  *   .ctx()                         AudioContext si hay sonido (no silenciado), si no null
@@ -77,7 +77,7 @@
       }
       const gain = c.createGain();
       gain.gain.value = 0;
-      src.connect(filter); filter.connect(gain); gain.connect(c.destination);
+      src.connect(filter); filter.connect(gain); gain.connect(window.soundManager.out('sfx'));
       src.start();
       if (lfo) lfo.start();
       return {
@@ -106,7 +106,7 @@
       g.gain.setValueAtTime(0.0001, now);
       g.gain.exponentialRampToValueAtTime(o.peak, now + o.attack);
       g.gain.exponentialRampToValueAtTime(0.0008, now + o.release);
-      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.connect(f); f.connect(g); g.connect(window.soundManager.out('sfx'));
       src.start(now, o.randomStart ? Math.random() : 0); src.stop(now + o.stopAt);
     } catch (e) { /* */ }
   }
@@ -121,7 +121,7 @@
       const g = c.createGain();
       g.gain.setValueAtTime(o.gain, now);
       g.gain.exponentialRampToValueAtTime(o.floor || 0.0008, now + o.release);
-      osc.connect(g); g.connect(c.destination);
+      osc.connect(g); g.connect(window.soundManager.out('sfx'));
       osc.start(now); osc.stop(now + o.stopAt);
     } catch (e) { /* */ }
   }

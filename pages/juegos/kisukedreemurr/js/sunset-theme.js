@@ -207,7 +207,7 @@
     gain = ctx.createGain();
     gain.gain.setValueAtTime(0.00001, now);
     gain.gain.linearRampToValueAtTime(MASTER_LEVEL, now + 0.8);
-    gain.connect(ctx.destination);
+    gain.connect(window.soundManager.out('music'));
 
     const mel = ctx.createBiquadFilter();       // melodía cálida, tipo clarinete
     mel.type = 'lowpass';
