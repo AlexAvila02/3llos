@@ -395,12 +395,27 @@ class World {
 
     // 1. Cielo y fondo procedural según el bioma de la zona
     // El motor CodeArt (js/code-art-engine.js) siempre está cargado en index.html
-    CodeArt.renderBiomeBackground(ctx, room.biome, camera, 960, 540, Date.now(), {
-      hasWindmill: !!room.hasWindmill,
-      cave: !!room.abyss
-    });
-    // Pixel art: aire entre el fondo y el plano de juego
-    if (window.PixelArt && window.PixelArt.enabled && !room.abyss) CodeArt.renderDepthVeil(ctx, 960, 540);
+    const pixel = !!(window.PixelArt && window.PixelArt.enabled);
+    const backdrop = (c) => {
+      CodeArt.renderBiomeBackground(c, room.biome, camera, 960, 540, Date.now(), {
+        hasWindmill: !!room.hasWindmill,
+        cave: !!room.abyss
+      });
+      // Pixel art: aire entre el fondo y el plano de juego
+      if (pixel && !room.abyss) CodeArt.renderDepthVeil(c, 960, 540);
+    };
+    if (pixel && !room.hasWindmill) {
+      // El paisaje lejano se mueve menos de una celda por cuadro: se repinta cada dos (es un tercio
+      // del trabajo de la placa). El molino va pegado a la sala: esa sala se pinta siempre.
+      const B = this.backdrop || (this.backdrop = { cv: document.createElement('canvas'), room: null, odd: false });
+      if (!B.c) { B.cv.width = 960; B.cv.height = 540; B.c = B.cv.getContext('2d', { alpha: false }); }
+      B.odd = !B.odd;
+      if (B.odd || B.room !== room) { backdrop(B.c); B.room = room; }
+      ctx.drawImage(B.cv, 0, 0);
+    } else {
+      if (this.backdrop) this.backdrop.room = null;
+      backdrop(ctx);
+    }
 
     // 2. Dibujar Plataformas (Contorno de tinta cálida y vegetación superior)
     const windWave = Math.sin(Date.now() * 0.003) * 2;

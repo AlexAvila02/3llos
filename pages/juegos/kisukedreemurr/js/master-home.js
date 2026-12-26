@@ -582,10 +582,31 @@
     }
   }
 
+  // Pixel art: casa, rueda y flores son unos 650 trazos. Se pintan cada dos cuadros en un lienzo
+  // un poco más ancho que la pantalla y en el otro cuadro solo se corre lo que se movió la cámara.
+  const PAD = 24;
+  let layer = null;
+  function drawLayer(ctx, room, cam) {
+    if (!room.props || !room.props.some(p => p.type === 'flower-meadow' || p.type === 'master-house' || p.type === 'water-wheel')) return;
+    if (!layer) {
+      const cv = document.createElement('canvas');
+      cv.width = 960 + PAD * 2; cv.height = 540 + PAD * 2;
+      layer = { cv, c: cv.getContext('2d'), odd: false, room: null, x: 0, y: 0 };
+      if (window.PixelArt.useFont) window.PixelArt.useFont(layer.c);
+    }
+    layer.odd = !layer.odd;
+    if (layer.odd || layer.room !== room || Math.abs(cam.x - layer.x) > PAD || Math.abs(cam.y - layer.y) > PAD) {
+      layer.room = room; layer.x = cam.x; layer.y = cam.y;
+      layer.c.clearRect(0, 0, layer.cv.width, layer.cv.height);
+      drawProps(layer.c, room, { x: cam.x - PAD, y: cam.y - PAD }, clock.t);
+    }
+    ctx.drawImage(layer.cv, layer.x - cam.x - PAD, layer.y - cam.y - PAD);
+  }
+
   function install(g) {
     window.GameHooks.onBeforeUpdate.push((game, running) => { if (running) clock.t++; });
     const draw = (ctx, cam) => {
-      try { const room = g.world && g.world.getCurrentRoom(); if (room) drawProps(ctx, room, cam, clock.t); } catch (e) { console.error('[Hogar del Maestro]', e); }
+      try { const room = g.world && g.world.getCurrentRoom(); if (room) (window.PixelArt && window.PixelArt.enabled ? drawLayer(ctx, room, cam) : drawProps(ctx, room, cam, clock.t)); } catch (e) { console.error('[Hogar del Maestro]', e); }
     };
     const AR = window.AnimationRegistry || window.AnimSystem;
     if (AR && AR.registerLayer) AR.registerLayer('world', 'master-home', { order: 48, after(world, ctx, cam) { draw(ctx, cam); } });

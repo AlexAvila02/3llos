@@ -18,7 +18,8 @@
  * API: PixelArt.enabled · PixelArt.setEnabled(bool) · PixelArt.CELL ·
  *      PixelArt.snap(v) (redondea a la cuadrícula; sin pixel art devuelve v) ·
  *      PixelArt.pixelate(canvas, celda) (convierte un lienzo suelto: Diario, tarjetas) ·
- *      PixelArt.sprite(ctx, x, y, w, h, dibujar) (acabado de sprite para una figura) ·
+ *      PixelArt.sprite(ctx, x, y, w, h, dibujar, dueño) (acabado de sprite para una figura; con
+ *        `dueño` su dibujo se rehace cada dos cuadros y en el otro solo se mueve) ·
  *      PixelArt.stamp(ctx, x, y, filas, colores) (píxeles exactos: caras) ·
  *      PixelArt.terrain(canvas) (plataforma ya pintada → celdas con contorno, luz y sombra)
  */
@@ -327,13 +328,17 @@
   const INK = [38, 22, 20];
   let halo = '';
   let sc = null, sctx = null, cellCv = null, cellCtx = null;
-  function sprite(ctx, x, y, w, h, draw) {
+  let frame = 0, turn = 0;
+  const kept = new WeakMap(); // dueño -> { cv, c, cw, chh, halo, turn }
+  function sprite(ctx, x, y, w, h, draw, owner) {
     const cv = ctx.canvas;
     const x0 = Math.floor(x / CELL) * CELL, y0 = Math.floor(y / CELL) * CELL;
     const cw = Math.ceil(w / CELL) + 1, chh = Math.ceil(h / CELL) + 1;
     // Fuera de cuadro (o sprite dentro de otro): dibujo directo
     if (!PA.enabled || ctx === sctx || x0 > cv.width || y0 > cv.height || x0 + cw * CELL < 0 || y0 + chh * CELL < 0) { draw(ctx); return; }
     const W = cw * CELL, H = chh * CELL;
+    let own = owner && kept.get(owner);
+    if (own && own.cw === cw && own.chh === chh && (frame + own.turn) & 1) { place(ctx, own.cv, own.halo, x, y, w, h, x0, y0, cw, chh); return; }
     if (!sc) {
       sc = document.createElement('canvas');
       sctx = sc.getContext('2d', { willReadFrequently: true });
@@ -349,6 +354,23 @@
     sctx.setTransform(1, 0, 0, 1, -x0, -y0);
     halo = '';
     try { draw(sctx); } finally { sctx.restore(); }
+    const cells = toSprite(sctx.getImageData(0, 0, W, H).data, W, cw, chh);
+    if (owner) {
+      if (!own) {
+        const cv = document.createElement('canvas');
+        kept.set(owner, own = { cv, c: cv.getContext('2d'), turn: turn++ & 1 }); // se reparten: la mitad en cada cuadro
+      }
+      if (own.cw !== cw || own.chh !== chh) { own.cv.width = own.cw = cw; own.cv.height = own.chh = chh; }
+      own.c.putImageData(cells, 0, 0);
+      own.halo = halo;
+    } else {
+      if (cellCv.width < cw || cellCv.height < chh) { cellCv.width = Math.max(cellCv.width, cw); cellCv.height = Math.max(cellCv.height, chh); }
+      cellCtx.putImageData(cells, 0, 0);
+    }
+    place(ctx, owner ? own.cv : cellCv, halo, x, y, w, h, x0, y0, cw, chh);
+  }
+
+  function place(ctx, cells, halo, x, y, w, h, x0, y0, cw, chh) {
     if (halo) {
       // Resplandor (shadowBlur del dibujo original): dos círculos translúcidos, mucho más barato
       ctx.save();
@@ -360,13 +382,11 @@
       }
       ctx.restore();
     }
-    if (cellCv.width < cw || cellCv.height < chh) { cellCv.width = Math.max(cellCv.width, cw); cellCv.height = Math.max(cellCv.height, chh); }
-    cellCtx.putImageData(toSprite(sctx.getImageData(0, 0, W, H).data, W, cw, chh), 0, 0);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cellCv, 0, 0, cw, chh, x0, y0, W, H);
+    ctx.drawImage(cells, 0, 0, cw, chh, x0, y0, cw * CELL, chh * CELL);
     ctx.restore();
   }
 
@@ -686,6 +706,7 @@
       let odd = false;
       window.GameHooks.onAfterRender.push(() => {
         if (!PA.enabled) return;
+        frame++;
         // Sin WebGL la conversión es lenta (~15 ms): un cuadro de cada dos
         if (!gl && (odd = !odd)) return;
         present(false);

@@ -1020,7 +1020,7 @@
       ctx.fillStyle = calm ? rgba(mixRgb(sky.sun, [255, 246, 220], 0.4)) : disc; ctx.fill();
       // Franjas de calor horizontales animadas (estilo cartel años 50)
       ctx.save();
-      ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.283); ctx.clip();
+      if (!calm) { ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.283); ctx.clip(); }
       const stripeC = mixRgb(sky.hor, sky.sun, 0.35);
       const heatWave = (time * 0.00035) % 0.2;
       for (let i = 0; i < (calm ? 0 : 4); i++) {
@@ -1213,7 +1213,7 @@
     // Pixel art: el río se acerca al color del valle (si no, es un triángulo naranja en el centro)
     ctx.fillStyle = calm ? rgba(mixRgb(mixRgb(sky.hor, sky.mid, 0.6), nearLand, 0.5)) : wg;
     ctx.fill();
-    ctx.clip();
+    if (!calm) ctx.clip(); // recortar es lento en la placa: en calma cada reflejo se acorta al ancho del río
 
     // Columna de reflejo del sol (o de la luna) titilando sobre el agua
     const refl = night < 0.75 ? { x: sunX, c: sky.sun, a: (1 - smoothstep(0.45, 0.75, t)) } : { x: moonX, c: [235, 235, 255], a: moonA * 0.8 };
@@ -1225,7 +1225,10 @@
       const len = spread * (0.4 + shimmer * 0.9);
       const off = Math.sin(time * (calm ? 0.0004 : 0.002) + y * 0.31) * spread * 0.4;
       ctx.fillStyle = rgba(refl.c, refl.a * (0.25 + shimmer * 0.55) * (1 - r.f * 0.5));
-      ctx.fillRect(rx + off - len * 0.5, calm ? snapPixel(y) : y, len, calm ? 3 : 1 + r.f * 1.5);
+      if (calm) {
+        const x0 = Math.max(rx + off - len * 0.5, r.cx - r.w * 0.5), x1 = Math.min(rx + off + len * 0.5, r.cx + r.w * 0.5);
+        if (x1 > x0) ctx.fillRect(x0, snapPixel(y), x1 - x0, 3);
+      } else ctx.fillRect(rx + off - len * 0.5, y, len, 1 + r.f * 1.5);
     }
 
     // Estrellas reflejadas de noche

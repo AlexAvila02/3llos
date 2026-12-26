@@ -828,7 +828,7 @@
     }
   }
 
-  function drawBreakable(ctx, b, sx, sy, biomeKey, biome) {
+  function breakableCanvas(b, biomeKey, biome) {
     if (biomeKey in EXTRA) biome = biomeOf(biomeKey, biome);
     const key = pixelOn() + 'brk|' + biomeKey + '|' + b.w + '|' + b.h;
     let hit = cache.get(b);
@@ -842,8 +842,25 @@
       hit = { key, canvas: pixelOn() ? window.PixelArt.terrain(cv) : cv };
       cache.set(b, hit);
     }
-    blit(ctx, hit.canvas, sx, sy);
+    return hit.canvas;
   }
+  function drawBreakable(ctx, b, sx, sy, biomeKey, biome) {
+    blit(ctx, breakableCanvas(b, biomeKey, biome), sx, sy);
+  }
+
+  // Pinta de una vez todo el terreno de la sala al entrar (30-80 ms, bajo la apertura en iris).
+  // Antes cada plataforma se pintaba al asomar en pantalla y el juego daba un tirón al caminar.
+  function prepare(world) {
+    const room = world.getCurrentRoom(), biome = world.getCurrentBiome();
+    const key = room.biome in EXTRA ? room.biome : 'pradera';
+    for (const p of room.platforms || []) if (p.type !== 'earth') getCanvas(p, key, biomeOf(key, biome));
+    for (const b of room.breakables || []) if (!b.broken) breakableCanvas(b, room.biome, biome);
+  }
+  window.GameHooks = window.GameHooks || {};
+  (window.GameHooks.onInit = window.GameHooks.onInit || []).push((game) => {
+    prepare(game.world);
+    window.GameHooks.onRoomLoad.push((g) => prepare(g.world));
+  });
 
   window.TerrainArt = {
     drawPlatform,

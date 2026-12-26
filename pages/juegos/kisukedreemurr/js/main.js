@@ -58,6 +58,7 @@ class Game {
     // Paso fijo de simulación (60 actualizaciones/seg en cualquier monitor)
     this.STEP = 1000 / 60;
     this.accumulator = 0;
+    this.framePeriod = 0; // duración media de un cuadro de la pantalla (ver takeSteps)
     this.respawnPoint = { x: 80, y: 410 };
     this.deathTimer = 0;      // cuadros restantes de la animación de muerte
     this.DEATH_FRAMES = 75;
@@ -1062,7 +1063,7 @@ class Game {
       c.save();
       c.translate(dx, dy);
       try { e.render(c, cam); } finally { c.restore(); }
-    });
+    }, e === this.player ? null : e);
   }
 
   render() {
@@ -1205,6 +1206,21 @@ class Game {
     this.ctx.restore();
   }
 
+  // Cuántos pasos de 1/60 s tocan en este cuadro. En una pantalla de 60 Hz los cuadros duran
+  // 16,5-16,8 ms y el paso 16,67: sumando esos restos, unos cuadros quedaban sin paso y otros con
+  // dos, y el movimiento iba a los tirones aunque la pantalla fuera a 60. Ahí va uno por cuadro.
+  takeSteps(dt) {
+    if (dt > 4 && dt < 25) this.framePeriod += (dt - this.framePeriod) * (this.framePeriod ? 0.05 : 1);
+    if (Math.abs(this.framePeriod - this.STEP) < 0.5) {
+      this.accumulator = 0;
+      return Math.max(1, Math.round(dt / this.STEP));
+    }
+    this.accumulator += dt;
+    const steps = Math.floor(this.accumulator / this.STEP);
+    this.accumulator -= steps * this.STEP;
+    return steps;
+  }
+
   gameLoop(currentTime) {
     if (!this.lastTime) this.lastTime = currentTime;
     // Limitar dt para que una pestaña en segundo plano no provoque un salto enorme
@@ -1216,13 +1232,10 @@ class Game {
     requestAnimationFrame((ts) => this.gameLoop(ts));
 
     try { this.pollGamepad(); } catch (e) { console.warn('[Mando] error:', e); }
-    this.accumulator += dt;
+    const steps = this.takeSteps(dt);
     try {
-      while (this.accumulator >= this.STEP) {
-        this.accumulator -= this.STEP;
-        this.update(this.STEP);
-      }
-      this.render();
+      for (let i = 0; i < steps; i++) this.update(this.STEP);
+      if (steps) this.render(); // en pantallas de más de 60 Hz no se repite el mismo dibujo
     } catch (e) {
       this.accumulator = 0;
       // Un aviso por segundo como mucho (no inundar la consola)
