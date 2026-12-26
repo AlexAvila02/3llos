@@ -15,6 +15,7 @@
  *  - Si la sala nueva es de otro bioma (p. ej. Bosque → Montaña Gris), al entrar se
  *    sigue viendo el paisaje del bioma anterior y se funde con el nuevo a medida que
  *    Ruben se adentra en la sala (fundido completo a ~720 px de la entrada).
+ *  - Grutas (options.cave): al entrar o salir no hay fundido; bajo tierra no se ve el paisaje.
  *  - El molino (sala 2) pertenece a la sala, no al fondo: se dibuja con la cámara real.
  *
  * API: window.BgContinuity.getState() (depuración) · window.BgContinuity.reset()
@@ -78,7 +79,9 @@
           const entryX = player ? player.x : 0;
           const entryY = player ? player.y : 0;
           const prev = state.blend;
-          if (prev && state.lastBiome === biomeKey) {
+          if (options.cave || (state.lastOpts && state.lastOpts.cave)) {
+            state.blend = null;
+          } else if (prev && state.lastBiome === biomeKey) {
             // Sala del mismo bioma a mitad de un fundido: el fundido sigue donde estaba
             prev.entryX = entryX;
             prev.entryY = entryY;

@@ -396,10 +396,11 @@ class World {
     // 1. Cielo y fondo procedural según el bioma de la zona
     // El motor CodeArt (js/code-art-engine.js) siempre está cargado en index.html
     CodeArt.renderBiomeBackground(ctx, room.biome, camera, 960, 540, Date.now(), {
-      hasWindmill: !!room.hasWindmill
+      hasWindmill: !!room.hasWindmill,
+      cave: !!room.abyss
     });
     // Pixel art: aire entre el fondo y el plano de juego
-    if (window.PixelArt && window.PixelArt.enabled) CodeArt.renderDepthVeil(ctx, 960, 540, !!room.abyss);
+    if (window.PixelArt && window.PixelArt.enabled && !room.abyss) CodeArt.renderDepthVeil(ctx, 960, 540);
 
     // 2. Dibujar Plataformas (Contorno de tinta cálida y vegetación superior)
     const windWave = Math.sin(Date.now() * 0.003) * 2;

@@ -262,10 +262,11 @@
     const room = game.world.getCurrentRoom();
     if (!room || !room.abyss) return;
     const t = Date.now() * 0.001;
+    const pixel = !!(window.PixelArt && window.PixelArt.enabled); // luces en planos lisos: los degradados se parten en franjas
     ctx.save();
     // Oscuridad de gruta (esta capa va detrás de Ruben y los enemigos: ellos quedan claros)
     // (con pixel art el fondo ya viene oscuro y el piso queda más claro que él)
-    ctx.fillStyle = window.PixelArt && window.PixelArt.enabled ? 'rgba(22, 13, 9, 0.18)' : 'rgba(22, 13, 9, 0.62)';
+    ctx.fillStyle = pixel ? 'rgba(22, 13, 9, 0.18)' : 'rgba(22, 13, 9, 0.62)';
     ctx.fillRect(0, 0, 960, 540);
     // Estalactitas colgando del techo
     ctx.fillStyle = '#2a1d16'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round';
@@ -285,11 +286,13 @@
       const g = ctx.createLinearGradient(lx, ly, lx, ly + 460);
       g.addColorStop(0, 'rgba(255, 244, 200, 0.4)');
       g.addColorStop(1, 'rgba(255, 244, 200, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(lx - 70, ly); ctx.lineTo(lx + 70, ly);
-      ctx.lineTo(lx + 120, ly + 460); ctx.lineTo(lx - 120, ly + 460);
-      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pixel ? 'rgba(255, 236, 190, 0.13)' : g;
+      for (const k of pixel ? [1, 0.6] : [1]) {
+        ctx.beginPath();
+        ctx.moveTo(lx - 70 * k, ly); ctx.lineTo(lx + 70 * k, ly);
+        ctx.lineTo(lx + 120 * k, ly + 460); ctx.lineTo(lx - 120 * k, ly + 460);
+        ctx.closePath(); ctx.fill();
+      }
     }
     // Boca del túnel con luz del día y cartel
     const ex = room.width - cam.x, ey = 460 - cam.y;
@@ -297,8 +300,8 @@
       const glow = ctx.createRadialGradient(ex - 10, ey - 60, 4, ex - 10, ey - 60, 90);
       glow.addColorStop(0, 'rgba(255, 240, 190, ' + (0.45 + 0.1 * Math.sin(t * 2)) + ')');
       glow.addColorStop(1, 'rgba(255, 240, 190, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(ex - 10, ey - 60, 90, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pixel ? 'rgba(255, 236, 190, 0.2)' : glow;
+      for (const r of pixel ? [90, 60, 33] : [90]) { ctx.beginPath(); ctx.arc(ex - 10, ey - 60, r, 0, Math.PI * 2); ctx.fill(); }
       // Poste y tabla
       const sx = ex - 130, sy = ey;
       ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round';
@@ -309,7 +312,8 @@
       ctx.rotate(Math.sin(t * 1.3) * 0.03);
       ctx.fillStyle = '#d8b57a';
       ctx.beginPath();
-      ctx.moveTo(-40, -14); ctx.lineTo(30, -14); ctx.lineTo(44, 0); ctx.lineTo(30, 14); ctx.lineTo(-40, 14);
+      const l = pixel ? -58 : -40, w = pixel ? 54 : 30;   // la letra de píxeles es más ancha
+      ctx.moveTo(l, -14); ctx.lineTo(w, -14); ctx.lineTo(w + 14, 0); ctx.lineTo(w, 14); ctx.lineTo(l, 14);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK;
       ctx.font = 'bold 11px Georgia, serif';

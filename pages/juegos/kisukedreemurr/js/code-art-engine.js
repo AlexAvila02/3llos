@@ -1417,18 +1417,12 @@
   /**
    * Aire entre el paisaje y el plano de juego (pixel art, lo llama world.js después del fondo):
    * aclara y enfría la tierra lejana para que plataformas y personajes, cálidos y con contorno,
-   * se despeguen. El cielo alto queda como está. `cave`: oscurece el fondo de las grutas.
+   * se despeguen. El cielo alto queda como está. En las grutas no se usa.
    */
-  function renderDepthVeil(ctx, width = 960, height = 540, cave = false) {
+  function renderDepthVeil(ctx, width = 960, height = 540) {
     const L = journey.last;
     if (!L) return;
     ctx.save();
-    if (cave) {
-      ctx.fillStyle = 'rgba(16, 14, 34, 0.72)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.restore();
-      return;
-    }
     const sky = skyAt(L.t);
     calmSky(sky, L.t);
     let air = mixRgb(mixRgb(sky.hor, sky.top, 0.42), [196, 158, 190], 0.45);
@@ -1439,11 +1433,74 @@
     ctx.restore();
   }
 
+  // Pared del fondo (lejos → cerca) de las grutas de cada zona
+  const CAVE = {
+    montana: ['#434b68', '#30334d', '#211f35'],
+    bosque: ['#5a463c', '#41312f', '#2a1f25'],
+    castillo: ['#54425e', '#3b2d47', '#281e35']
+  };
+
+  /**
+   * Fondo de gruta (options.cave): bajo tierra no hay sol, colinas ni río. Tres planos de color
+   * liso con paralaje: pared del fondo, rocas (o arcos, en el calabozo) y rocas cercanas.
+   */
+  function renderCave(ctx, biomeKey, camera, width, height, time, options) {
+    getJourneyProgress(options, time);                 // afuera la hora sigue corriendo...
+    journey.last = { t: 0, night: 0, dusk: 0 };        // ...pero no tiñe la gruta
+    const camX = getSmoothParallaxCamera(camera).x;
+    const col = CAVE[biomeKey] || CAVE.montana;
+    ctx.save();
+    ctx.fillStyle = col[0];
+    ctx.fillRect(0, 0, width, height);
+    // Techo y piso de roca de un plano: el ruido alto forma picos (estalactitas y estalagmitas)
+    const rock = (shift, seed, top, bottom, reach, freq) => {
+      const edge = (base, dir, sd) => {
+        ctx.beginPath();
+        ctx.moveTo(-20, dir > 0 ? -5 : height + 5);
+        for (let x = -12 - (((shift % 6) + 6) % 6); x <= width + 18; x += 6) {
+          const wx = x + shift;
+          const n = fbm1D(wx * freq, 2, 0.5, sd), spike = Math.pow(fbm1D(wx * freq * 5, 2, 0.5, sd + 7), 3);
+          ctx.lineTo(x, base + dir * reach * (n * 0.8 + spike * 0.9));
+        }
+        ctx.lineTo(width + 20, dir > 0 ? -5 : height + 5);
+        ctx.closePath();
+        ctx.fill();
+      };
+      edge(top, 1, seed);
+      edge(bottom, -1, seed + 50);
+    };
+    const s1 = snapPixel(camX * 0.08), s2 = snapPixel(camX * 0.18);
+    ctx.fillStyle = col[1];
+    if (biomeKey === 'castillo') {
+      // Galería de arcos del calabozo
+      const gap = 210, half = 69;
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      for (let i = Math.floor(s1 / gap) - 1; i * gap - s1 < width + gap; i++) {
+        const cx = i * gap + 105 - s1;
+        ctx.moveTo(cx - half, height); ctx.lineTo(cx - half, 222);
+        ctx.arc(cx, 222, half, Math.PI, 0);
+        ctx.lineTo(cx + half, height); ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    } else {
+      rock(s1, 71, 70, 455, 170, 0.006);
+    }
+    ctx.fillStyle = col[2];
+    rock(s2, 83, 20, 490, 110, 0.008);
+    ctx.restore();
+  }
+
   /**
    * Renderizado completo de fondo para cualquier bioma
    */
   function renderBiomeBackground(ctx, biomeKey, camera, width = 960, height = 540, time = 0, options = {}) {
     const preset = PRESETS[biomeKey] || PRESETS.pradera;
+
+    if (options.cave) {
+      renderCave(ctx, biomeKey, camera, width, height, time, options);
+      return;
+    }
 
     if (options.classic !== true) {
       renderSunsetJourney(ctx, biomeKey, camera, width, height, time, options);
