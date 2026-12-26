@@ -159,36 +159,13 @@
     return { x: n.x + lx * c - ly * s, y: n.y - 4 + lx * s + ly * c };
   }
 
-  // Cuadro de la escena: pegado al borde de abajo, ancho (casi todo el canvas) y bajito
-  // (una o dos líneas), para no tapar las macetas ni a Ruben
-  // Al cerrar, espera a que termine de desvanecerse para no saltar arriba a la vista
-  let lowT = 0;
-  function releaseDialog() { lowT = 24; }
-  function lowDialogStep(g) {
-    if (lowT > 0 && (--lowT === 0 || (g.activeNote && g.activeNote !== cs))) bottomDialog(g, false);
-  }
-  function bottomDialog(g, on) {
-    lowT = 0;
-    const b = g.dialogBox;
-    if (!b) return;
-    const st2 = b.style;
-    st2.top = on ? 'auto' : '';
-    st2.bottom = on ? '8px' : '';
-    st2.width = on ? '90%' : '';
-    st2.maxWidth = on ? '880px' : '';
-    st2.padding = on ? '6px 26px 6px' : '';
-    st2.borderRadius = on ? '14px' : '';
-    st2.transformOrigin = on ? '50% 100%' : '';
-  }
   function showPotLine(g, q, n) {
     cs.name = n ? n.name : 'Maestro';
     g.activeNote = cs;
     g.showDialog(cs.name, POT_LINES[q.line], true);
-    bottomDialog(g, true);
   }
   function endPotDialog(g) {
     if (g.activeNote === cs) { g.activeNote = null; g.hideDialog(); }
-    releaseDialog();
   }
   function playThud() {
     window.SoundKit.tone({ freq: 150, freqTo: 55, sweep: 0.16, gain: 0.16, release: 0.2, stopAt: 0.22 });
@@ -352,7 +329,6 @@
     H.onBeforeUpdate.push((game, running) => { if (running) potQuestStep(game, game.world.getCurrentRoom()); });
     H.onAfterUpdate.push((game, running) => {
       if (running) bellsStep(game.world.getCurrentRoom());
-      lowDialogStep(game);
     });
     // Durante la escena el maestro está ocupado: Interactuar no hace nada
     H.onAction.push((game, action) => action === 'interact' && questActive(game.world.getCurrentRoom()));
@@ -360,11 +336,9 @@
     H.onKeepDialog.push((game) => game.activeNote === cs);
     H.onBeforeRoomLoad.push((game) => {
       if (game.activeNote === cs) { game.activeNote = null; game.hideDialog(); }
-      bottomDialog(game, false);
     });
     H.onRestartGame.push((game) => {
       if (game.activeNote === cs) game.activeNote = null;
-      bottomDialog(game, false);
     });
 
     // Macetas detrás de Ruben (capa world, después de los charcos); campanas por delante

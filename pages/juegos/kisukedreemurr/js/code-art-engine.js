@@ -850,12 +850,50 @@
     return layer.base - sharp * layer.peak * mask;
   }
 
+  // Pixel art: fondo tranquilo, para no cansar la vista. Colores apagados y sin nada que titile
+  // ni líneas finas (al pasar a la cuadrícula se quiebran en puntitos).
+  function isCalm() {
+    const PA = typeof window !== 'undefined' ? window.PixelArt : null;
+    return !!(PA && PA.enabled);
+  }
+  // Mismo brillo, menos color
+  function soften(c, k) {
+    const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+    return mixRgb(c, [l, l, l], k);
+  }
+
+  // Degradado vertical en filas de un píxel del juego, cada una de un color liso (el degradado
+  // del canvas mete ruido y los bordes entre bandas quedan punteados). stops: [pos, rgb, alfa]
+  function fillRows(ctx, y0, y1, width, stops) {
+    const H = 3;
+    let i = 0;
+    for (let y = y0; y < y1; y += H) {
+      const p = (y - y0) / (y1 - y0);
+      while (i < stops.length - 2 && p > stops[i + 1][0]) i++;
+      const a = stops[i], b = stops[i + 1], k = clamp01((p - a[0]) / (b[0] - a[0]));
+      ctx.fillStyle = rgba(mixRgb(a[1], b[1], k), a[2] + (b[2] - a[2]) * k);
+      ctx.fillRect(0, y, width, H);
+    }
+  }
+
+  // Cielo de rosas y arenas en vez de naranjas y rojos vivos (que llenaban la pantalla)
+  function calmSky(sky, t) {
+    const red = smoothstep(0, 0.3, t) * (1 - smoothstep(0.7, 1, t)); // el ocaso es lo más saturado
+    sky.top = soften(sky.top, 0.15);
+    sky.mid = mixRgb(soften(sky.mid, 0.5), [142, 109, 121], red * 0.45);
+    sky.hor = mixRgb(soften(sky.hor, 0.45), [196, 152, 136], red * 0.6);
+    sky.sun = mixRgb(soften(sky.sun, 0.3), [250, 206, 150], red * 0.6);
+  }
+
   function renderSunsetJourney(ctx, biomeKey, camera, width, height, time, options) {
     const t = getJourneyProgress(options, time);
     const sky = skyAt(t);
+    const calm = isCalm();
+    if (calm) {
+      calmSky(sky, t);
+    }
     // Pixel art: la tierra lejana va hacia el malva, para no repetir los ocres del terreno
-    const PA = typeof window !== 'undefined' ? window.PixelArt : null;
-    if (PA && PA.enabled) sky.land = mixRgb(sky.land, [122, 88, 136], 0.68 * (1 - t * 0.6));
+    if (calm) sky.land = mixRgb(sky.land, [122, 88, 136], 0.68 * (1 - t * 0.6));
     const night = smoothstep(0.5, 0.92, t);
     const dusk = smoothstep(0.08, 0.45, t) * (1 - smoothstep(0.62, 0.85, t));
     const pCam = getSmoothParallaxCamera(camera);
@@ -869,7 +907,8 @@
     g.addColorStop(0.55, rgba(sky.mid));
     g.addColorStop(1, rgba(sky.hor));
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, width, height);
+    if (calm) fillRows(ctx, 0, HOR + 60, width, [[0, sky.top, 1], [0.5, sky.mid, 1], [0.88, sky.hor, 1], [1, sky.hor, 1]]);
+    else ctx.fillRect(0, 0, width, height);
 
     // ---- 2. Estrellas con paralaje sutil, vía láctea y estrellas fugaces
     if (night > 0.01) {
@@ -884,7 +923,7 @@
       ctx.beginPath();
       ctx.moveTo(0, 210); ctx.quadraticCurveTo(width * 0.5 + mwShiftX, 40, width, 60);
       ctx.lineTo(width, 130); ctx.quadraticCurveTo(width * 0.5 + mwShiftX, 120, 0, 290);
-      ctx.fill();
+      if (!calm) ctx.fill();
       ctx.globalAlpha = 1;
 
       for (const s of STARS) {
@@ -892,7 +931,7 @@
         const sx = ((s.x - camX * starPar) % 1400 + 1400) % 1400 - 220;
         if (sx < -4 || sx > width + 4) continue;
         const fadeH = 1 - smoothstep(HOR - 120, HOR, s.y);   // menos estrellas cerca del horizonte
-        const tw = 0.55 + 0.45 * Math.sin(time * 0.001 * s.sp + s.tw);
+        const tw = calm ? 0.8 : 0.55 + 0.45 * Math.sin(time * 0.001 * s.sp + s.tw);
         const a = night * fadeH * tw;
         if (a < 0.03) continue;
         ctx.fillStyle = `rgba(255, 248, 230, ${a})`;
@@ -927,7 +966,7 @@
     const sunT = smoothstep(0, 0.72, t);
     const sunX = valleyFar + Math.sin(sunT * 1.4) * 14;
     const sunY = 128 + sunT * (HOR + 68 - 128);
-    const sunBreath = Math.sin(time * 0.0022) * 1.5;
+    const sunBreath = calm ? 0 : Math.sin(time * 0.0022) * 1.5;
     const sunR = 44 + sunT * 12 + sunBreath * 0.4;
     const sunVisible = sunY - sunR < HOR + 35;
     if (sunVisible) {
@@ -937,11 +976,17 @@
       halo.addColorStop(0, rgba(sky.sun, 0.82 * (1 - night)));
       halo.addColorStop(0.28, rgba(sky.hor, 0.42 * (1 - night)));
       halo.addColorStop(1, rgba(sky.hor, 0));
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, width, HOR + 40);
+      if (calm) {
+        // Un solo anillo liso en vez del resplandor
+        ctx.fillStyle = rgba(sky.sun, 0.22 * (1 - night));
+        ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 1.5, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, width, HOR + 40);
+      }
 
       // Rayos crepusculares volumétricos (God Rays) emergiendo del sol hacia el cielo
-      const rayAlpha = (1 - smoothstep(0.58, 0.76, t)) * 0.11;
+      const rayAlpha = calm ? 0 : (1 - smoothstep(0.58, 0.76, t)) * 0.11;
       if (rayAlpha > 0.005) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -972,13 +1017,13 @@
       const disc = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
       disc.addColorStop(0, rgba(mixRgb(sky.sun, [255, 255, 235], 0.55)));
       disc.addColorStop(1, rgba(sky.sun));
-      ctx.fillStyle = disc; ctx.fill();
+      ctx.fillStyle = calm ? rgba(mixRgb(sky.sun, [255, 246, 220], 0.4)) : disc; ctx.fill();
       // Franjas de calor horizontales animadas (estilo cartel años 50)
       ctx.save();
       ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.283); ctx.clip();
       const stripeC = mixRgb(sky.hor, sky.sun, 0.35);
       const heatWave = (time * 0.00035) % 0.2;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < (calm ? 0 : 4); i++) {
         const frac = 0.22 + ((i * 0.2 + heatWave) % 0.78);
         const by = sunY + sunR * frac;
         ctx.fillStyle = rgba(stripeC, 0.45 + frac * 0.45);
@@ -997,7 +1042,8 @@
       const mh = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 150);
       mh.addColorStop(0, `rgba(220, 230, 255, ${0.35 * moonA})`);
       mh.addColorStop(1, 'rgba(220, 230, 255, 0)');
-      ctx.fillStyle = mh; ctx.fillRect(moonX - 150, moonY - 150, 300, 300);
+      if (calm) { ctx.fillStyle = `rgba(200, 212, 245, ${0.13 * moonA})`; ctx.beginPath(); ctx.arc(moonX, moonY, 42, 0, 6.283); ctx.fill(); }
+      else { ctx.fillStyle = mh; ctx.fillRect(moonX - 150, moonY - 150, 300, 300); }
       ctx.fillStyle = `rgba(246, 240, 220, ${moonA})`;
       ctx.beginPath(); ctx.arc(moonX, moonY, 26, 0, 6.283); ctx.fill();
       ctx.fillStyle = `rgba(190, 185, 175, ${0.45 * moonA})`;
@@ -1012,7 +1058,7 @@
     const cloudLit = mixRgb(sky.sun, sky.mid, 0.35);
     const cloudBody = mixRgb(sky.mid, sky.top, 0.55);
     const cloudNight = mixRgb(sky.top, [70, 80, 130], 0.35);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (calm ? 4 : 6); i++) {
       const depthBand = i / 5;
       const cParX = 0.018 + depthBand * 0.025;
       const cw = 210 + (i * 71) % 150;
@@ -1022,6 +1068,7 @@
       ctx.fillStyle = rgba(body, 0.52 - night * 0.2);
       ctx.beginPath(); ctx.ellipse(cx, cy, cw * 0.5, 9 + (i % 3) * 3, 0, 0, 6.283); ctx.fill();
       ctx.beginPath(); ctx.ellipse(cx - cw * 0.15, cy - 7, cw * 0.28, 8, 0, 0, 6.283); ctx.fill();
+      if (calm) continue; // la línea de luz de abajo se quiebra en la cuadrícula
       ctx.fillStyle = rgba(cloudLit, (0.75 - night * 0.7) * (1 - cy / 400));
       ctx.beginPath(); ctx.ellipse(cx + 6, cy + 5, cw * 0.42, 3.5, 0, 0, 6.283); ctx.fill();
     }
@@ -1077,7 +1124,7 @@
       const mg = ctx.createLinearGradient(0, HOR - L.peak, 0, HOR + 30);
       mg.addColorStop(0, rgba(mixRgb(col, sky.sun, 0.18 * (1 - night))));
       mg.addColorStop(1, rgba(mixRgb(col, sky.hor, 0.25 * (1 - night))));
-      ctx.fillStyle = mg;
+      ctx.fillStyle = calm ? rgba(mixRgb(col, sky.hor, 0.12 * (1 - night))) : mg;
       ctx.beginPath();
       ctx.moveTo(-20, HOR + 60);
       for (const p of pts) ctx.lineTo(p[0], p[1]);
@@ -1086,7 +1133,7 @@
       ctx.fill();
 
       // Luz de borde: las laderas que miran al sol brillan
-      if (night < 0.9) {
+      if (!calm && night < 0.9) {
         ctx.strokeStyle = rgba(sky.sun, (0.45 - li * 0.1) * (1 - night));
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -1102,7 +1149,7 @@
       ctx.lineWidth = 1 + li * 0.5;
       ctx.beginPath();
       pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-      ctx.stroke();
+      if (!calm) ctx.stroke();
 
       // Nieve en las cumbres altas
       if ((snowy || li === 0) && L.peak > 140) {
@@ -1125,7 +1172,7 @@
       mist.addColorStop(0, rgba(sky.hor, 0));
       mist.addColorStop(1, rgba(sky.hor, 0.22 * (1 - night * 0.6)));
       ctx.fillStyle = mist;
-      ctx.fillRect(0, HOR - 40, width, 70);
+      if (!calm) ctx.fillRect(0, HOR - 40, width, 70);
     }
 
     // ---- 6. Llanura del valle
@@ -1134,7 +1181,7 @@
     const nearLand = mixRgb(sky.land, NIGHT_INK, night * 0.45);
     gg.addColorStop(0, rgba(mixRgb(nearLand, sky.hor, 0.35 * (1 - night * 0.5))));
     gg.addColorStop(1, rgba(mixRgb(nearLand, [20, 30, 18], 0.35)));
-    ctx.fillStyle = gg;
+    ctx.fillStyle = calm ? rgba(mixRgb(nearLand, sky.hor, 0.2 * (1 - night * 0.5))) : gg;
     ctx.fillRect(0, groundTop, width, height - groundTop);
 
     // ---- 7. Río que fluye hacia el atardecer (paralaje progresivo moderado: 0.03 en el horizonte -> 0.20 cerca)
@@ -1163,25 +1210,26 @@
     wg.addColorStop(0, rgba(mixRgb(sky.hor, [255, 255, 240], 0.25 * (1 - night))));
     wg.addColorStop(0.45, rgba(sky.mid));
     wg.addColorStop(1, rgba(mixRgb(sky.top, NIGHT_INK, 0.3)));
-    ctx.fillStyle = wg;
+    // Pixel art: el río se acerca al color del valle (si no, es un triángulo naranja en el centro)
+    ctx.fillStyle = calm ? rgba(mixRgb(mixRgb(sky.hor, sky.mid, 0.6), nearLand, 0.5)) : wg;
     ctx.fill();
     ctx.clip();
 
     // Columna de reflejo del sol (o de la luna) titilando sobre el agua
     const refl = night < 0.75 ? { x: sunX, c: sky.sun, a: (1 - smoothstep(0.45, 0.75, t)) } : { x: moonX, c: [235, 235, 255], a: moonA * 0.8 };
-    for (let y = groundTop + 2; y < height; y += 3) {
+    for (let y = groundTop + 2; y < height; y += calm ? 12 : 3) {
       const r = riverAt(y);
       const spread = 6 + r.f * 70;
       const rx = refl.x + (r.cx - valleyFar) * 0.6;
-      const shimmer = 0.5 + 0.5 * Math.sin(time * 0.006 + y * 0.9);
+      const shimmer = 0.5 + 0.5 * Math.sin(time * (calm ? 0.0008 : 0.006) + y * 0.9);
       const len = spread * (0.4 + shimmer * 0.9);
-      const off = Math.sin(time * 0.002 + y * 0.31) * spread * 0.4;
+      const off = Math.sin(time * (calm ? 0.0004 : 0.002) + y * 0.31) * spread * 0.4;
       ctx.fillStyle = rgba(refl.c, refl.a * (0.25 + shimmer * 0.55) * (1 - r.f * 0.5));
-      ctx.fillRect(rx + off - len * 0.5, y, len, 1 + r.f * 1.5);
+      ctx.fillRect(rx + off - len * 0.5, calm ? snapPixel(y) : y, len, calm ? 3 : 1 + r.f * 1.5);
     }
 
     // Estrellas reflejadas de noche
-    if (night > 0.3) {
+    if (!calm && night > 0.3) {
       for (let i = 0; i < 40; i++) {
         const s = STARS[i * 5];
         const y = groundTop + 6 + (s.y / 330) * (height - groundTop - 10);
@@ -1195,7 +1243,7 @@
 
     // Ondas que avanzan hacia el horizonte (el río corre hacia el sol)
     const rippleCol = mixRgb(sky.hor, [255, 255, 255], 0.35);
-    const N = 34;
+    const N = calm ? 0 : 34;
     for (let i = 0; i < N; i++) {
       const s = ((i / N) + time * 0.00005) % 1;     // 0 = cerca → 1 = horizonte
       const f = Math.pow(1 - s, 1.4);
@@ -1216,7 +1264,7 @@
     // Orillas con tinta y franja de arena/barro iluminada
     ctx.save();
     ctx.lineJoin = 'round';
-    for (const side of [left, right]) {
+    for (const side of calm ? [] : [left, right]) {
       ctx.strokeStyle = rgba(mixRgb(sky.sun, sky.hor, 0.4), 0.35 * (1 - night * 0.7));
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1259,10 +1307,10 @@
       ctx.lineTo(width + 20, height + 10);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
+      if (!calm) ctx.stroke();
 
       // Árboles en silueta: posición y altura evaluadas estrictamente en coordenadas de mundo (wx)
-      const treeC = mixRgb(hillC, NIGHT_INK, 0.32 + hi * 0.08);
+      const treeC = mixRgb(hillC, NIGHT_INK, 0.32 + hi * 0.08 + (calm ? night * 0.5 : 0));
       ctx.fillStyle = rgba(treeC);
       const spacing = Math.round((dense ? 22 : 38) * hp.treeScale);
       const startI = Math.floor(hillShift / spacing) - 2;
@@ -1275,7 +1323,7 @@
         const gy = ridgeY(wx, hp, valleyBase);
         if (gy > hp.base - 10) continue; // no plantar en el cauce del valle (invariante en mundo)
         const th = ((dense ? 40 : 26) + hash * 26) * hp.treeScale;
-        const windSway = Math.sin(time * 0.0018 + i * 0.7) * (1.0 * hp.treeScale);
+        const windSway = calm ? 0 : Math.sin(time * 0.0018 + i * 0.7) * (1.0 * hp.treeScale);
         if (dense || hash > 0.7) {
           ctx.beginPath();
           ctx.moveTo(sx + windSway, gy - th);
@@ -1292,7 +1340,7 @@
       }
 
       // Luz de borde del atardecer en las colinas
-      if (night < 0.9) {
+      if (!calm && night < 0.9) {
         ctx.strokeStyle = rgba(sky.sun, (0.35 - hi * 0.06) * (1 - night));
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -1315,6 +1363,7 @@
         const glowA = fireflyAlpha * Math.pow(pulse, 2.2);
         if (glowA < 0.05) continue;
 
+        if (calm) { ctx.fillStyle = `rgba(226, 232, 140, ${glowA})`; ctx.fillRect(snapPixel(fx), snapPixel(fy), 3, 3); continue; }
         const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, ff.size * 5.5);
         fg.addColorStop(0, `rgba(255, 245, 165, ${glowA * 0.95})`);
         fg.addColorStop(0.4, `rgba(215, 240, 95, ${glowA * 0.45})`);
@@ -1381,17 +1430,12 @@
       return;
     }
     const sky = skyAt(L.t);
+    calmSky(sky, L.t);
     let air = mixRgb(mixRgb(sky.hor, sky.top, 0.42), [196, 158, 190], 0.45);
     air = mixRgb(air, [150, 116, 176], smoothstep(0.2, 0.55, L.t) * 0.75);
     air = mixRgb(air, [84, 104, 172], L.night);
-    const k = 1 - L.night * 0.3;
-    const g = ctx.createLinearGradient(0, 170, 0, height);
-    g.addColorStop(0, rgba(air, 0));
-    g.addColorStop(0.4, rgba(air, 0.4 * k));
-    g.addColorStop(0.75, rgba(air, 0.6 * k));
-    g.addColorStop(1, rgba(air, 0.6 * k));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 170, width, height - 170);
+    const k = 1 - L.night * 0.05;
+    fillRows(ctx, 171, height, width, [[0, air, 0], [0.4, air, 0.4 * k], [0.75, air, 0.6 * k], [1, air, 0.6 * k]]);
     ctx.restore();
   }
 
@@ -1409,8 +1453,11 @@
       if (options.hasTower) {
         drawRuinedTower(ctx, 760 - camera.x * 0.25, 470 - (camera.y || 0) * 0.25, { vines: true, broken: true, stoneColor: '#4e3f3a', stoneShadow: '#2a2026' });
       }
-      drawVignette(ctx, width, height);
-      drawParchmentTexture(ctx, width, height, 0.035);
+      // El grano del papel y el borde oscuro ensucian los colores planos del pixel art
+      if (!isCalm()) {
+        drawVignette(ctx, width, height);
+        drawParchmentTexture(ctx, width, height, 0.035);
+      }
       return;
     }
 

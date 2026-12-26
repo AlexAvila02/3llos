@@ -65,7 +65,8 @@
       {
         x: 1690, y: 415,
         speaker: 'Nota de Angelo',
-        text: '«Nuestra bandera sigue colgada: la roja con la torre. Papá decía que la torre del este fue lo primero que se construyó y lo último que se rindió. Ahí voy. Cuidado con los fosos: el piso se hundió hasta las grutas. — A.»'
+        text: '«Nuestra bandera sigue colgada: la roja con la torre. Papá decía que la torre del este fue lo primero que se construyó y lo último que se rindió. Ahí voy. Cuidado con los fosos: el piso se hundió hasta las grutas. — A.»',
+        corta: '«La torre del este fue lo primero que se construyó y lo último que se rindió. Ahí voy. Cuidado con los fosos. — A.»'
       }
     ],
     collectibles: [
@@ -202,7 +203,8 @@
       {
         x: 1260, y: 415,
         speaker: 'Carta de Angelo',
-        text: '«Ruben: desde la cima se ve todo el reino. Papá subía acá a mirar los caminos. Al este, más allá de las murallas, sale humo de las canteras: alguien sigue viviendo ahí. Voy a averiguar quién. Te dejo mi catalejo en la almena más alta, para que veas lo que yo vi. — A.»'
+        text: '«Ruben: desde la cima se ve todo el reino. Papá subía acá a mirar los caminos. Al este, más allá de las murallas, sale humo de las canteras: alguien sigue viviendo ahí. Voy a averiguar quién. Te dejo mi catalejo en la almena más alta, para que veas lo que yo vi. — A.»',
+        corta: '«Al este sale humo de las canteras: alguien vive ahí. Voy a averiguar quién. Te dejo mi catalejo en la almena más alta. — A.»'
       }
     ],
     collectibles: [

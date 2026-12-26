@@ -2,9 +2,10 @@
  * Notas de Angelo: cartel "↑ Leer" - Ruben: En Busca de Angelo (Claude)
  *
  * Las notas (`room.tablets`) NO se abren solas: al pararse sobre una aparece el cartel
- * "↑ Leer" y SOLO con ARRIBA (W/↑, stick o cruceta) se abre el texto. Alejarse lo cierra
- * (main.js). Al abrirse se asigna game.activeNote = nota, que es lo que usan el Diario
- * (notas leídas) y el desbloqueo de "Jalar el Aire" (wind-pull.js).
+ * "↑ Leer" y SOLO con ARRIBA (W/↑, stick o cruceta) se abre el texto. Otro ARRIBA o alejarse
+ * lo cierra (main.js). En pantalla sale `corta` si la nota la tiene; el Diario muestra `text`.
+ * Al abrirse se asigna game.activeNote = nota, que es lo que usan el Diario (notas leídas) y
+ * el desbloqueo de "Jalar el Aire" (wind-pull.js).
  * Usa la burbuja de npcs.js (window.NPCs.drawBubble).
  * Hooks: onBeforeUpdate · onBeforeRoomLoad · onRenderWorld (ver MAPA.md).
  */
@@ -33,12 +34,13 @@
 
   function readNote(g, tab) {
     if (g.activeNote === tab) {
-      // Ya abierta: un toque completa el texto que se está escribiendo
+      // Ya abierta: un toque completa el texto que se está escribiendo; el siguiente la cierra
       if (g.dialogTyping && g.finishTyping) g.finishTyping();
+      else { g.activeNote = null; g.hideDialog(); }
       return;
     }
     g.activeNote = tab;
-    g.showDialog(tab.speaker, tab.text, true);
+    g.showDialog(tab.speaker, tab.corta || tab.text, true);
   }
 
   function notesStep(g) {

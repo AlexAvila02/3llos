@@ -7,8 +7,8 @@
  *
  * Cuando un poder pasa a estar aprendido y su recuerdo todavía no se vio, se espera a que se
  * cierre el texto abierto (la carta, el maestro) y se muestra el recuerdo: viñeta sepia en la
- * pantalla y dos o tres líneas en el cuadro de diálogo, que avanzan solas. NO bloquea el
- * juego (Ruben se sigue moviendo, igual que en la escena de las macetas).
+ * pantalla y dos líneas CORTAS en el cuadro de diálogo, que avanzan solas (o con Interactuar).
+ * NO bloquea el juego (Ruben se sigue moviendo, igual que en la escena de las macetas).
  *
  * Para sumar un elemento nuevo: una entrada en MEMORIES con `learned()` y `lines`.
  * Guardado: localStorage 'ruben_recuerdos_v1' (ids ya vistos). "Reiniciar juego" lo borra.
@@ -21,7 +21,8 @@
 
   const SAVE_KEY = 'ruben_recuerdos_v1';
   const CHECK_EVERY = 30;      // cada cuántos cuadros se mira si hay un poder recién aprendido
-  const LINE_FRAMES = 330;     // lo que queda cada línea en pantalla una vez escrita (5,5 s)
+  // Lo que queda cada línea en pantalla una vez escrita: según su largo (unos 3,5 s)
+  const lineFrames = (text) => 80 + text.length * 1.5;
 
   const MEMORIES = [
     {
@@ -29,9 +30,8 @@
       title: 'Recuerdo del Viento',
       learned: () => !!(window.WindPull && window.WindPull.isUnlocked && window.WindPull.isUnlocked()),
       lines: [
-        'El papel azul tiembla entre los dedos de Ruben... y algo vuelve. Un patio del castillo, una tarde sin nubes. Angelo, más joven, agita la mano frente a su cara.',
-        '«¿Lo sentís? Ya lo estás moviendo. El aire nos rodea a todos, Ruben: por eso es el primero que se aprende. Ahora no lo empujes... llamalo.»',
-        'Ruben recuerda cómo se llama al viento. Todavía le faltan pedazos: ¿por qué había olvidado todo esto?'
+        'El papel azul tiembla y algo vuelve: Angelo, más joven, agita la mano frente a su cara.',
+        '«¿Lo sentís? El aire nos rodea a todos. No lo empujes, Ruben... llamalo.»'
       ]
     },
     {
@@ -39,9 +39,8 @@
       title: 'Recuerdo del Agua',
       learned: () => !!(window.WaterControl && window.WaterControl.isLearned && window.WaterControl.isLearned()),
       lines: [
-        'El agua sube a su mano y, con ella, otro recuerdo. La orilla de un río. Angelo lo salpica y se ríe; Ruben, muy chico, tiene miedo de mojarse.',
-        '«Dicen los sabios que la vida vino del agua, hermanito. No se la empuja: se la invita. Algún día vas a tener que acordarte de esto... por si yo no estoy.»',
-        'Ruben recuerda cómo se invita al agua. ¿Angelo ya sabía que iba a irse?'
+        'Otro recuerdo: la orilla de un río. Angelo lo salpica y se ríe; Ruben tiene miedo de mojarse.',
+        '«Al agua no se la empuja: se la invita. Acordate de esto... por si yo no estoy.»'
       ]
     },
     {
@@ -49,9 +48,8 @@
       title: 'Recuerdo de la Tierra',
       learned: () => !!(window.EarthPower && window.EarthPower.isLearned()),
       lines: [
-        'La roca sube bajo sus pies y, con ella, otro recuerdo. Las canteras, hace años. Papá le muestra a Angelo cómo se lee una veta; Ruben juega a apilar piedritas.',
-        '«La tierra es lo contrario del aire, hijo: no se mueve, se sostiene. Por eso hay que pedirle permiso dos veces.» Angelo lo escucha serio, como nunca.',
-        'Ruben recuerda cómo se le pide a la tierra. Y algo más: papá llevaba a los dos a las canteras. ¿Qué buscaban ahí?'
+        'Otro recuerdo: las canteras. Papá le muestra a Angelo una veta; Ruben apila piedritas.',
+        '«La tierra no se mueve, hijo: se sostiene. Hay que pedirle permiso dos veces.»'
       ]
     }
   ];
@@ -67,7 +65,7 @@
 
   function showLine(g) {
     g.activeNote = cs;
-    g.showDialog('✦ ' + st.cur.title, st.cur.lines[st.line], true);
+    g.showDialog(st.cur.title, st.cur.lines[st.line], true);
     if (g.dialogText) g.dialogText.style.fontStyle = 'italic';
     st.t = 0;
   }
@@ -122,7 +120,11 @@
       return;
     }
     if (g.dialogTyping) return;
-    if (++st.t < LINE_FRAMES) return;
+    if (++st.t < lineFrames(st.cur.lines[st.line])) return;
+    next(g);
+  }
+
+  function next(g) {
     st.line++;
     if (st.line >= st.cur.lines.length) finish(g);
     else showLine(g);
@@ -132,6 +134,15 @@
   function render(ctx) {
     if (st.fade <= 0) return;
     const w = ctx.canvas.width, h = ctx.canvas.height;
+    if (window.PixelArt && window.PixelArt.enabled) {
+      // Pixel art: un tinte parejo y suave (el degradado se parte en manchas)
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = `rgba(200, 160, 110, ${st.fade * 0.16})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      return;
+    }
     if (!st.grad || st.gradW !== w || st.gradH !== h) {
       st.gradW = w; st.gradH = h;
       const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
@@ -164,6 +175,13 @@
         try { step(g); } catch (e) { console.error('[Recuerdos]', e); }
       });
       H.onKeepDialog.push((g) => g.activeNote === cs);
+      // Interactuar pasa la línea (el primer toque completa el texto: main.js). Un vecino al lado manda
+      H.onAction.push((g, action) => {
+        if (action !== 'interact' || g.activeNote !== cs || g.dialogTyping) return false;
+        if (window.NPCs && window.NPCs.getNear()) return false;
+        next(g);
+        return true;
+      });
       H.onRestartGame.push((g) => {
         seen = {};
         try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }

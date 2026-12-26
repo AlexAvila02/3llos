@@ -219,7 +219,8 @@
       {
         x: 640, y: 415,
         speaker: 'Carta de Angelo',
-        text: '«Ruben: la mina está tapada y las rocas no se mueven ni con espada ni con piedras. Bruno dice que solo la tierra las aparta, y que la tierra escucha a quien ya domina el aire. Voy a buscar otra entrada por la montaña. Si llegás antes que yo, pedile paso a la Maestra. — A.»'
+        text: '«Ruben: la mina está tapada y las rocas no se mueven ni con espada ni con piedras. Bruno dice que solo la tierra las aparta, y que la tierra escucha a quien ya domina el aire. Voy a buscar otra entrada por la montaña. Si llegás antes que yo, pedile paso a la Maestra. — A.»',
+        corta: '«Las rocas de la mina solo se apartan con la tierra, y la tierra escucha a quien domina el aire. Pedile paso a la Maestra. — A.»'
       }
     ],
     collectibles: [
@@ -242,7 +243,7 @@
           'Shh... la tierra me venía contando que alguien bajaba por el montacargas. Soy Greda, la Maestra de la Tierra. Esta mina la tapé yo.',
           'Tu hermano estuvo aquí. Golpeó las rocas, les gritó, quiso empujarlas con el viento. La tierra no se apura por nadie, y menos por alguien con prisa.',
           'El aire y la tierra son opuestos: uno nunca se queda quieto, la otra nunca se mueve sola. Solo quien ya sabe mover el aire entiende lo que es sostener algo.',
-          'Abre la palma, así. No empujes: pide. Con la tecla de la Tierra (Q, o RT en el mando) la roca subirá donde apuntes. Úsala de escalón, de muro, o para sacarte de encima a los bichos.'
+          'Abre la palma. No empujes: pide. Con la tecla de la Tierra (Q, o RT en el mando) la roca sube donde apuntes: sirve de escalón, de muro o contra los bichos.'
         ],
         farewell: 'Ahora pídele a las rocas de la mina que se aparten: apunta a la entrada y pide. Adentro está lo que tu hermano dejó.'
       }
@@ -290,7 +291,8 @@
       {
         x: 1600, y: 415,
         speaker: 'Carta de Angelo',
-        text: '«Ruben: si leés esto, la Maestra te abrió la mina. A mí no. Entré por la chimenea, desde arriba, y por ahí me voy. Dice que más allá de la montaña vive un sabio que estudia cómo arden las cosas: el cuarto elemento. Te dejo mi farol en la cornisa alta; a mí ya no me alcanzaba la mano. — A.»'
+        text: '«Ruben: si leés esto, la Maestra te abrió la mina. A mí no. Entré por la chimenea, desde arriba, y por ahí me voy. Dice que más allá de la montaña vive un sabio que estudia cómo arden las cosas: el cuarto elemento. Te dejo mi farol en la cornisa alta; a mí ya no me alcanzaba la mano. — A.»',
+        corta: '«Entré por la chimenea, desde arriba. Más allá de la montaña vive un sabio que estudia el fuego. Te dejo mi farol en la cornisa alta. — A.»'
       }
     ],
     collectibles: [

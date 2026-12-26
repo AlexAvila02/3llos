@@ -662,15 +662,6 @@ class Game {
     if (this.typeInterval) clearInterval(this.typeInterval);
     this.dialogTyping = false;
     this.dialogBox.classList.add('hidden');
-    this.placeNotification();
-  }
-
-  // Diálogo y aviso ocupan el mismo lugar (arriba al centro). Si hay un diálogo abierto,
-  // el aviso baja a la parte inferior para que no se encimen.
-  placeNotification() {
-    if (!this.notification) return;
-    const dialogOpen = !!this.dialogBox && !this.dialogBox.classList.contains('hidden');
-    this.notification.classList.toggle('notif-low', dialogOpen);
   }
 
   checkInteractions() {
@@ -782,7 +773,6 @@ class Game {
     this.dialogSpeaker.textContent = speaker;
     this.dialogBox.classList.remove('hidden', 'typed');
     this.dialogBox.classList.toggle('auto', !!auto);
-    this.placeNotification(); // el aviso (si sigue en pantalla) se mueve abajo, no se encima
     this.retriggerClass(this.dialogBox, 'dialog-pop');
     window.soundManager.playPickup();
 
@@ -818,12 +808,11 @@ class Game {
   showNotification(msg) {
     if (this.notificationTimer) clearTimeout(this.notificationTimer);
     this.notification.textContent = msg;
-    this.placeNotification();
     this.notification.classList.remove('hidden');
     this.retriggerClass(this.notification, 'notify-pop');
     this.notificationTimer = setTimeout(() => {
       this.notification.classList.add('hidden');
-    }, 3200);
+    }, 2400);
   }
 
   triggerScreenShake(intensity = 6, durationMs = 150) {
@@ -1196,6 +1185,7 @@ class Game {
   }
 
   renderLighting() {
+    if (window.PixelArt && window.PixelArt.enabled) return; // en la cuadrícula la viñeta curva las bandas del cielo
     const biome = this.world.getCurrentBiome ? this.world.getCurrentBiome() : null;
     const edgeTint = (biome && biome.vignetteTint) || 'rgba(48, 26, 12, 0.24)';
 

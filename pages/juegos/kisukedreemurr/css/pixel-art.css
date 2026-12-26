@@ -85,9 +85,9 @@ html.pixel-art .modal-overlay { backdrop-filter: none; }
 html.pixel-art .overlay-screen { background: rgba(30, 16, 28, 0.5); }
 html.pixel-art .overlay-screen.hidden { filter: none; }
 html.pixel-art .modal-title { text-shadow: 3px 3px 0 #1e120e; letter-spacing: 2px; }
-html.pixel-art .dialog-text { font-weight: 500; font-size: 16px; line-height: 1.4; }
-html.pixel-art .dialog-speaker { font-size: 14px; }
-html.pixel-art .notification { font-size: 15px; font-weight: 500; }
+html.pixel-art .dialog-text { font-size: 14px; line-height: 1.3; }
+html.pixel-art .dialog-speaker { font-size: 12px; }
+html.pixel-art .notification { font-size: 13px; }
 html.pixel-art .pad-focus { outline: none !important; box-shadow: 0 0 0 3px #ffd34d !important; }
 html.pixel-art .btn-start.pad-focus,
 html.pixel-art .btn-secondary.pad-focus,

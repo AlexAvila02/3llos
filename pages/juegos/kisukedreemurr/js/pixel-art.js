@@ -29,7 +29,7 @@
   const KEY = 'ruben_estilo_v1';
   const LUT_N = 40;       // pasos por canal de la tabla de colores
   const LUT_G = 1.4;      // más pasos en las sombras (noche, grutas), donde el ojo distingue más
-  const DITHER = 0.4;     // más alto = menos tramado (solo queda una franja entre banda y banda)
+  const DITHER = 0.5;     // 0.5 = bandas lisas, sin tramado (los puntitos cansan la vista); menos = más tramado
   const LUT_Q = Uint8Array.from({ length: 256 }, (_, i) => Math.round(Math.pow(i / 255, 1 / LUT_G) * (LUT_N - 1)));
 
   // Paleta del juego: 64 colores (k-means en OKLab sobre las 25 salas a 6 horas del día, ya con
@@ -41,7 +41,9 @@
     '#6e8537', '#c45443', '#a76e38', '#78849b', '#dd5d41', '#aa8854', '#c5775a', '#b99083', '#ee7143', '#9da343', '#e3884f', '#ff7e39',
     '#d1a252', '#a7b1cc', '#f1a262', '#ff974c', '#ddb593', '#ffac52', '#ffbf6e', '#ffd676', '#ede3d8', '#ffefaf', '#26160f', '#fffaf0',
     '#ffd34d', '#58b7e8', '#8fdcf5', '#ffe8b2',
-    '#2f93a6', '#20697c'
+    '#2f93a6', '#20697c',
+    // Tonos apagados del cielo tranquilo (calmSky): sin ellos el degradado salta de violeta a oliva
+    '#433753', '#574160', '#574278', '#865b6c', '#b07b76', '#c78a7b', '#d49b7f', '#f2ca98'
   ];
 
   // ------------------------------------------------------------------ paleta → tabla

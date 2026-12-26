@@ -109,7 +109,8 @@
       {
         x: 790, y: 415,
         speaker: 'Nota de Angelo',
-        text: '«Las raíces del roble viejo taparon el sendero y la espada no las corta. Pero una piedra bien lanzada las quiebra. Del otro lado, trepá por las ramas: arriba sigue el camino a la montaña. — A.»'
+        text: '«Las raíces del roble viejo taparon el sendero y la espada no las corta. Pero una piedra bien lanzada las quiebra. Del otro lado, trepá por las ramas: arriba sigue el camino a la montaña. — A.»',
+        corta: '«La espada no corta estas raíces, pero una piedra bien lanzada las quiebra. Después, trepá por las ramas. — A.»'
       }
     ],
     collectibles: [
@@ -154,7 +155,8 @@
       {
         x: 200, y: 415,
         speaker: 'Nota de Angelo',
-        text: '«La Montaña Gris. Desde acá arriba se ve el castillo, nuestro viejo hogar. La brújula de papá apunta siempre hacia él. Ojo con las grietas, Ruben: la nieve esconde el borde. — A.»'
+        text: '«La Montaña Gris. Desde acá arriba se ve el castillo, nuestro viejo hogar. La brújula de papá apunta siempre hacia él. Ojo con las grietas, Ruben: la nieve esconde el borde. — A.»',
+        corta: '«La brújula de papá apunta siempre al castillo. Ojo con las grietas, Ruben: la nieve esconde el borde. — A.»'
       }
     ],
     collectibles: [
@@ -199,7 +201,8 @@
       {
         x: 180, y: 415,
         speaker: 'Nota de Angelo',
-        text: '«La cornisa es angosta y el abismo no perdona. Saltá de piedra en piedra y no mires abajo. Yo crucé de noche, con la campanilla de plata sonando para no perderme... creo que se me cayó más adelante. — A.»'
+        text: '«La cornisa es angosta y el abismo no perdona. Saltá de piedra en piedra y no mires abajo. Yo crucé de noche, con la campanilla de plata sonando para no perderme... creo que se me cayó más adelante. — A.»',
+        corta: '«Saltá de piedra en piedra y no mires abajo. Creo que la campanilla de plata se me cayó más adelante. — A.»'
       }
     ],
     collectibles: [
@@ -325,7 +328,8 @@
       {
         x: 1220, y: 415,
         speaker: 'Carta de Angelo',
-        text: '«Ruben: el trono está vacío, pero el sello del reino seguía acá. Te lo dejé arriba, como prueba de quiénes somos. Yo sigo hacia la torre del este: ahí está la respuesta. No tardes. — A.»'
+        text: '«Ruben: el trono está vacío, pero el sello del reino seguía acá. Te lo dejé arriba, como prueba de quiénes somos. Yo sigo hacia la torre del este: ahí está la respuesta. No tardes. — A.»',
+        corta: '«El trono está vacío, pero te dejé arriba el sello del reino. Yo sigo hacia la torre del este. No tardes. — A.»'
       },
       {
         x: 300, y: 315,
@@ -479,14 +483,14 @@
         lines: [
           'Ah, un muchacho que cae del cielo y todavía no se moja. Soy el Maestro Arroyo. El agua de esta laguna escucha a quien sabe pedirle.',
           'Tu hermano Angelo se sentó en esta misma orilla. Quería aprender, pero tenía prisa; siempre la tuvo. Me dijo que vendría alguien más paciente.',
-          'Somos cuatro los maestros que sostenemos este reino. La Tierra le da forma a cada sala. El Viento hace circular el aire para que todo lo vivo respire. El Fuego mantiene tibio el suelo para que nada se congele. Y yo le doy la humedad, para que la vida pueda florecer.',
+          'Somos cuatro los maestros que sostenemos este reino: la Tierra le da forma, el Viento lo hace respirar, el Fuego lo mantiene tibio y yo le doy el agua para que florezca.',
           'Veo que el aire ya te obedece. Bien: es el primero que se aprende, porque nos rodea a todos; hasta quien agita una mano lo está empujando. Ahora te toca el agua.',
           'Escucha: el agua no se empuja, se invita. Cerca de la laguna, mantené F (o L2 en el mando) y subirá a tu mano. Apunta con el ratón o el stick derecho, y suéltala.'
         ],
         farewell: 'Haz sonar las tres campanas que cuelgan sobre la laguna. Cuanto más tiempo la sostengas, más fuerte sale el agua.',
-        farewellLake: 'Bien hecho. Ahora mira arriba: la campana que cuelga sobre mi cabeza. Tu agua se deshace antes de llegar. Úsala, úsala mucho: el agua crece con quien la practica. Cuando tu esfera sea mucho más grande, el agua te obedecerá también en el aire.',
-        farewellUpgraded: '¿Lo sientes? Tu agua ya no se cae. Pulsa G (L3 en el mando) cerca de la laguna: saldrá una esfera que puedes guiar por el aire con el stick izquierdo o las teclas de movimiento. Llévala hasta la campana del techo.',
-        farewellUpgradedLake: '¿Lo sientes? Tu agua ya no se cae. Pulsa G (L3 en el mando) cerca de la laguna: saldrá una esfera que puedes guiar con el stick izquierdo o las teclas de movimiento. Haz sonar primero las campanas que faltan sobre la laguna.',
+        farewellLake: 'Bien hecho. Ahora, la campana sobre mi cabeza. Tu agua todavía no llega: úsala mucho, que crece con la práctica, y pronto te obedecerá también en el aire.',
+        farewellUpgraded: 'Tu agua ya no se cae. Cerca de la laguna, pulsa G (L3 en el mando) y guía la esfera con el stick izquierdo o las teclas hasta la campana del techo.',
+        farewellUpgradedLake: 'Tu agua ya no se cae. Cerca de la laguna, pulsa G (L3 en el mando) y guía la esfera con el stick izquierdo o las teclas. Primero, las campanas que faltan en la laguna.',
         farewellDone: 'Las cuatro campanas cantan. Ve, Ruben: donde haya agua que te escuche, no estarás solo.'
       }
     ],

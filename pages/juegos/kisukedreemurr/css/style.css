@@ -392,16 +392,16 @@ body {
 /* Notificación emergente en cinta de pergamino */
 .notification {
   position: absolute;
-  top: 76px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 130;
   background: rgba(48, 30, 18, 0.94);
   border: 2px solid #d9a634;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-  padding: 8px 22px;
+  padding: 6px 18px;
   border-radius: 20px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.8px;
   color: #fff2d0;
@@ -1010,12 +1010,6 @@ body {
   100% { transform: translate(-50%, 0) scale(1);        opacity: 1; }
 }
 
-/* Aviso mientras hay un diálogo abierto (Maestro, notas): va abajo para no encimarse */
-.notification.notif-low {
-  top: auto;
-  bottom: 84px;
-}
-
 /* CONTINUAR sin partida guardada: visible pero apagado */
 .btn-secondary:disabled {
   opacity: 0.4;
@@ -1115,27 +1109,26 @@ body {
 }
 
 /* ===== Notas de Angelo con el mismo estilo que los avisos del juego (Claude, ronda 11) =====
-   Misma cápsula oscura con borde mostaza y mismo lugar (arriba al centro) que .notification. */
+   Misma cápsula oscura con borde mostaza que .notification. Va abajo, sobre la tierra (donde no
+   se juega), ancha y bajita: una o dos líneas (los textos largos llevan versión corta). */
 .dialog-box {
-  top: 76px;
-  bottom: auto;
-  width: auto;
-  max-width: 560px;
-  min-width: 300px;
+  bottom: 8px;
+  width: max-content;
+  max-width: 660px;
+  min-width: 260px;
   background: rgba(48, 30, 18, 0.94);
   border: 2px solid #d9a634;
   outline: none;
   border-radius: 20px;
-  padding: 12px 24px 10px;
+  padding: 7px 20px 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   text-align: center;
-  transform-origin: 50% 0%;
 }
 .dialog-box.hidden {
-  transform: translate(-50%, -14px) scale(0.95);
+  transform: translate(-50%, 14px) scale(0.95);
 }
 @keyframes dialogPop {
-  0%   { transform: translate(-50%, -18px) scale(0.85); opacity: 0; }
+  0%   { transform: translate(-50%, 16px) scale(0.9); opacity: 0; }
   100% { transform: translate(-50%, 0) scale(1);        opacity: 1; }
 }
 .dialog-speaker {
@@ -1143,15 +1136,12 @@ body {
   font-size: 11px;
   letter-spacing: 2px;
   color: #f0bf4c;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
-.dialog-speaker::before {
-  font-size: 12px;
-  color: #f0bf4c;
-}
+.dialog-speaker::before { content: none; }
 .dialog-text {
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.4;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: #fff2d0;
