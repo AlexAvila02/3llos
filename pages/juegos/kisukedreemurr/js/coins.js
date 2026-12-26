@@ -9,6 +9,10 @@
  * Las monedas saltan, rebotan y al rato vuelan solas hacia Ruben: no se pierde ninguna. El total
  * se anota apenas muere el enemigo; el HUD descuenta las que todavía están en el aire.
  *
+ * Al morir, Ruben pierde la mitad de lo que tenía (pedido del usuario, 25/12; si es impar, la
+ * moneda del medio se la queda). Se le caen y no se recuperan. Reiniciar la sala desde la pausa o
+ * caer a una gruta no es morir.
+ *
  * No depende de cómo murió el enemigo (espada, piedra, agua, pilar, caída): mira cuáles dejaron
  * de estar vivos en game.enemies. En multijugador cada jugador recibe sus propias monedas.
  *
@@ -34,11 +38,13 @@
   // total: monedas de Ruben · n: enemigos de la tanda actual · lucky: cuál de la tanda da 21
   const state = { total: 0, n: 0, lucky: newLucky() };
   let flying = 0;          // ya contadas en total, pero todavía en el aire
+  let lost = 0;            // monedas que se le están cayendo a Ruben (solo dibujo)
+  let wasDead = false, lostNow = 0;
   let slot = null, text = null, lastShown = -1;
   let soundCd = 0, streak = 0, streakT = 0;
 
   const coins = [];
-  for (let i = 0; i < POOL; i++) coins.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: 0, spin: 0 });
+  for (let i = 0; i < POOL; i++) coins.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: 0, spin: 0, lost: false });
   const labels = [];
   for (let i = 0; i < LABELS; i++) labels.push({ t: 0, x: 0, y: 0, txt: '', max: false });
   let nextLabel = 0;
@@ -90,6 +96,28 @@
   }
 
   // ------------------------------------------------------------------ botín
+  // Una moneda del pool que salta desde (x, y); null si no queda ninguna libre
+  function toss(x, y) {
+    for (let i = 0; i < POOL; i++) {
+      const c = coins[i];
+      if (c.on) continue;
+      c.on = true;
+      c.lost = false;
+      c.x = x; c.y = y;
+      c.vx = (Math.random() - 0.5) * 6;
+      c.vy = -3 - Math.random() * 4;
+      c.t = 0;
+      c.spin = Math.random() * 6;
+      return c;
+    }
+    return null;
+  }
+  function label(x, y, txt, max) {
+    const l = labels[nextLabel];
+    nextLabel = (nextLabel + 1) % LABELS;
+    l.t = LABEL_FRAMES; l.x = x; l.y = y; l.txt = txt; l.max = max;
+  }
+
   function drop(game, e) {
     const n = roll();
     state.total += n;
@@ -98,24 +126,41 @@
     const x = e.x + e.width / 2;
     // Si cayó al vacío, salen del borde de abajo
     const y = Math.min(e.y + e.height / 2, (room ? room.height : 540) - 10);
-    let left = n;
-    for (let i = 0; i < POOL && left > 0; i++) {
-      const c = coins[i];
-      if (c.on) continue;
-      c.on = true;
-      c.x = x; c.y = y;
-      c.vx = (Math.random() - 0.5) * 6;
-      c.vy = -3 - Math.random() * 4;
-      c.t = 0;
+    for (let left = n; left > 0; left--) {
+      const c = toss(x, y);
+      if (!c) break;
       c.wait = FLY_AT + left * 2; // llegan en fila, no todas juntas
-      c.spin = Math.random() * 6;
-      left--;
       flying++;
     }
-    const l = labels[nextLabel];
-    nextLabel = (nextLabel + 1) % LABELS;
-    l.t = LABEL_FRAMES; l.x = x; l.y = e.y - 8; l.txt = '+' + n; l.max = n === MAX;
-    if (l.max && window.particleSystem && window.particleSystem.createDoubleJumpSparks) window.particleSystem.createDoubleJumpSparks(x, y);
+    label(x, e.y - 8, '+' + n, n === MAX);
+    if (n === MAX && window.particleSystem && window.particleSystem.createDoubleJumpSparks) window.particleSystem.createDoubleJumpSparks(x, y);
+  }
+
+  // Ruben murió: pierde la mitad. Se descuenta (y se guarda) en el momento, no al reaparecer
+  function loseHalf(game) {
+    settle();                                   // las que venían en el aire ya eran suyas
+    lostNow = Math.floor(state.total / 2);
+    if (!lostNow) return;
+    state.total -= lostNow;
+    save();
+    const p = game.player, room = game.world.getCurrentRoom();
+    const x = p.x + p.width / 2, y = Math.min(p.y + p.height / 2, (room ? room.height : 540) - 10);
+    for (let i = Math.min(lostNow, 24); i > 0; i--) {
+      const c = toss(x, y);
+      if (!c) break;
+      c.lost = true;
+      lost++;
+    }
+    label(x, y - 30, '-' + lostNow, false);
+  }
+  function checkRuben(game) {
+    const dead = !!game.player.dead;
+    if (dead && !wasDead) loseHalf(game);
+    else if (!dead && wasDead && lostNow > 0) {
+      game.showNotification(lostNow === 1 ? 'Perdiste 1 moneda' : 'Perdiste la mitad de tus monedas: ' + lostNow);
+      lostNow = 0;
+    }
+    wasDead = dead;
   }
 
   // Enemigos que estaban vivos y ya no: sueltan su botín una sola vez
@@ -134,6 +179,7 @@
     for (let i = 0; i < POOL; i++) coins[i].on = false;
     for (let i = 0; i < LABELS; i++) labels[i].t = 0;
     flying = 0;
+    lost = 0;
     hud();
   }
 
@@ -172,10 +218,11 @@
   function update(game, running) {
     if (!running) return;
     checkDeaths(game);
+    checkRuben(game);
     if (soundCd > 0) soundCd--;
     if (streakT > 0) streakT--;
     for (let i = 0; i < LABELS; i++) if (labels[i].t > 0) labels[i].t--;
-    if (flying > 0) {
+    if (flying + lost > 0) {
       const p = game.player, room = game.world.getCurrentRoom();
       const px = p.x + p.width / 2, py = p.y + p.height / 2;
       const alive = !p.dead && !(game.deathTimer > 0);
@@ -184,7 +231,7 @@
         if (!c.on) continue;
         c.t++;
         c.spin += 0.16;
-        if (c.t < c.wait || !alive) {
+        if (c.lost || c.t < c.wait || !alive) {
           // En el piso o en el aire; si cae a un pozo espera ahí abajo
           if (!room || c.y < room.height + 40) moveCoin(c, game.world, room);
           continue;
@@ -214,7 +261,7 @@
   function render(game, ctx, cam) {
     const PA = window.PixelArt, pixel = !!(PA && PA.enabled);
     const W = ctx.canvas.width, H = ctx.canvas.height;
-    if (flying > 0) {
+    if (flying + lost > 0) {
       for (let i = 0; i < POOL; i++) {
         const c = coins[i];
         if (!c.on) continue;
@@ -265,6 +312,7 @@
     // Al cambiar de sala, lo que quedaba en el aire ya es de Ruben
     H.onBeforeRoomLoad.push((g) => { checkDeaths(g); settle(); });
     H.onRestartGame.push(() => {
+      wasDead = false; lostNow = 0;
       state.total = 0; state.n = 0; state.lucky = newLucky();
       save();
       settle();
