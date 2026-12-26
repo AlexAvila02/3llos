@@ -49,11 +49,16 @@
 
   // Despedida según el avance. Maestro del Agua: campanas de la laguna → pide mejorar la
   // habilidad → (mejorada) explica la esfera guiada → (campana del techo) despedida final.
+  // Mejorada pero con campanas de la laguna sin tocar: manda primero a esas.
   function farewellText(n, room) {
     const WC = window.WaterControl;
     if (n.teaches === 'water' && WC) {
       if (room && room.waterBellsDone && n.farewellDone) return n.farewellDone;
-      if (WC.isUpgraded && WC.isUpgraded() && n.farewellUpgraded) return n.farewellUpgraded;
+      if (WC.isUpgraded && WC.isUpgraded()) {
+        const lakePending = room && room.waterBells && !room.waterLakeBellsDone;
+        if (lakePending && n.farewellUpgradedLake) return n.farewellUpgradedLake;
+        if (n.farewellUpgraded) return n.farewellUpgraded;
+      }
       if (room && room.waterLakeBellsDone && n.farewellLake) return n.farewellLake;
     } else if (n.farewellDone && room && room.waterBellsDone) {
       return n.farewellDone;

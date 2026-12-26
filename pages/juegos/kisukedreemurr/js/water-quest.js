@@ -8,7 +8,8 @@
  *  - ESCENA DE LAS MACETAS (`room.potSpots`): el Maestro saca 3 macetas y las apoya; habla
  *    abajo (sin bloquear) mientras Ruben las riega con esferas: se llenan, brotan y florecen.
  *
- * API interna para water-power.js: window.WaterQuest = { ringBell, potCatch, fillPot }
+ * API interna: window.WaterQuest = { ringBell, potCatch, fillPot } para water-power.js ·
+ *   { saveState(room), restoreState(room, datos) } para save-game.js
  * Hooks: onBeforeUpdate · onAfterUpdate · onAction (el maestro ocupado) · onKeepDialog ·
  *   onBeforeRoomLoad · onRestartGame · onRenderWorld · capa world 'water-pots' (ver MAPA.md).
  */
@@ -34,7 +35,33 @@
       room.waterBellsDone = true;
       startPotQuest(room);
       if (b.ceiling && window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
-      if (g.showNotification) g.showNotification('¡La campana del techo cantó! El maestro te espera');
+      if (g.showNotification) g.showNotification(b.ceiling ? '¡La campana del techo cantó! El maestro te espera' : '¡Las cuatro campanas cantaron! El maestro te espera');
+    } else if (b.ceiling && !room.waterBellsDone && g.showNotification) {
+      const left = lake.filter(x => !x.lit).length;
+      g.showNotification('¡La campana del techo cantó! ' + (left > 1 ? 'Faltan ' + left + ' campanas' : 'Falta una campana') + ' sobre la laguna');
+    }
+  }
+
+  // ---------------- partida guardada ----------------
+  // Campanas que ya sonaron y macetas terminadas (null si no hay nada que guardar)
+  function saveState(room) {
+    if (!room.waterBells) return null;
+    const lit = [];
+    room.waterBells.forEach((b, i) => { if (b.lit) lit.push(i); });
+    if (!lit.length) return null;
+    return { bells: lit, pots: room.potQuest && room.potQuest.phase === 'finished' ? 1 : 0 };
+  }
+  // Si se salió a mitad de las macetas, la escena vuelve a empezar (las campanas no)
+  function restoreState(room, s) {
+    if (!room.waterBells || !s) return;
+    for (const i of s.bells || []) if (room.waterBells[i]) room.waterBells[i].lit = true;
+    room.waterLakeBellsDone = room.waterBells.filter(b => !b.ceiling).every(b => b.lit);
+    room.waterBellsDone = room.waterBells.every(b => b.lit);
+    if (!room.waterBellsDone) return;
+    startPotQuest(room);
+    if (s.pots && room.potQuest) {
+      room.potQuest.phase = 'finished';
+      for (const p of room.potQuest.pots) { p.placed = p.filled = true; p.fill = p.sprout = p.bloom = 1; }
     }
   }
 
@@ -47,7 +74,13 @@
       ctx.save();
       ctx.strokeStyle = OUT;
       ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(x, 20 - cam.y); ctx.lineTo(x, y - 6); ctx.stroke();
+      if (window.PixelArt && window.PixelArt.enabled) {
+        // Pixel art: la cuerda ocupa una celda justa (una línea fina entre dos celdas se pierde)
+        ctx.fillStyle = OUT;
+        ctx.fillRect(window.PixelArt.snap(x - 1.5), 20 - cam.y, window.PixelArt.CELL, y - 26 + cam.y);
+      } else {
+        ctx.beginPath(); ctx.moveTo(x, 20 - cam.y); ctx.lineTo(x, y - 6); ctx.stroke();
+      }
       ctx.translate(x, y - 6);
       ctx.rotate(b.ang);
       // Brillo azul cuando ya sonó
@@ -128,7 +161,14 @@
 
   // Cuadro de la escena: pegado al borde de abajo, ancho (casi todo el canvas) y bajito
   // (una o dos líneas), para no tapar las macetas ni a Ruben
+  // Al cerrar, espera a que termine de desvanecerse para no saltar arriba a la vista
+  let lowT = 0;
+  function releaseDialog() { lowT = 24; }
+  function lowDialogStep(g) {
+    if (lowT > 0 && (--lowT === 0 || (g.activeNote && g.activeNote !== cs))) bottomDialog(g, false);
+  }
   function bottomDialog(g, on) {
+    lowT = 0;
     const b = g.dialogBox;
     if (!b) return;
     const st2 = b.style;
@@ -148,7 +188,7 @@
   }
   function endPotDialog(g) {
     if (g.activeNote === cs) { g.activeNote = null; g.hideDialog(); }
-    bottomDialog(g, false);
+    releaseDialog();
   }
   function playThud() {
     window.SoundKit.tone({ freq: 150, freqTo: 55, sweep: 0.16, gain: 0.16, release: 0.2, stopAt: 0.22 });
@@ -310,7 +350,10 @@
   function install(g) {
     const H = window.GameHooks;
     H.onBeforeUpdate.push((game, running) => { if (running) potQuestStep(game, game.world.getCurrentRoom()); });
-    H.onAfterUpdate.push((game, running) => { if (running) bellsStep(game.world.getCurrentRoom()); });
+    H.onAfterUpdate.push((game, running) => {
+      if (running) bellsStep(game.world.getCurrentRoom());
+      lowDialogStep(game);
+    });
     // Durante la escena el maestro está ocupado: Interactuar no hace nada
     H.onAction.push((game, action) => action === 'interact' && questActive(game.world.getCurrentRoom()));
     // El texto de la escena de las macetas no se cierra por distancia
@@ -334,7 +377,7 @@
     });
   }
 
-  window.WaterQuest = { ringBell, potCatch, fillPot };
+  window.WaterQuest = { ringBell, potCatch, fillPot, saveState, restoreState };
   window.GameHooks = window.GameHooks || {};
   (window.GameHooks.onInit = window.GameHooks.onInit || []).push((game) => {
     try { install(game); } catch (e) { console.error('[Agua] no se pudo iniciar la misión:', e); }

@@ -486,6 +486,7 @@
         farewell: 'Haz sonar las tres campanas que cuelgan sobre la laguna. Cuanto más tiempo la sostengas, más fuerte sale el agua.',
         farewellLake: 'Bien hecho. Ahora mira arriba: la campana que cuelga sobre mi cabeza. Tu agua se deshace antes de llegar. Úsala, úsala mucho: el agua crece con quien la practica. Cuando tu esfera sea mucho más grande, el agua te obedecerá también en el aire.',
         farewellUpgraded: '¿Lo sientes? Tu agua ya no se cae. Pulsa G (L3 en el mando) cerca de la laguna: saldrá una esfera que puedes guiar por el aire con el stick izquierdo o las teclas de movimiento. Llévala hasta la campana del techo.',
+        farewellUpgradedLake: '¿Lo sientes? Tu agua ya no se cae. Pulsa G (L3 en el mando) cerca de la laguna: saldrá una esfera que puedes guiar con el stick izquierdo o las teclas de movimiento. Haz sonar primero las campanas que faltan sobre la laguna.',
         farewellDone: 'Las cuatro campanas cantan. Ve, Ruben: donde haya agua que te escuche, no estarás solo.'
       }
     ],

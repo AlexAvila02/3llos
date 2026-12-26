@@ -32,14 +32,16 @@
   const DITHER = 0.4;     // más alto = menos tramado (solo queda una franja entre banda y banda)
   const LUT_Q = Uint8Array.from({ length: 256 }, (_, i) => Math.round(Math.pow(i / 255, 1 / LUT_G) * (LUT_N - 1)));
 
-  // Paleta del juego: 64 colores (k-means en OKLab sobre las 25 salas a 6 horas del día, ya con grade())
+  // Paleta del juego: 64 colores (k-means en OKLab sobre las 25 salas a 6 horas del día, ya con
+  // grade()) + 2 verdes azulados para el agua (sin ellos la laguna sale gris; las demás salas no cambian)
   const PALETTE = [
     '#191632', '#281d2f', '#1f2038', '#221e46', '#302228', '#272557', '#3e2827', '#2f2c51', '#373231', '#402a42', '#4d2b21', '#522b32',
     '#3f2d5f', '#4b3830', '#46404a', '#593a2a', '#5a3354', '#434937', '#6c3334', '#404869', '#6f3754', '#614a41', '#73412e', '#833e51',
     '#87412f', '#735437', '#4c673c', '#595e67', '#735474', '#97414a', '#8c5a31', '#9f4d2b', '#ae4646', '#896d4a', '#8e6d79', '#a26562',
     '#6e8537', '#c45443', '#a76e38', '#78849b', '#dd5d41', '#aa8854', '#c5775a', '#b99083', '#ee7143', '#9da343', '#e3884f', '#ff7e39',
     '#d1a252', '#a7b1cc', '#f1a262', '#ff974c', '#ddb593', '#ffac52', '#ffbf6e', '#ffd676', '#ede3d8', '#ffefaf', '#26160f', '#fffaf0',
-    '#ffd34d', '#58b7e8', '#8fdcf5', '#ffe8b2'
+    '#ffd34d', '#58b7e8', '#8fdcf5', '#ffe8b2',
+    '#2f93a6', '#20697c'
   ];
 
   // ------------------------------------------------------------------ paleta → tabla

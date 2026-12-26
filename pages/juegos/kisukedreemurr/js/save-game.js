@@ -3,7 +3,7 @@
  * Botones de la pantalla de inicio: NUEVA PARTIDA · CONTINUAR · OPCIONES.
  *
  * Guarda en localStorage ('ruben_partida_v1') dónde está Ruben y el estado de las salas
- * (llave tomada, portón abierto, muros rotos, llaves). El progreso de habilidades y del
+ * (llave tomada, portón abierto, muros rotos, llaves, campanas y macetas de la laguna). El progreso de habilidades y del
  * Diario ya se guarda solo en sus módulos (ruben_diario_v1, agua), así que no se duplica.
  *
  * Cuándo guarda: al cambiar de sala, al ir al menú principal y cada ~2 s mientras se juega.
@@ -51,6 +51,8 @@
       const broken = [];
       (r.breakables || []).forEach((b, j) => { if (b.broken) broken.push(j); });
       if (broken.length) st.broken = broken;
+      const water = window.WaterQuest && window.WaterQuest.saveState(r);
+      if (water) st.water = water;
       if (Object.keys(st).length) rooms[i] = st;
     }
     const p = game.player;
@@ -90,6 +92,7 @@
       // Portón ya abierto: sin animación, queda abierto de entrada
       if (st.door && r.door) r.door.isLocked = false;
       for (const j of st.broken || []) { if (r.breakables && r.breakables[j]) r.breakables[j].broken = true; }
+      if (st.water && window.WaterQuest) window.WaterQuest.restoreState(r, st.water);
     }
     const p = game.player;
     if (p.carriedItem) { p.carriedItem.isCarried = false; p.carriedItem = null; }

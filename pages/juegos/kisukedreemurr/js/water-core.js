@@ -381,9 +381,16 @@
       ctx.save();
       // Cuerpo del agua (translúcido: se ve a Ruben nadando)
       const grad = ctx.createLinearGradient(0, wb.y - cam.y - 10, 0, bottom);
-      grad.addColorStop(0, 'rgba(120, 196, 206, 0.58)');
-      grad.addColorStop(0.35, 'rgba(62, 140, 160, 0.66)');
-      grad.addColorStop(1, 'rgba(28, 70, 92, 0.82)');
+      if (window.PixelArt && window.PixelArt.enabled) {
+        // Pixel art: más viva, para que el cielo naranja de atrás no la vuelva gris
+        grad.addColorStop(0, 'rgba(70, 184, 208, 0.64)');
+        grad.addColorStop(0.35, 'rgba(24, 136, 158, 0.7)');
+        grad.addColorStop(1, 'rgba(14, 84, 104, 0.84)');
+      } else {
+        grad.addColorStop(0, 'rgba(120, 196, 206, 0.58)');
+        grad.addColorStop(0.35, 'rgba(62, 140, 160, 0.66)');
+        grad.addColorStop(1, 'rgba(28, 70, 92, 0.82)');
+      }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(x0, bottom);
@@ -391,7 +398,9 @@
       ctx.lineTo(x0 + wb.w, bottom);
       ctx.closePath();
       ctx.fill();
-      // Rayos de luz bajo el agua
+      // Rayos de luz bajo el agua (recortados al cuerpo: no se meten en la orilla)
+      ctx.save();
+      ctx.clip();
       ctx.globalAlpha = 0.12;
       ctx.fillStyle = '#e8fbff';
       for (let k = 0; k < 4; k++) {
@@ -401,7 +410,7 @@
         ctx.lineTo(lx + 36, bottom); ctx.lineTo(lx + 22, bottom);
         ctx.closePath(); ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
       // Contorno de tinta de la superficie + brillo claro debajo
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
