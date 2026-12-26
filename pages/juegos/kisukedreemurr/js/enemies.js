@@ -325,12 +325,7 @@ class CrawlerEnemy {
     this.alive = false;
     this.dyingTimer = this.DYING_FRAMES;
     window.particleSystem.createDust(this.x + this.width / 2, this.y + this.height / 2, 12, '#c98a3a');
-    // Suelta un escombro arrojable al morir
-    if (window.gameInstance && window.gameInstance.debrisItems) {
-      const drop = new ThrowableDebris(this.x + 8, this.y - 4);
-      drop.vy = -2.2;
-      window.gameInstance.debrisItems.push(drop);
-    }
+    // El botín (monedas) lo suelta js/coins.js al ver que dejó de estar vivo
   }
 
   // Verifica si hay suelo firme un paso más adelante para no caer en precipicios ni salirse de plataformas
@@ -713,11 +708,6 @@ class FlyingShadeEnemy {
     this.alive = false;
     this.dyingTimer = this.DYING_FRAMES;
     window.particleSystem.createDust(this.x + this.width / 2, this.y + this.height / 2, 10, '#e8c882');
-    if (window.gameInstance && window.gameInstance.debrisItems) {
-      const drop = new ThrowableDebris(this.x + 6, this.y);
-      drop.vy = -1.5;
-      window.gameInstance.debrisItems.push(drop);
-    }
   }
 
   // Movimiento con resolución de colisiones por ejes (permite deslizarse por paredes y techos sin atravesarlos)
