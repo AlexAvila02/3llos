@@ -148,7 +148,8 @@
     if (!st.holding && (cm.isActive('aimUp', g.keys) || cm.isActive('aimDown', g.keys))) return false;
     return true;
   }
-  // Busca la fuente de agua más cercana (laguna o charco) a ≤ RANGE de la mano.
+  // Busca la fuente de agua más cercana a ≤ RANGE de la mano: laguna ('body'), charco ('puddle')
+  // o agua de un decorado ('spring', room.springs: [{ x, y, w }], no se agota).
   // Deja el resultado en st.src / st.srcKind / st.srcX y devuelve la fuente (o null).
   function nearestSource(g, minPuddle = 0.06) {
     const room = g.world.getCurrentRoom();
@@ -159,6 +160,11 @@
       const sx = Math.max(wb.x + 10, Math.min(wb.x + wb.w - 10, hx));
       const d = Math.hypot(hx - sx, hy - surfaceAt(wb, sx));
       if (d < bestD) { bestD = d; best = wb; kind = 'body'; bx = sx; }
+    }
+    for (const q of room.springs || []) {
+      const sx = Math.max(q.x + 10, Math.min(q.x + q.w - 10, hx));
+      const d = Math.hypot(hx - sx, hy - q.y);
+      if (d < bestD) { bestD = d; best = q; kind = 'spring'; bx = sx; }
     }
     for (const q of room.puddles || []) {
       if (q.vol < minPuddle) continue;
@@ -174,6 +180,7 @@
     const room = g.world.getCurrentRoom();
     if (st.srcKind === 'puddle' && (!(room.puddles || []).includes(st.src) || st.src.vol <= 0.03)) return false;
     if (st.srcKind === 'body' && !(room.water || []).includes(st.src)) return false;
+    if (st.srcKind === 'spring' && !(room.springs || []).includes(st.src)) return false;
     const p = g.player;
     return Math.hypot(p.x + p.width / 2 - st.srcX, p.y + 19 - srcY()) <= RANGE + 40;
   }
@@ -268,12 +275,12 @@
       // Al pasar cerca de agua con la bola a medio llenar, se vuelve a enganchar sola
       if (!st.connected && st.size < 0.98 && ws.t % 15 === 0 && nearestSource(g)) st.connected = true;
 
-      if (st.connected && st.srcKind === 'body') {
+      if (st.connected && st.srcKind !== 'puddle') {
         const wb = st.src;
         st.size = Math.min(1, st.size + 0.022);
-        // El agua sube desde la laguna: la superficie se levanta en ese punto y la sigue
+        // El agua sube desde la fuente (en la laguna, la superficie se levanta en ese punto) y la sigue
         st.srcX += (Math.max(wb.x + 10, Math.min(wb.x + wb.w - 10, h.x)) - st.srcX) * 0.08;
-        splashAt(wb, st.srcX, -0.55 * (0.4 + st.size), 2);
+        if (st.srcKind === 'body') splashAt(wb, st.srcX, -0.55 * (0.4 + st.size), 2);
       } else if (st.connected) {
         // Del charco solo sale lo que el charco tiene
         const q = st.src;
@@ -415,8 +422,8 @@
     }
     const p = g.player;
     const sy = srcY();
-    if (st.srcKind === 'body') {
-      splashAt(src, st.srcX, -4, 2);
+    if (st.srcKind !== 'puddle') {
+      if (st.srcKind === 'body') splashAt(src, st.srcX, -4, 2);
       guide.vol = 1;
     } else {
       // De un charco sale una esfera tan grande como el agua que le queda

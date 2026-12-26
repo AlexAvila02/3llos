@@ -450,6 +450,9 @@
     ],
     // Laguna: superficie en y 412 (12 px bajo las orillas), 108 px de hondo
     water: [{ x: 1720, y: 412, w: 560, h: 108 }],
+    // Agua de los decorados que Ruben también puede levantar (no se agota): el estanque de la
+    // rueda hidráulica y el tonel de la casa (js/master-home.js)
+    springs: [{ x: 155, y: 396, w: 190 }, { x: 724, y: 360, w: 26 }],
     waterBells: [
       { x: 1800, y: 210, pitch: 660 },
       { x: 2080, y: 262, pitch: 784 },
