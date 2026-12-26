@@ -3,8 +3,8 @@
  *
  * - Objetos coleccionables en las salas (`room.collectibles: [{ item, x, y }]`).
  * - Menú "Diario" con tres pestañas: OBJETOS · ESTADÍSTICAS · NOTAS DE ANGELO.
- * - ESTADÍSTICAS de Ruben: daño básico, velocidad de ataque, defensa (probabilidad de
- *   bloquear un golpe) y velocidad de movimiento.
+ * - ESTADÍSTICAS de Ruben: daño, velocidad de ataque, defensa (probabilidad de
+ *   bloquear un golpe), velocidad y alcance. A la izquierda se equipa, a la derecha se ve el resultado.
  *     · SOLO suben EQUIPANDO objetos del diario (los maestros ya no entrenan estadísticas).
  *     · Ranuras por tipo (EQUIP[id].slot): 'weapon' (1 arma), 'outfit' (1 vestimenta),
  *       'charm' (hasta SLOT_MAX.charm recuerdos).
@@ -76,16 +76,17 @@
   // ------------------------------------------------------------------
   // Estadísticas de Ruben (pestaña ESTADÍSTICAS del Diario)
   // ------------------------------------------------------------------
-  const RADAR_FULL = 0.5;            // bonus (+50%) que llena un eje del radar
   const BASE_DAMAGE = 15;            // daño del tajo básico (player.js: 15 * mods.attackDamage)
   const BASE_ATTACK_FRAMES = 18;     // cuadros entre tajos sin mejoras (player.js)
+  // help = qué cambia en el juego
   const STATS = {
-    dmg:  { name: 'Daño básico', short: 'Daño' },
-    atk:  { name: 'Velocidad de ataque', short: 'Ritmo' },
-    def:  { name: 'Defensa', short: 'Defensa' },
-    move: { name: 'Velocidad de movimiento', short: 'Veloc.' },
-    rng:  { name: 'Alcance', short: 'Alcance' }
+    dmg:  { name: 'Daño', help: 'Vida que saca cada tajo', icon: 'blade' },
+    atk:  { name: 'Velocidad de ataque', help: 'Tajos por segundo', icon: 'timer' },
+    def:  { name: 'Defensa', help: 'Golpes que Ruben bloquea', icon: 'shield' },
+    move: { name: 'Velocidad', help: 'Qué tan rápido corre Ruben', icon: 'boot' },
+    rng:  { name: 'Alcance', help: 'Qué tan lejos llega el tajo', icon: 'reach' }
   };
+  const BAR_FULL = 1.8;              // la barra llena es 180% (Ruben sin objetos: 100%)
   const STAT_ORDER = ['dmg', 'atk', 'def', 'move', 'rng'];
   // Ranuras de equipo: cuántos objetos de cada tipo a la vez
   const SLOT_MAX = { weapon: 1, outfit: 1, charm: 2 };
@@ -702,16 +703,13 @@
       if (this.game.updateHUD) this.game.updateHUD();
     }
 
-    // Texto de cada fila de la pestaña ESTADÍSTICAS
+    // Valor de cada fila de la pestaña ESTADÍSTICAS, en unidades del juego
     statText(id) {
-      if (id === 'def') return `bloquea ${Math.round(this.blockChance() * 100)}% de golpes`;
+      if (id === 'def') return `${Math.round(this.blockChance() * 100)}%`;
       const m = this.statMult(id);
-      const pct = Math.round((m - 1) * 100);
-      const sign = pct >= 0 ? '+' : '';
-      if (id === 'dmg') return `${Math.round(BASE_DAMAGE * m)} · ${sign}${pct}%`;
-      if (id === 'rng') return `${sign}${pct}% de alcance`;
-      if (id === 'atk') return `tajo cada ${this.attackCooldown()} cuadros · ${sign}${pct}%`;
-      return `${(this.base.speed * m).toFixed(1)} · ${sign}${pct}%`;
+      if (id === 'dmg') return `${Math.round(BASE_DAMAGE * m)}`;
+      if (id === 'atk') return (60 / this.attackCooldown()).toFixed(1).replace('.', ',');
+      return `${Math.round(m * 100)}%`;
     }
     // Equipa / quita un objeto del diario. Arma y vestimenta: una sola (la nueva reemplaza
     // a la anterior). Recuerdos: hasta SLOT_MAX.charm.
@@ -1118,7 +1116,7 @@
       if (eq) {
         const on = this.save.equipped.includes(id);
         const side = el('div', 'journal-equip-side');
-        side.appendChild(el('span', 'journal-stat-chip', `${STATS[eq.stat].short} +${Math.round(eq.bonus * 100)}%`));
+        side.appendChild(el('span', 'journal-stat-chip', `${STATS[eq.stat].name} +${Math.round(eq.bonus * 100)}%`));
         const btn = el('button', 'journal-equip-btn' + (on ? ' on' : ''), on ? '✓ EQUIPADO' : 'EQUIPAR');
         btn.type = 'button';
         btn.title = on ? 'Clic para quitar' : 'Clic para equipar';
@@ -1141,59 +1139,36 @@
       this.splashRaf = requestAnimationFrame(step);
     }
 
-    // Gráfico de radar de las 4 estadísticas: cada eje es una estadística y el bonus de los
-    // objetos equipados (0 a RADAR_FULL) indica qué tan lejos del centro llega la forma.
-    statRadar() {
-      const cx = 130, cy = 112, R = 70, labelR = R + 22;
-      const f = n => n.toFixed(1);
-      const pt = (i, frac) => {
-        const a = -Math.PI / 2 + i * (Math.PI * 2 / STAT_ORDER.length); // eje 0 arriba, sentido horario
-        return [cx + Math.cos(a) * R * frac, cy + Math.sin(a) * R * frac];
-      };
-      // Patrón rayado para la zona pendiente (lo que aún no se entrena)
-      let svg = '<defs><pattern id="radar-hatch" patternUnits="userSpaceOnUse" width="6" height="6">' +
-        '<rect width="6" height="6" fill="#fffaf0"/>' +
-        '<path d="M0,6 L6,0 M-3,3 L3,-3 M3,9 L9,3" stroke="#4a6fa5" stroke-width="1.3"/>' +
-        '</pattern></defs>';
-      // Anillos decorativos sin números: no revelan el tope
-      for (let ring = 1; ring <= 4; ring++) {
-        const pts = STAT_ORDER.map((_, i) => pt(i, ring / 4).map(f).join(',')).join(' ');
-        svg += `<polygon class="radar-ring" points="${pts}"/>`;
-      }
-      // Zona pendiente: el máximo en cada eje, rayada en azul (lo que falta por entrenar)
-      const maxPts = STAT_ORDER.map((_, i) => pt(i, 1).map(f).join(',')).join(' ');
-      svg += `<polygon class="radar-pending" points="${maxPts}"/>`;
-      STAT_ORDER.forEach((_, i) => {
-        const [x, y] = pt(i, 1);
-        svg += `<line class="radar-axis" x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}"/>`;
-      });
-      // Zona entrenada: sólida en naranja fuerte, encima de la zona pendiente
-      const frac = id => Math.min(1, this.equipBonus(id) / RADAR_FULL);
-      const shape = STAT_ORDER.map((id, i) => pt(i, frac(id)).map(f).join(',')).join(' ');
-      svg += `<polygon class="radar-shape" points="${shape}"/>`;
-      STAT_ORDER.forEach((id, i) => {
-        const b = this.equipBonus(id);
-        if (b > 0) {
-          const [x, y] = pt(i, frac(id));
-          svg += `<circle class="radar-dot stat-${id}" cx="${f(x)}" cy="${f(y)}" r="3.5"/>`;
-        }
-        const [lx, ly] = pt(i, labelR / R);
-        const ax = Math.cos(-Math.PI / 2 + i * (Math.PI * 2 / STAT_ORDER.length));
-        const anchor = ax > 0.3 ? 'start' : (ax < -0.3 ? 'end' : 'middle');
-        svg += `<text class="radar-label" x="${f(lx)}" y="${f(ly)}" text-anchor="${anchor}">${STATS[id].short}</text>`;
-        svg += `<text class="radar-level" x="${f(lx)}" y="${f(ly + 12)}" text-anchor="${anchor}">+${Math.round(b * 100)}%</text>`;
-      });
-      const wrap = el('div', 'stat-radar-wrap');
-      wrap.innerHTML = `<svg class="stat-radar" viewBox="0 0 260 232" role="img" ` +
-        `aria-label="Gráfico de radar de las estadísticas de Ruben">${svg}</svg>`;
-      return wrap;
+    // Una fila por estadística: ícono, qué es, valor actual, lo que suman los objetos y una barra
+    // (marrón = Ruben solo, verde = objetos equipados)
+    statRow(id) {
+      const s = STATS[id], bonus = this.equipBonus(id);
+      const row = el('div', 'stat-row' + (bonus > 0 ? ' boosted' : ''));
+      row.dataset.stat = id;
+      if (window.UIIcons) row.insertAdjacentHTML('beforeend', window.UIIcons.svg(s.icon, 'stat-icon'));
+      const txt = el('div', 'stat-text');
+      txt.appendChild(el('div', 'stat-name', s.name));
+      txt.appendChild(el('div', 'stat-help', s.help));
+      row.appendChild(txt);
+      if (bonus > 0) row.appendChild(el('span', 'stat-bonus', `+${Math.round(bonus * 100)}%`));
+      row.appendChild(el('span', 'stat-value', this.statText(id)));
+      const own = id === 'def' ? 0 : 1 / BAR_FULL;
+      const extra = id === 'def' ? this.blockChance() / 0.5 : bonus / BAR_FULL;
+      const bar = el('div', 'stat-bar');
+      const a = el('i', 'stat-bar-own'), b = el('i', 'stat-bar-extra');
+      a.style.width = own * 100 + '%';
+      b.style.width = Math.min(1 - own, extra) * 100 + '%';
+      bar.appendChild(a); bar.appendChild(b);
+      row.appendChild(bar);
+      return row;
     }
 
-    // Pestaña ESTADÍSTICAS: las 4 estadísticas de Ruben (radar + filas de texto) y los objetos equipados
+    // Pestaña ESTADÍSTICAS: a la izquierda lo que se puede equipar, a la derecha cómo queda Ruben
     renderStats() {
       const box = this.modal.querySelector('#journal-stats');
       // Guardar scroll y foco actual en un botón .stat-equip para restaurarlos al reconstruir la lista
-      const prevScroll = box.scrollTop;
+      const oldList = box.querySelector('.stats-equip');
+      const prevScroll = oldList ? oldList.scrollTop : 0;
       const nav = this.game.menuNav;
       const activeEl = (nav && nav.focused && box.contains(nav.focused))
         ? nav.focused
@@ -1203,9 +1178,11 @@
       const hadPadFocus = !!(focusedSlot && nav && nav.focused === focusedSlot);
       box.innerHTML = '';
 
-      const sec = el('div', 'stats-section');
-      sec.appendChild(this.statRadar());
-      box.appendChild(sec);
+      const left = el('div', 'stats-equip');
+      const right = el('div', 'stats-ruben');
+      // Señala la estadística que toca el objeto apuntado
+      const light = (stat) => right.querySelectorAll('.stat-row').forEach(r =>
+        r.classList.toggle('lit', r.dataset.stat === stat));
 
       // Una sección por ranura (arma, vestimenta, recuerdos); solo las que tienen objetos conseguidos
       let any = false;
@@ -1215,33 +1192,46 @@
         any = true;
         const used = this.save.equipped.filter(o => EQUIP[o] && EQUIP[o].slot === slot).length;
         const eq = el('div', 'stats-section');
-        eq.appendChild(el('div', 'stats-title', `${SLOT_NAMES[slot]} · ${used}/${SLOT_MAX[slot]}`));
+        eq.appendChild(el('div', 'stats-title', `${SLOT_NAMES[slot]} · ${used} DE ${SLOT_MAX[slot]} EN USO`));
         const list = el('div', 'stats-equip-list');
         for (const id of ids) {
-          const info = ITEMS[id];
+          const e = EQUIP[id];
           const on = this.save.equipped.includes(id);
           const b = el('button', 'stat-equip' + (on ? ' equipped' : ''));
           b.type = 'button';
           b.dataset.item = id;
+          b.title = on ? 'Clic para quitar' : 'Clic para equipar';
           b.appendChild(iconCanvas(id, 32));
           const txt = el('span', 'stat-equip-text');
-          txt.appendChild(el('span', 'stat-equip-name', info.name));
-          txt.appendChild(el('span', 'stat-equip-desc',
-            `${STATS[EQUIP[id].stat].name} +${Math.round(EQUIP[id].bonus * 100)}%` +
-            (EQUIP[id].look ? ' · se ve en Ruben' : '')));
+          txt.appendChild(el('span', 'stat-equip-name', ITEMS[id].name));
+          txt.appendChild(el('span', 'stat-equip-desc', `+${Math.round(e.bonus * 100)}% ${STATS[e.stat].name.toLowerCase()}`));
           b.appendChild(txt);
-          b.appendChild(el('span', 'stat-equip-state', on ? 'EQUIPADO' : 'Equipar'));
+          b.appendChild(el('span', 'stat-equip-state', on ? '✓ EQUIPADO' : 'EQUIPAR'));
           b.addEventListener('click', () => this.toggleEquip(id));
+          b.addEventListener('mouseenter', () => light(e.stat));
+          b.addEventListener('focus', () => light(e.stat));
+          b.addEventListener('mouseleave', () => light(null));
+          b.addEventListener('blur', () => light(null));
           list.appendChild(b);
         }
         eq.appendChild(list);
-        box.appendChild(eq);
+        left.appendChild(eq);
+      }
+      if (!any) {
+        left.appendChild(el('div', 'stats-title', 'EQUIPO'));
+        left.appendChild(el('p', 'stats-empty', 'Todavía no tenés nada para equipar. Buscá armas y recuerdos por el reino: cada uno mejora una estadística.'));
       }
 
-      box.appendChild(el('p', 'stats-foot', any
-        ? 'Las estadísticas solo suben con los objetos que equipás. Las armas y la ropa se ven en Ruben.'
-        : 'Las estadísticas solo suben con objetos: buscalos por el reino y equipalos acá.'));
-      box.scrollTop = prevScroll;
+      right.appendChild(el('div', 'stats-title', 'ASÍ ESTÁ RUBEN'));
+      for (const id of STAT_ORDER) right.appendChild(this.statRow(id));
+      const legend = el('div', 'stats-legend');
+      legend.appendChild(el('span', 'lg-own', 'Ruben solo'));
+      legend.appendChild(el('span', 'lg-extra', 'Sumado por objetos'));
+      right.appendChild(legend);
+
+      box.appendChild(left);
+      box.appendChild(right);
+      left.scrollTop = prevScroll;
       if (focusedItem) {
         const nb = box.querySelector('.stat-equip[data-item="' + focusedItem + '"]');
         if (nb) {

@@ -38,6 +38,12 @@
     brush: '<path d="M19.5 4.5 11 13"/><path d="M9.5 12.5l3 3c-.5 3-3.5 4.5-8 4 1.5-1.5 1-4.5 5-7z"/>',
     music: '<path d="M9 17.5V5l10-2v12.5"/><path d="M9 8.5l10-2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    // Estadísticas del Diario (journal.js)
+    timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4h3.5"/>',
+    shield: '<path d="M12 3.5 19 6v6c0 4.5-3 7-7 9-4-2-7-4.5-7-9V6z"/>',
+    boot: '<path d="M7.5 3.5h6.5v9l6 3v5H7.5z"/><path d="M7.5 17h12.5" opacity=".6"/>',
+    reach: '<path d="M3 12h18M9 5.5 2.8 12 9 18.5M15 5.5l6.2 6.5-6.2 6.5"/>',
+    blade: '<path d="M20 4 10 14M19 3.5v3M5.5 10.5l8 8M8.5 15.5 4 20"/>',
     wind: '<path d="M3 8h10.5a3 3 0 1 0-3-3"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6"/>',
     earth: '<path d="M3.5 20.5h17"/><path d="M8 20.5V11l4-3 4 3v9.5"/><path d="M8 14.5h8M10 11.5h4M12 17.5v3" opacity=".6"/><path d="M5 20.5l1.5-3M19 20.5l-1.5-3"/>',
     water: '<path d="M12 3.5c3.6 4.6 6 7.9 6 10.9a6 6 0 0 1-12 0c0-3 2.4-6.3 6-10.9z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.7 2.7" opacity=".6"/>'

@@ -137,8 +137,7 @@ html.pixel-art .map-canvas,
 html.pixel-art #element-card canvas { image-rendering: pixelated; }
 html.pixel-art #element-card .ec-paper { box-shadow: 0 0 0 6px #e2c48f, 0 0 0 11px #3a2416; }
 
-html.pixel-art .stat-radar { shape-rendering: crispEdges; }
-html.pixel-art .stat-radar .radar-shape { stroke-width: 3; }
+html.pixel-art .stat-bar { height: 12px; border-width: 3px; }
 
 /* ---------- Íconos: ui-icons.js trae las dos versiones ---------- */
 .ui-svg .px { display: none; }
