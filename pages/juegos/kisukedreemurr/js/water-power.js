@@ -11,7 +11,8 @@
  *      daño), rompe muros quebradizos, hace sonar campanas y deja un charco al caer.
  *      Si moja a un maestro, este reacciona (npc-reactions.js).
  *    - Arriba/Abajo + F/L2 siguen siendo Soplar/Jalar el Aire (wind-pull.js).
- *    - La bola lanzada se deshace a los ~22 cuadros (alcance limitado).
+ *    - Cada lanzamiento hace la bola siguiente más grande y con más alcance (maestría):
+ *      llena, de ~300 px y radio 13 al empezar a ~740 px y radio 32 al máximo.
  *    - LLEVARLA: con F / L2 mantenido Ruben camina y salta con la bola en la mano. Crece
  *      solo mientras está enganchada a una fuente (laguna o charco a <= 320 px); lejos de
  *      toda fuente se evapora despacio (60 s una bola llena). Pasa con él de sala en sala.
@@ -42,11 +43,11 @@
   const SAVE_KEY = 'ruben_agua_v1';
   const MASTERY_KEY = 'ruben_agua_maestria_v1';
   const RANGE = 320;             // distancia máxima a la superficie para levantar agua
-  // La bola lanzada se deshace al rato: su alcance es ~245 px hacia arriba / ~300 de lado,
-  // por eso la campana del techo (sobre el maestro) solo se alcanza con la esfera guiada.
-  const SHOT_LIFE = 22;
-  // Maestría: cada lanzamiento agranda la esfera; al llegar a +77% se mejora la habilidad
+  const SHOT_LIFE = 22;          // cuadros que vuela la bola sin maestría (después se deshace)
+  // Maestría: cada lanzamiento agranda la bola y le da alcance. En +77% se mejora la habilidad
+  // (esfera guiada) y sigue creciendo hasta +150%.
   const MASTERY_MAX = 0.77;
+  const MASTERY_FULL = 1.5;
   const BASE_R = 13;             // radio de la esfera "original" (orbe lleno sin maestría)
   // La esfera guiada no caduca: solo se deshace al usarla (campana, maceta, muro), al
   // soltarla (G / L3), al quedarse sin energía elemental o si Ruben muere.
@@ -65,27 +66,31 @@
   const guide = { on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, r: BASE_R, vol: 1 };
   let netSeq = 0;               // número de cada bola lanzada (multijugador)
   const SHOTS = [];
-  for (let i = 0; i < 6; i++) SHOTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, r: 6, size: 0, t: 0 });
+  for (let i = 0; i < 6; i++) SHOTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, r: 6, size: 0, t: 0, life: SHOT_LIFE });
 
   function loadLearned() {
     try { return window.localStorage.getItem(SAVE_KEY) === '1'; } catch (e) { return false; }
   }
   st.learned = loadLearned();
-  try { st.mastery = Math.min(MASTERY_MAX, parseFloat(window.localStorage.getItem(MASTERY_KEY)) || 0); } catch (e) { st.mastery = 0; }
+  try { st.mastery = Math.min(MASTERY_FULL, parseFloat(window.localStorage.getItem(MASTERY_KEY)) || 0); } catch (e) { st.mastery = 0; }
   st.upgraded = st.mastery >= MASTERY_MAX - 1e-6;
 
-  // Radio del orbe según lo cargado (0..1) y la maestría (hasta +77%)
+  // Radio del orbe según lo cargado (0..1) y la maestría (hasta +150%)
   function orbRadius(size) { return (4 + 9 * size) * (1 + st.mastery); }
+  // Alcance: con maestría la bola sale más rápido y vuela más tiempo
+  const shotSpeed = (size) => (6.5 + 7 * size) * (1 + 0.15 * st.mastery);
+  const shotLife = () => Math.round(SHOT_LIFE * (1 + 0.7 * st.mastery));
 
   function gainMastery(g, size) {
-    if (st.upgraded) return;
+    if (st.mastery >= MASTERY_FULL) return;
     const before = st.mastery;
-    st.mastery = Math.min(MASTERY_MAX, st.mastery + 0.045 * (0.3 + 0.7 * size));
+    st.mastery = Math.min(MASTERY_FULL, st.mastery + 0.045 * (0.3 + 0.7 * size));
     try { window.localStorage.setItem(MASTERY_KEY, String(st.mastery)); } catch (e) { /* */ }
-    // Avisos a mitad de camino y al completar
+    // Avisos a mitad de camino, al mejorar y al llegar al máximo
     const pct = (m) => Math.round(m / MASTERY_MAX * 100);
     if (pct(before) < 50 && pct(st.mastery) >= 50 && g.showNotification) g.showNotification('El agua responde mejor: tu esfera está creciendo');
-    if (st.mastery >= MASTERY_MAX - 1e-6) {
+    if (st.mastery >= MASTERY_FULL && g.showNotification) g.showNotification('✦ ¡Tu bola de agua llegó a su tamaño máximo!');
+    if (!st.upgraded && st.mastery >= MASTERY_MAX - 1e-6) {
       st.upgraded = true;
       if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
       if (g.showNotification) {
@@ -196,11 +201,11 @@
     const size = st.size;
     for (const s of SHOTS) {
       if (s.on) continue;
-      const sp = 6.5 + 7 * size;
+      const sp = shotSpeed(size);
       const off = 6 + orbRadius(size);
       s.on = true; s.x = h.x + Math.cos(st.angle) * off; s.y = h.y + Math.sin(st.angle) * off;
       s.vx = Math.cos(st.angle) * sp; s.vy = Math.sin(st.angle) * sp;
-      s.r = orbRadius(size); s.size = size; s.t = 0;
+      s.r = orbRadius(size); s.size = size; s.t = 0; s.life = shotLife();
       break;
     }
     playWhoosh(size);
@@ -347,20 +352,29 @@
       // Campanas de práctica
       if (!hit && room.waterBells) {
         for (const b of room.waterBells) {
-          if (Math.hypot(s.x - b.x, s.y - (b.y + 10)) < s.r + 13) { ringBell(g, room, b, s.vx); hit = true; break; }
+          if (Math.hypot(s.x - b.x, s.y - (b.y + 10)) < s.r + 13) {
+            // La del techo pesa: la hace sonar la esfera guiada (después suena con cualquiera)
+            if (b.ceiling && !b.lit) {
+              b.swing = Math.sign(s.vx || 1) * 0.3;
+              if (g.showNotification) g.showNotification(st.upgraded ? 'Esa campana pesa: probá con la esfera guiada' : 'Esa campana pesa demasiado para una bola de agua');
+            } else ringBell(g, room, b, s.vx);
+            hit = true; break;
+          }
         }
       }
       // Muros quebradizos y plataformas
       if (!hit && g.world.checkBreakableImpact && s.size > 0.45 &&
         g.world.checkBreakableImpact({ x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) hit = true;
+      // (con el centro de la bola: una grande no revienta contra el piso al salir de la mano)
+      const core = Math.min(s.r, BASE_R);
       if (!hit) {
         for (const pl of plats) {
-          if (s.x + s.r > pl.x && s.x - s.r < pl.x + pl.w && s.y + s.r > pl.y && s.y - s.r < pl.y + pl.h) { hit = true; break; }
+          if (s.x + core > pl.x && s.x - core < pl.x + pl.w && s.y + core > pl.y && s.y - core < pl.y + pl.h) { hit = true; break; }
         }
       }
       if (!hit && (s.x < -50 || s.x > room.width + 50 || s.y > room.height + 50)) { s.on = false; continue; }
-      // Se deshace en el aire al agotar su impulso (no llega a la campana del techo)
-      if (!hit && s.t >= SHOT_LIFE) {
+      // Se deshace en el aire al agotar su impulso
+      if (!hit && s.t >= s.life) {
         burst(s.x, s.y, 6 + Math.round(s.size * 8), 1.6);
         playSplash(0.2);
         addPuddle(g, s.x, s.y, s.size * 0.7);       // el agua cae y queda en el suelo
@@ -371,7 +385,7 @@
         playSplash(0.35 + s.size * 0.5);
         if (window.particleSystem) window.particleSystem.createShockwave(s.x, s.y, 14 + s.size * 16, 'rgba(200, 236, 255, 0.85)', 2);
         // Queda un charco donde cae el agua (en el suelo que haya debajo del impacto)
-        addPuddle(g, s.x - Math.sign(s.vx || 1) * 2, s.y - s.r - 2, s.size * 0.85);
+        addPuddle(g, s.x - Math.sign(s.vx || 1) * 2, s.y - core - 2, s.size * 0.85);
         s.on = false;
       }
     }
@@ -605,7 +619,7 @@
       // Chorro de agua desde la fuente (laguna o charco) hasta el orbe; solo si está enganchada
       if (st.connected && st.src) drawStream(ctx, st.srcX - cam.x, srcY() - cam.y, ox - cam.x, oy - cam.y, r, t);
       drawOrbAt(ctx, ox - cam.x, oy - cam.y, r, t);
-      // Progreso de la maestría: arco dorado alrededor del orbe (hasta +77% = mejora)
+      // Progreso de la maestría: arco dorado alrededor del orbe (+77% = mejora)
       if (!st.upgraded) {
         const k = st.mastery / MASTERY_MAX;
         ctx.save();
@@ -622,7 +636,7 @@
     for (const s of SHOTS) {
       if (s.on) {
         // Al final de su vida la bola se encoge antes de deshacerse
-        const fade = s.t > SHOT_LIFE - 6 ? (SHOT_LIFE - s.t) / 6 : 1;
+        const fade = s.t > s.life - 6 ? (s.life - s.t) / 6 : 1;
         drawOrbAt(ctx, s.x - cam.x, s.y - cam.y, s.r * (0.5 + 0.5 * fade), t + s.t, s.vx, s.vy);
       }
     }
@@ -692,7 +706,7 @@
     isHolding: () => st.holding,
     isGuiding: () => guide.on,
     // Multijugador (coop-elements.js): lo que se ve del agua propia para mandarlo por la red.
-    // Cada bola lanzada recibe un número (netId) mientras vuela. SHOT_LIFE: cuadros de vida.
+    // Cada bola lanzada recibe un número (netId) mientras vuela y manda cuántos cuadros vuela (life).
     SHOT_LIFE,
     // Aturde y empuja a un enemigo con agua (el anfitrión, por el agua de un invitado)
     wetEnemy: (g, e, vx, vy) => wetEnemy(g || window.gameInstance, e, vx, vy),
@@ -703,7 +717,7 @@
       for (const s of SHOTS) {
         if (!s.on) { s.netId = 0; continue; }
         if (!s.netId) s.netId = ++netSeq;
-        (out.s || (out.s = [])).push([s.netId, Math.round(s.x), Math.round(s.y), Math.round(s.vx * 10) / 10, Math.round(s.vy * 10) / 10, Math.round(s.r * 10) / 10, s.t, Math.round(s.size * 100) / 100]);
+        (out.s || (out.s = [])).push([s.netId, Math.round(s.x), Math.round(s.y), Math.round(s.vx * 10) / 10, Math.round(s.vy * 10) / 10, Math.round(s.r * 10) / 10, s.t, Math.round(s.size * 100) / 100, s.life]);
       }
       if (guide.on) out.gd = [Math.round(guide.x), Math.round(guide.y), Math.round(guide.vx * 10) / 10, Math.round(guide.vy * 10) / 10, Math.round((guide.r || BASE_R) * 10) / 10];
       return out;

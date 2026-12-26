@@ -17,7 +17,7 @@
  * lo manda en su estado; así los demás ven la animación de arrastre / empuje en su fantasma.
  *
  * Usa: Multiplayer.others() · WindPull.netState / setRemotes / forceFrom / reachFor ·
- *   WaterControl.netState / shots / SHOT_LIFE · WaterCore (gotas, orbe, sonidos) ·
+ *   WaterControl.netState / shots · WaterCore (gotas, orbe, sonidos) ·
  *   player.windHit (pose en player.js). multiplayer.js llama a CoopElements.pack(g).
  * Hooks: onInit · onBeforeUpdate · onAfterPlayerUpdate · onAfterUpdate · onBeforeRoomLoad ·
  *   onRestartGame · onRenderWorld.
@@ -129,7 +129,7 @@
           const key = pl.id + ':' + s[0];
           if (seenShots.has(key)) continue;
           seenShots.set(key, frame);
-          shots.set(key, { owner: pl.id, x: s[1], y: s[2], vx: s[3], vy: s[4], r: s[5], t: s[6], size: s[7] });
+          shots.set(key, { owner: pl.id, x: s[1], y: s[2], vx: s[3], vy: s[4], r: s[5], t: s[6], size: s[7], life: s[8] || 22 });
         }
       }
       // Esfera guiada
@@ -265,7 +265,6 @@
 
   function shotsStep(g) {
     const WC = window.WaterCore;
-    const life = (window.WaterControl && window.WaterControl.SHOT_LIFE) || 22;
     const p = g.player;
     const room = g.world.getCurrentRoom();
     const NR = window.NpcReactions;
@@ -295,8 +294,8 @@
         const npc = NR.hitTest(room, s.x, s.y, s.r);
         if (npc) { NR.splash(g, npc, 0.35 + s.size * 0.65, s.vx, ghostOf(s.owner)); pop = true; }
       }
-      if (!pop && inPlatform(g.world, s.x, s.y, s.r)) pop = true;
-      if (pop || s.t >= life) {
+      if (!pop && inPlatform(g.world, s.x, s.y, Math.min(s.r, 13))) pop = true;
+      if (pop || s.t >= s.life) {
         if (WC) {
           WC.burst(s.x, s.y, 6 + Math.round(s.size * (pop ? 12 : 8)), pop ? 2.6 + s.size * 2.2 : 1.6);
           WC.playSplash(pop ? 0.35 + s.size * 0.5 : 0.2);
@@ -368,9 +367,8 @@
       const hx = gh.x + gh.width / 2 + Math.cos(a) * 16, hy = gh.y + 19 + Math.sin(a) * 14;
       WC.drawOrb(ctx, hx + Math.cos(a) * (6 + r) - cam.x, hy + Math.sin(a) * (6 + r) - cam.y, r, t);
     }
-    const life = (window.WaterControl && window.WaterControl.SHOT_LIFE) || 22;
     for (const s of shots.values()) {
-      const fade = s.t > life - 6 ? Math.max(0, (life - s.t) / 6) : 1;
+      const fade = s.t > s.life - 6 ? Math.max(0, (s.life - s.t) / 6) : 1;
       WC.drawOrb(ctx, s.x - cam.x, s.y - cam.y, s.r * (0.5 + 0.5 * fade), t + s.t, s.vx, s.vy);
     }
     for (const gs of guides.values()) {

@@ -454,8 +454,8 @@
       { x: 1800, y: 210, pitch: 660 },
       { x: 2080, y: 262, pitch: 784 },
       { x: 2620, y: 170, pitch: 988 },
-      // Campana del techo, sobre el maestro: la bola lanzada se deshace antes de llegar;
-      // solo la alcanza la esfera guiada (habilidad mejorada)
+      // Campana del techo, sobre el maestro: pesa, una bola lanzada no la hace sonar;
+      // solo la esfera guiada (habilidad mejorada)
       { x: 1500, y: 32, pitch: 1320, ceiling: true }
     ],
     collectibles: [
