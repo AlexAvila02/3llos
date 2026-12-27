@@ -993,46 +993,16 @@
   window.GameHooks.onUpdate = window.GameHooks.onUpdate || [];
   window.GameHooks.onRenderWorld = window.GameHooks.onRenderWorld || [];
 
-  // Al inicializar el juego: conectar wrappers y asegurar bucle de update
+  // Al inicializar el juego: conectar wrappers y el avance de los FX
   window.GameHooks.onInit.push((game) => {
     installWrappers();
 
-    // main.js con hooks nativos (Claude, refactor etapa 1): avanzar FX en onAfterUpdate.
-    // main.js ya despacha GameHooks.onUpdate por su cuenta.
-    if (game && typeof game.runHooks === 'function' && window.GameHooks.onAfterUpdate) {
-      if (!game.__animRegistryUpdateHooked) {
-        game.__animRegistryUpdateHooked = true;
-        window.GameHooks.onAfterUpdate.push((g, running) => {
-          if (!running) return;
-          updateFX(16.666);
-          updateAfterimages();
-        });
-      }
-    } else if (game && !game.__animRegistryUpdateHooked) {
-      // Respaldo para un main.js sin hooks nativos: envolver game.update
-      game.__animRegistryUpdateHooked = true;
-      const origGameUpdate = game.update;
-      game.update = function (dt) {
-        origGameUpdate.call(this, dt);
-
-        if (this.isPlaying && !this.isPaused) {
-          updateFX(dt || 16.666);
-          updateAfterimages();
-        }
-
-        // Despachar a otros hooks de onUpdate
-        const hooks = window.GameHooks && window.GameHooks.onUpdate;
-        if (hooks) {
-          for (let i = 0; i < hooks.length; i++) {
-            try {
-              hooks[i](this, dt);
-            } catch (e) {
-              console.error(e);
-            }
-          }
-        }
-      };
-    }
+    // Avanzar los FX cada cuadro (main.js crea la lista antes de onInit)
+    window.GameHooks.onAfterUpdate.push((g, running) => {
+      if (!running) return;
+      updateFX(16.666);
+      updateAfterimages();
+    });
   });
 
   // Renderizar clips FX en el espacio del mundo tras las entidades

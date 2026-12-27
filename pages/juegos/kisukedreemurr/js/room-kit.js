@@ -1,0 +1,33 @@
+/**
+ * Piezas para armar salas - Ruben: En Busca de Angelo (Claude)
+ * Atajos que comparten los archivos de salas (levels-*.js, abyss.js). En un archivo nuevo:
+ *
+ *   const { addRoom, ground, wall, crawler } = window.RoomKit;
+ *   addRoom({ id: 26, platforms: [ground(0, 960), wall(0)], spawnEnemies: () => [crawler(400, 460, 80)] });
+ *
+ * El suelo está en y = 460 y el techo en y = 0. `top` = altura de la superficie donde se apoya.
+ * Las clases de enemigos se buscan recién al crear cada uno (enemies.js, enemies-plus.js).
+ */
+(function () {
+  'use strict';
+
+  window.PendingRooms = window.PendingRooms || [];
+
+  window.RoomKit = Object.freeze({
+    // Deja la sala en la cola que levanta World al crearse
+    addRoom: (cfg) => window.PendingRooms.push(cfg),
+
+    // Plataformas
+    ground: (x, w) => ({ x, y: 460, w, h: 80, type: 'ground' }),
+    ceiling: (x, w) => ({ x, y: 0, w, h: 20, type: 'ceiling' }),
+    wall: (x) => ({ x, y: 0, w: 30, h: 540, type: 'wall' }),
+    ruin: (x, y, w, h = 22) => ({ x, y, w, h, type: 'ruins' }),
+
+    // Enemigos y piedras
+    crawler: (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol),
+    scorpion: (x, top, patrol) => new ScorpionEnemy(x, top - 22, patrol),
+    shade: (x, y) => new FlyingShadeEnemy(x, y),
+    wasp: (x, y) => new WaspEnemy(x, y),
+    stone: (x, top) => new ThrowableDebris(x, top - 18)
+  });
+})();

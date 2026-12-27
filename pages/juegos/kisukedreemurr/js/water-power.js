@@ -22,7 +22,7 @@
  *    - ENEMIGOS: el agua no hace daño. La bola lanzada los empuja y los aturde 3 s; la
  *      esfera guiada los atraviesa, los arrastra con su velocidad y también los aturde.
  *    - MAESTRÍA: cada lanzamiento agranda la esfera (radio x(1 + maestría)); al llegar a
- *      +77% la habilidad se mejora sola (se guarda en ruben_agua_maestria_v1).
+ *      +77% la habilidad se mejora sola (se guarda en Progress 'aguaMaestria').
  *    - ESFERA GUIADA (mejorada): G o L3 cerca del agua suelta una esfera del tamaño
  *      original que se guía por el aire con el stick izquierdo / flechas (sin gravedad,
  *      ~8 s). Toca campanas (también la del techo), daña enemigos y rompe muros. G / L3
@@ -40,8 +40,6 @@
   const { ws, EVAP_FRAMES, surfaceAt, splashAt, bodyAt, spawnDrop, burst, addPuddle, drawOrb: drawOrbAt,
     playSplash, playWhoosh, streamSound } = window.WaterCore;
   const { ringBell, potCatch, fillPot } = window.WaterQuest;
-  const SAVE_KEY = 'ruben_agua_v1';
-  const MASTERY_KEY = 'ruben_agua_maestria_v1';
   const RANGE = 320;             // distancia máxima a la superficie para levantar agua
   const SHOT_LIFE = 22;          // cuadros que vuela la bola sin maestría (después se deshace)
   // Maestría: cada lanzamiento agranda la bola y le da alcance. En +77% se mejora la habilidad
@@ -68,11 +66,8 @@
   const SHOTS = [];
   for (let i = 0; i < 6; i++) SHOTS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, r: 6, size: 0, t: 0, life: SHOT_LIFE });
 
-  function loadLearned() {
-    try { return window.localStorage.getItem(SAVE_KEY) === '1'; } catch (e) { return false; }
-  }
-  st.learned = loadLearned();
-  try { st.mastery = Math.min(MASTERY_FULL, parseFloat(window.localStorage.getItem(MASTERY_KEY)) || 0); } catch (e) { st.mastery = 0; }
+  st.learned = window.Progress.read('agua') === 1;
+  st.mastery = Math.min(MASTERY_FULL, Number(window.Progress.read('aguaMaestria')) || 0);
   st.upgraded = st.mastery >= MASTERY_MAX - 1e-6;
 
   // Radio del orbe según lo cargado (0..1) y la maestría (hasta +150%)
@@ -85,7 +80,7 @@
     if (st.mastery >= MASTERY_FULL) return;
     const before = st.mastery;
     st.mastery = Math.min(MASTERY_FULL, st.mastery + 0.045 * (0.3 + 0.7 * size));
-    try { window.localStorage.setItem(MASTERY_KEY, String(st.mastery)); } catch (e) { /* */ }
+    window.Progress.write('aguaMaestria', st.mastery);
     // Avisos a mitad de camino, al mejorar y al llegar al máximo
     const pct = (m) => Math.round(m / MASTERY_MAX * 100);
     if (pct(before) < 50 && pct(st.mastery) >= 50 && g.showNotification) g.showNotification('El agua responde mejor: tu esfera está creciendo');
@@ -107,7 +102,7 @@
   function learn(g) {
     if (st.learned) return;
     st.learned = true;
-    try { window.localStorage.setItem(SAVE_KEY, '1'); } catch (e) { /* */ }
+    window.Progress.write('agua', 1);
     if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
     if (g && g.showNotification && !(window.ElementCard && window.ElementCard.announces())) {
       const cm = g.controlsManager;
@@ -696,7 +691,6 @@
     H.onRestartGame.push(() => {
       // Solo el progreso propio: las salas (campanas, macetas, charcos) vuelven solas
       st.learned = false; st.mastery = 0; st.upgraded = false; guide.on = false;
-      try { window.localStorage.removeItem(SAVE_KEY); window.localStorage.removeItem(MASTERY_KEY); } catch (e) { /* */ }
       st.holding = false; st.size = 0; st.connected = false; st.src = null;
       for (const s of SHOTS) s.on = false;
     });

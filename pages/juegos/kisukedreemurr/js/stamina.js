@@ -6,7 +6,7 @@
  *   - Mientras un poder está activo la barra se vacía según la INTENSIDAD: un viento suave
  *     gasta menos de la mitad; un viento a toda potencia (que barre la sala) gasta un 55 % más.
  *   - Ruben se ACOSTUMBRA: cada vez que gasta energía, la capacidad de la barra crece un poco
- *     (hasta el doble) y la barra se alarga en el HUD. Se guarda en 'ruben_energia_v1'.
+ *     (hasta el doble) y la barra se alarga en el HUD. Se guarda en Progress 'energia'.
  *   - Al soltar todos los poderes la barra se vuelve a llenar, al mismo ritmo: lo que se usó
  *     es lo que tarda en volver.
  *   - Mientras un poder está activo la barra no se llena.
@@ -32,7 +32,6 @@
   const BASE = 60 * 60;    // capacidad inicial: 1 minuto de uso normal a 60 cuadros por segundo
   const CAP_MAX = BASE * 2;   // con práctica la barra llega al doble
   const GROW = 1 / 12;     // capacidad que se gana por cada unidad de energía gastada
-  const CAP_KEY = 'ruben_energia_v1';
   const BAR_PX = 180;      // ancho de la barra con la capacidad inicial
   const UNLOCK_AT = 0.2;   // tras agotarse, los poderes vuelven cuando la barra llega a este nivel
   const CHECK_EVERY = 30;  // cada cuántos cuadros se revisa si ya hay poderes aprendidos
@@ -40,8 +39,8 @@
   const KNEEL_AT = 0.23;   // gastado el 77 %: se arrodilla si sigue usando el poder
   const COLLAPSE_FRAMES = 5 * 60;  // agotado: 5 segundos en el suelo
 
-  let cap = BASE;          // capacidad actual (crece con el uso)
-  try { cap = Math.max(BASE, Math.min(CAP_MAX, parseFloat(window.localStorage.getItem(CAP_KEY)) || BASE)); } catch (e) { cap = BASE; }
+  // capacidad actual (crece con el uso)
+  let cap = Math.max(BASE, Math.min(CAP_MAX, Number(window.Progress.read('energia')) || BASE));
   let capSaved = cap;
   let lastBarPx = -1;
   let wasUsing = false;
@@ -75,7 +74,7 @@
   function saveCap() {
     if (cap === capSaved) return;
     capSaved = cap;
-    try { window.localStorage.setItem(CAP_KEY, String(Math.round(cap))); } catch (e) { /* sin guardado */ }
+    window.Progress.write('energia', Math.round(cap));
   }
 
   function anyPowerLearned() {
@@ -270,7 +269,6 @@
       });
       H.onRestartGame.push(() => {
         cap = BASE; capSaved = BASE;
-        try { window.localStorage.removeItem(CAP_KEY); } catch (e) { /* */ }
         window.Stamina.refill();
         checkT = 0;
       });

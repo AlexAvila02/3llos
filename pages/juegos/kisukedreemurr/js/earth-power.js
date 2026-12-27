@@ -19,7 +19,7 @@
  * agrega la salida a la sala 24. La maestra la enseña con `teaches: 'earth'` vía
  * window.ElementTeachers (npcs.js).
  *
- * Guardado: localStorage 'ruben_tierra_v1' { learned, mine }. "Reiniciar juego" lo borra.
+ * Guardado: Progress 'tierra' { learned, mine }. "Reiniciar juego" lo borra.
  * Hooks: onInit · onAction · onBeforeUpdate · onBeforeRoomLoad · onRoomLoad · onRestartGame
  * (ver MAPA.md). Pilares en un pool fijo (sin basura por cuadro).
  * API: window.EarthPower { isLearned(), learn(g), isMineOpen(), pillars }
@@ -27,7 +27,6 @@
 (function () {
   'use strict';
 
-  const SAVE_KEY = 'ruben_tierra_v1';
   const OUT = '#3a2416';
   const PW = 56;                 // ancho del pilar
   const MAX_PILLARS = 3;
@@ -40,9 +39,8 @@
   const MINE_FRAMES = 100;       // lo que tardan las rocas de la mina en hundirse
   const MINE_EXIT = { x: 1235, y: 340, w: 70, h: 120, targetRoom: 24, targetX: 60, targetY: 410, earthMine: true };
 
-  let save = { learned: false, mine: false };
-  try { save = Object.assign(save, JSON.parse(window.localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { /* */ }
-  function persist() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* */ } }
+  let save = Object.assign({ learned: false, mine: false }, window.Progress.read('tierra'));
+  function persist() { window.Progress.write('tierra', save); }
 
   // Pool fijo de pilares. state: 0 libre · 1 subiendo · 2 de pie · 3 hundiéndose
   const pillars = [];
@@ -418,7 +416,6 @@
       for (const pl of pillars) { pl.state = 0; pl.h = 0; }
       mine.t = -1; mine.prop = null;
       save = { learned: false, mine: false };
-      try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
     });
 
     // Pilares detrás de Ruben y de los enemigos (capa world, antes que decorados y NPC)

@@ -16,7 +16,7 @@
  * No depende de cómo murió el enemigo (espada, piedra, agua, pilar, caída): mira cuáles dejaron
  * de estar vivos en game.enemies. En multijugador cada jugador recibe sus propias monedas.
  *
- * Guardado: 'ruben_monedas_v1' (total y tanda de 20). "Reiniciar juego" lo borra.
+ * Guardado: Progress 'monedas' (total y tanda de 20). "Reiniciar juego" lo borra.
  * Hooks: onInit · onAfterUpdate · onBeforeRoomLoad · onRestartGame · onRenderWorld (ver MAPA.md).
  * Pool fijo: sin basura por cuadro.
  *
@@ -25,7 +25,6 @@
 (function () {
   'use strict';
 
-  const KEY = 'ruben_monedas_v1';
   const BLOCK = 20;        // uno de cada 20 enemigos da el máximo
   const MIN = 12, MAX = 21;
   const WEIGHTS = [17, 16, 14, 12, 11, 9, 8, 7, 6]; // 12, 13, ... 20 (suman 100)
@@ -52,16 +51,12 @@
   function newLucky() { return Math.floor(Math.random() * BLOCK); }
 
   function load() {
-    try {
-      const s = JSON.parse(window.localStorage.getItem(KEY));
-      if (!s) return;
-      state.total = Math.max(0, s.total | 0);
-      if (s.n >= 0 && s.n < BLOCK && s.lucky >= 0 && s.lucky < BLOCK) { state.n = s.n | 0; state.lucky = s.lucky | 0; }
-    } catch (e) { /* sin guardado */ }
+    const s = window.Progress.read('monedas');
+    if (!s) return;
+    state.total = Math.max(0, s.total | 0);
+    if (s.n >= 0 && s.n < BLOCK && s.lucky >= 0 && s.lucky < BLOCK) { state.n = s.n | 0; state.lucky = s.lucky | 0; }
   }
-  function save() {
-    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* sin guardado */ }
-  }
+  function save() { window.Progress.write('monedas', state); }
 
   // Cuántas monedas da el próximo enemigo
   function roll() {

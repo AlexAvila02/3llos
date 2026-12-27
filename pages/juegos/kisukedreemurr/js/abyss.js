@@ -13,24 +13,16 @@
  * - Salas registradas con window.PendingRooms (room.abyss = true, room.hideOnMap = true).
  * - Hooks: onPlayerFall (consume la muerte por caída), onRoomLoad (apunta el túnel de vuelta),
  *   onRestartGame, onRenderWorld (cartel del túnel y haz de luz por donde cayó).
- * - Guardado propio: 'ruben_abismo_v1' = { falls, back: { room, x, y } }.
+ * - Guardado propio: Progress 'abismo' = { falls, back: { room, x, y } }.
  */
 (function () {
   'use strict';
 
-  const SAVE_KEY = 'ruben_abismo_v1';
   const INK = '#3a2416';
   const ABYSS_IDS = [13, 14, 15];
   const ABYSS_ITEM = { 13: 'baston', 14: 'colmillo', 15: 'caparazon' };
 
-  window.PendingRooms = window.PendingRooms || [];
-  const R = (cfg) => window.PendingRooms.push(cfg);
-
-  const ground = (x, w) => ({ x, y: 460, w, h: 80, type: 'ground' });
-  const ceiling = (x, w) => ({ x, y: 0, w, h: 20, type: 'ceiling' });
-  const ruin = (x, y, w, h = 22) => ({ x, y, w, h, type: 'ruins' });
-  const crawler = (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol);
-  const stone = (x, top) => new ThrowableDebris(x, top - 18);
+  const { addRoom: R, ground, ceiling, ruin, crawler, stone } = window.RoomKit;   // js/room-kit.js
   // Fila de polillas para cruzar casi toda la gruta rebotando con el tajo hacia abajo (pedido
   // del usuario, 26/12). No persiguen a Ruben (detectionRadius 0): se mecen juntas y, si las
   // golpean, vuelven a su lugar. Con el arma básica aguantan dos golpes: se puede reintentar.
@@ -202,16 +194,11 @@
   // Guardado
   // ------------------------------------------------------------------
   function load() {
-    try {
-      const d = JSON.parse(window.localStorage.getItem(SAVE_KEY) || 'null');
-      if (d && typeof d === 'object') return { falls: d.falls | 0, back: d.back || null };
-    } catch (e) { /* sin guardado */ }
-    return { falls: 0, back: null };
+    const d = window.Progress.read('abismo') || {};
+    return { falls: d.falls | 0, back: d.back || null };
   }
   let state = load();
-  function persist() {
-    try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* sin guardado */ }
-  }
+  function persist() { window.Progress.write('abismo', state); }
 
   function owns(game, item) {
     const j = game.journal;
@@ -342,7 +329,7 @@
     const AR = window.AnimationRegistry;
     if (AR && AR.registerLayer) AR.registerLayer('world', 'abyss-cave', { order: 40, after(world, ctx, cam) { render(game, ctx, cam); } });
     else H.onRenderWorld.push((g, ctx, cam) => render(g, ctx, cam));
-    H.onRestartGame.push(() => { state = { falls: 0, back: null }; persist(); });
+    H.onRestartGame.push(() => { state = { falls: 0, back: null }; });
     // Si la partida arranca (o se continúa) dentro de una gruta, apuntar el túnel igual
     aimTunnel(game, game.world.getCurrentRoom());
   });

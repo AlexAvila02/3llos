@@ -10,7 +10,7 @@
  *       'charm' (hasta SLOT_MAX.charm recuerdos).
  *     · Armas y vestimentas se VEN en Ruben: applyPassives escribe player.gear y player.js
  *       las dibuja (WEAPON_LOOKS / OUTFIT_LOOKS).
- * - Progreso guardado en localStorage ('ruben_diario_v1').
+ * - Progreso guardado en Progress 'diario' (js/progress.js).
  *
  * Abrir / cerrar: I o Tab (si no están asignadas a otra acción) · botón del HUD ·
  * "DIARIO" en el menú de pausa · 🎮 Select/Back. Dentro: Q/E o LB/RB cambian de pestaña,
@@ -23,7 +23,6 @@
 (function () {
   'use strict';
 
-  const SAVE_KEY = 'ruben_diario_v1';
   const INK = '#3a2416';
 
 
@@ -600,9 +599,8 @@
     // ---------------- Guardado ----------------
     load() {
       try {
-        const raw = window.localStorage.getItem(SAVE_KEY);
-        if (!raw) return emptySave();
-        const data = JSON.parse(raw);
+        const data = window.Progress.read('diario');
+        if (!data) return emptySave();
         const s = emptySave();
         s.collected = data.collected || {};
         s.notes = data.notes || {};
@@ -621,9 +619,7 @@
         return emptySave();
       }
     }
-    persist() {
-      try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) { /* sin guardado */ }
-    }
+    persist() { window.Progress.write('diario', this.save); }
 
     syncRoomsWithSave() {
       this.game.world.rooms.forEach((room, id) => {

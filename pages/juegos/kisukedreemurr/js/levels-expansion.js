@@ -23,20 +23,8 @@
 (function () {
   'use strict';
 
-  window.PendingRooms = window.PendingRooms || [];
-  const R = (cfg) => window.PendingRooms.push(cfg);
-
-  // Atajos de geometría (suelo en y = 460, techo en y = 0)
-  const ground = (x, w) => ({ x, y: 460, w, h: 80, type: 'ground' });
-  const ceiling = (x, w) => ({ x, y: 0, w, h: 20, type: 'ceiling' });
-  const wall = (x) => ({ x, y: 0, w: 30, h: 540, type: 'wall' });
-  const ruin = (x, y, w, h = 22) => ({ x, y, w, h, type: 'ruins' });
-  // Enemigo caminante parado sobre una superficie de altura `top`
-  const crawler = (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol);
-  const stone = (x, top) => new ThrowableDebris(x, top - 18);
-  // Avispa (dash) y alacrán (picadura venenosa): js/enemies-plus.js
-  const wasp = (x, y) => new WaspEnemy(x, y);
-  const scorpion = (x, top, patrol) => new ScorpionEnemy(x, top - 22, patrol);
+  // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
+  const { addRoom: R, ground, ceiling, wall, ruin, crawler, stone, wasp, scorpion } = window.RoomKit;
 
   // ==========================================================
   // SALA 4: Claro de las Luciérnagas (bosque)

@@ -11,7 +11,7 @@
  *
  * Para sumar un poder: una entrada en CARDS con `learned()`, `title`, `desc` (una sola frase),
  * `keys(pad)`, `touch` (los botones en pantalla), y su escena en power-demos.js con el mismo id.
- * Guardado: localStorage 'ruben_tarjetas_elemento_v1'. "Reiniciar juego" lo borra.
+ * Guardado: Progress 'tarjetas'. "Reiniciar juego" lo borra.
  *
  * API: window.ElementCard.isOpen() · .busy() · .show(id)
  *      .takeOver(g) → muestra ya la tarjeta pendiente aunque haya un texto abierto
@@ -21,7 +21,6 @@
 (function () {
   'use strict';
 
-  const SAVE_KEY = 'ruben_tarjetas_elemento_v1';
   const INK = '#3a2416';
   const DEMO_W = 684, DEMO_H = 264;   // la escena (342x132) se ve al doble
   const MIN_OPEN_MS = 700;   // evita cerrarla sin querer con la misma tecla que cerró la carta
@@ -109,9 +108,8 @@
   ];
 
   // ---------------- estado y guardado ----------------
-  let seen = {};
-  try { seen = JSON.parse(window.localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { seen = {}; }
-  const persist = () => { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(seen)); } catch (e) { /* */ } };
+  let seen = window.Progress.read('tarjetas') || {};
+  const persist = () => window.Progress.write('tarjetas', seen);
 
   const st = { cur: null, demo: null, openedAt: 0, steps: 0, raf: 0, booted: false, el: null, canvas: null, chips: [], keyT: -1e9 };
 
@@ -351,7 +349,6 @@
       H.onBeforeTogglePause.push(() => { if (!st.cur) return false; close(); return true; });
       H.onRestartGame.push(() => {
         seen = {};
-        try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
         if (st.cur) close(true);
       });
     } catch (e) { console.error('[Tarjeta de elemento] no se pudo iniciar:', e); }

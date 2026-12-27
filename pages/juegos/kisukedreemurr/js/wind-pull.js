@@ -439,11 +439,8 @@
     if (g && g.journal) return false;
     if (!state.storageChecked) {
       state.storageChecked = true;
-      try {
-        const raw = window.localStorage.getItem('ruben_diario_v1');
-        const data = raw ? JSON.parse(raw) : null;
-        if (data && data.notes && data.notes['1:0']) state.unlocked = true;
-      } catch (e) { /* */ }
+      const data = window.Progress.read('diario');
+      if (data && data.notes && data.notes['1:0']) state.unlocked = true;
     }
     return state.unlocked;
   }

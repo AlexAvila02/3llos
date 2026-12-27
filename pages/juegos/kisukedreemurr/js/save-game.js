@@ -2,15 +2,14 @@
  * Partida guardada - Ruben: En Busca de Angelo (Claude)
  * Botones de la pantalla de inicio: NUEVA PARTIDA · CONTINUAR · OPCIONES.
  *
- * Guarda en localStorage ('ruben_partida_v1') dónde está Ruben y el estado de las salas
+ * Guarda en Progress 'partida' (js/progress.js) dónde está Ruben y el estado de las salas
  * (llave tomada, portón abierto, muros rotos, llaves, campanas y macetas de la laguna). El progreso de habilidades y del
- * Diario ya se guarda solo en sus módulos (ruben_diario_v1, agua), así que no se duplica.
+ * Diario ya se guarda solo en sus módulos (diario, agua...), así que no se duplica.
  *
  * Cuándo guarda: al cambiar de sala, al ir al menú principal y cada ~2 s mientras se juega.
  * Hooks: onInit (engancha los botones) · onRoomLoad · onAfterUpdate (ver MAPA.md).
  */
 (function () {
-  const SAVE_KEY = 'ruben_partida_v1';
   const CONFIRM_MS = 4000;
   const SAVE_EVERY = 120; // cuadros (~2 s a 60 FPS)
 
@@ -19,23 +18,13 @@
   let armTimer = null;
 
   function readSave() {
-    try {
-      const raw = window.localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
-      return s && s.v === 1 ? s : null;
-    } catch (e) { return null; }
+    const s = window.Progress.read('partida');
+    return s && s.v === 1 ? s : null;
   }
 
   function hasSave() { return !!readSave(); }
 
-  function writeSave(data) {
-    try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* sin guardado */ }
-  }
-
-  function clearSave() {
-    try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  }
+  function clearSave() { window.Progress.remove('partida'); }
 
   // Foto del estado actual del mundo (solo datos planos)
   function snapshot(game) {
@@ -74,7 +63,7 @@
     // De invitado en una sala multijugador el mundo es del anfitrión: no pisar la partida propia
     if (window.Multiplayer && window.Multiplayer.isGuest()) return;
     const data = snapshot(game);
-    if (data) writeSave(data);
+    if (data) window.Progress.write('partida', data);
   }
 
   // Reconstruye el mundo desde la partida guardada

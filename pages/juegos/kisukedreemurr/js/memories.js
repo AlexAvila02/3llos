@@ -11,7 +11,7 @@
  * NO bloquea el juego (Ruben se sigue moviendo, igual que en la escena de las macetas).
  *
  * Para sumar un elemento nuevo: una entrada en MEMORIES con `learned()` y `lines`.
- * Guardado: localStorage 'ruben_recuerdos_v1' (ids ya vistos). "Reiniciar juego" lo borra.
+ * Guardado: Progress 'recuerdos' (ids ya vistos). "Reiniciar juego" lo borra.
  *
  * API: window.Memories.seen(id) · .isPlaying() · .replay(id)
  * Hooks: onBeforeUpdate · onKeepDialog · onRestartGame · onRenderWorld (ver MAPA.md).
@@ -19,7 +19,6 @@
 (function () {
   'use strict';
 
-  const SAVE_KEY = 'ruben_recuerdos_v1';
   const CHECK_EVERY = 30;      // cada cuántos cuadros se mira si hay un poder recién aprendido
   // Lo que queda cada línea en pantalla una vez escrita: según su largo (unos 3,5 s)
   const lineFrames = (text) => 80 + text.length * 1.5;
@@ -56,12 +55,9 @@
 
   const cs = { __memory: true };   // marcador de g.activeNote mientras se muestra un recuerdo
   const st = { cur: null, line: 0, t: 0, fade: 0, checkT: 0, grad: null, gradW: 0, gradH: 0 };
-  let seen = {};
-  try { seen = JSON.parse(window.localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { seen = {}; }
+  let seen = window.Progress.read('recuerdos') || {};
 
-  function persist() {
-    try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(seen)); } catch (e) { /* sin guardado */ }
-  }
+  function persist() { window.Progress.write('recuerdos', seen); }
 
   function showLine(g) {
     g.activeNote = cs;
@@ -184,7 +180,6 @@
       });
       H.onRestartGame.push((g) => {
         seen = {};
-        try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
         if (st.cur) finish(g);
         st.fade = 0;
       });
