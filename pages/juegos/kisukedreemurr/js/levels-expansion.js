@@ -488,7 +488,7 @@
           'Tu hermano Angelo se sentó en esta misma orilla. Quería aprender, pero tenía prisa; siempre la tuvo. Me dijo que vendría alguien más paciente.',
           'Somos cuatro los maestros que sostenemos este reino: la Tierra le da forma, el Viento lo hace respirar, el Fuego lo mantiene tibio y yo le doy el agua para que florezca.',
           'Veo que el aire ya te obedece. Bien: es el primero que se aprende, porque nos rodea a todos; hasta quien agita una mano lo está empujando. Ahora te toca el agua.',
-          'Escucha: el agua no se empuja, se invita. Cerca de la laguna, mantené F (o L2 en el mando) y subirá a tu mano. Apunta con el ratón o el stick derecho, y suéltala.'
+          'Escucha: el agua no se empuja, se invita. Abre la palma cerca de la laguna y llámala.'
         ],
         farewell: 'Haz sonar las tres campanas que cuelgan sobre la laguna. Cuanto más tiempo la sostengas, más fuerte sale el agua.',
         farewellLake: 'Bien hecho. Ahora, la campana sobre mi cabeza. Tu agua todavía no llega: úsala mucho, que crece con la práctica, y pronto te obedecerá también en el aire.',

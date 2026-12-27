@@ -93,7 +93,7 @@
     if (!st.upgraded && st.mastery >= MASTERY_MAX - 1e-6) {
       st.upgraded = true;
       if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
-      if (g.showNotification) {
+      if (g.showNotification && !(window.ElementCard && window.ElementCard.announces())) {
         const cm = g.controlsManager;
         const k = cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('waterGuide') : 'G';
         g.showNotification('✦ ¡Dominio del Agua mejorado! Esfera guiada: ' + k + ' / L3 y guíala con el stick');
@@ -109,7 +109,7 @@
     st.learned = true;
     try { window.localStorage.setItem(SAVE_KEY, '1'); } catch (e) { /* */ }
     if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
-    if (g && g.showNotification) {
+    if (g && g.showNotification && !(window.ElementCard && window.ElementCard.announces())) {
       const cm = g.controlsManager;
       const k = cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('windPull') : 'F';
       g.showNotification('✦ ¡Habilidad aprendida: Dominio del Agua! (' + k + ' / L2 cerca del agua)');
@@ -732,6 +732,7 @@
     // Bolas en vuelo (para reventarlas al chocar con otro jugador) y la esfera guiada
     shots: SHOTS,
     guide,
+    drawStream,   // chorro de agua hasta la mano: lo usa power-demos.js
     getState: () => ({ learned: st.learned, upgraded: st.upgraded, mastery: st.mastery, swimming: ws.swim, holding: st.holding, size: st.size, guiding: guide.on })
   };
   window.GameHooks = window.GameHooks || {};

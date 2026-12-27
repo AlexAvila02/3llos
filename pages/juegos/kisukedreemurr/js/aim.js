@@ -57,6 +57,7 @@
     source: () => a.source,
     isStickHeld: () => a.stickHeld,
     usingPad: () => a.padT > a.mouseT,
+    padTime: () => a.padT,   // último uso del mando (performance.now)
     forgetStale(keepIdleStick = false) {
       if (a.source === 'mouse' && performance.now() - a.mouseT > MOUSE_FRESH_MS) a.source = 'none';
       if (a.source === 'stick' && !a.stickHeld && !keepIdleStick) a.source = 'none';

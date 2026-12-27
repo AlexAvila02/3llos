@@ -243,7 +243,7 @@
           'Shh... la tierra me venía contando que alguien bajaba por el montacargas. Soy Greda, la Maestra de la Tierra. Esta mina la tapé yo.',
           'Tu hermano estuvo aquí. Golpeó las rocas, les gritó, quiso empujarlas con el viento. La tierra no se apura por nadie, y menos por alguien con prisa.',
           'El aire y la tierra son opuestos: uno nunca se queda quieto, la otra nunca se mueve sola. Solo quien ya sabe mover el aire entiende lo que es sostener algo.',
-          'Abre la palma. No empujes: pide. Con la tecla de la Tierra (Q, o RT en el mando) la roca sube donde apuntes: sirve de escalón, de muro o contra los bichos.'
+          'Abre la palma. No empujes: pide. La roca va a subir donde tú le señales.'
         ],
         farewell: 'Ahora pídele a las rocas de la mina que se aparten: apunta a la entrada y pide. Adentro está lo que tu hermano dejó.'
       }

@@ -69,6 +69,8 @@
   const sells = (n) => !!(n.shop && n.lineIdx >= n.lines.length && window.MasterShop);
 
   function talk(g, n) {
+    // Recién enseñó un poder: el toque siguiente muestra su tarjeta, no la despedida
+    if (g.activeNote === n && window.ElementCard && window.ElementCard.takeOver(g)) return;
     if (n.lineIdx === undefined) n.lineIdx = 0;
     // Vendedor (shop: true): después de sus líneas abre la tienda (js/master-shop.js)
     if (sells(n)) { window.MasterShop.open(g); return; }

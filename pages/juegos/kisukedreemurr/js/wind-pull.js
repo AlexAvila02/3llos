@@ -459,7 +459,7 @@
       if (window.soundManager && window.soundManager.playUnlockAbility) {
         window.soundManager.playUnlockAbility();
       }
-      if (g.showNotification) {
+      if (g.showNotification && !(window.ElementCard && window.ElementCard.announces())) {
         const cm = g.controlsManager;
         const k = cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('windPull') : 'F';
         g.showNotification('✦ ¡Habilidad aprendida: Jalar el Aire! (Abajo + ' + k + ' / L2)');
@@ -586,7 +586,8 @@
         // Jalar: atrapa a los insectos · Soplar: los empuja lejos
         if (state.mode === 'push') pushStep(e, self, u); else capture(e, self);
       }
-      if (window.AnimSystem && window.AnimSystem.spawnFX && state.t % 26 === 0) {
+      // (en pixel art el anillo translúcido le tapaba la cara a Ruben: alcanza con el remolino)
+      if (window.AnimSystem && window.AnimSystem.spawnFX && state.t % 26 === 0 && !(window.PixelArt && window.PixelArt.enabled)) {
         const h = handPoint(p);
         try { window.AnimSystem.spawnFX('landing-ring', h.x, h.y, {}); } catch (e) { /* */ }
       }
@@ -669,6 +670,65 @@
   }
 
   // ---------------- dibujo ----------------
+  // Viento en pixel art: solo celdas enteras de color liso. La bruma y las líneas translúcidas
+  // teñían el paisaje y, al pasar a la paleta, lo partían en manchas de otro color.
+  const WIND_LIGHT = '#fffaf0';
+  const WIND_SOFT = { pradera: '#ffefaf', bosque: '#ede3d8', montana: '#ede3d8', castillo: '#ffe8b2' };
+  function pixelBand(ctx, src, biome, t, remote) {
+    const C = window.PixelArt.CELL, T = ctx.getTransform(), pw = src.power;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    // Celda de la pantalla que corresponde al punto (x, y) de la franja
+    const cell = (x, y, w, h) => ctx.rect(Math.floor((T.a * x + T.c * y + T.e) / C) * C, Math.floor((T.b * x + T.d * y + T.f) / C) * C, w * C, h * C);
+
+    // Corrientes: nacen y se apagan acortándose, no volviéndose transparentes.
+    // Primero las puntas (color suave) y encima el centro (claro)
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? WIND_LIGHT : WIND_SOFT[biome] || WIND_SOFT.pradera;
+      ctx.beginPath();
+      for (let i = 0; i < streaks.length; i += 2) {
+        const s = streaks[i];
+        const su = remote ? 0.02 + frac(s.ph * 0.159 - src.flow * s.sp) * 0.98 : s.u;
+        const along = su * RANGE;
+        if (along > src.reach) continue;
+        const len = (s.len * 1.5 + 8) * Math.sin(Math.min(1, su * 1.15) * Math.PI) * pw;
+        if (len < C * 2) continue;
+        const y = s.v * halfAt(su) * 0.85 + Math.sin(t * 0.07 + s.ph) * 3;
+        // Un paso por celda en el eje más largo: la diagonal queda de un píxel, sin escalones gordos
+        const dx = T.a * len - T.c * s.v * 8, dy = T.b * len - T.d * s.v * 8;
+        const n = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy)) / C)), a = pass ? 0.25 : 0, b = pass ? 0.75 : 1;
+        for (let k = Math.ceil(n * a); k <= n * b; k++) {
+          const q = k / n;
+          cell(along + (q - 0.5) * len, y - s.v * 8 * q + Math.sin(q * Math.PI) * 3, 1, 1);
+        }
+      }
+      ctx.fill();
+    }
+
+    // Hojitas (dos celdas que giran) y copos (una)
+    const cols = BITS[biome] || BITS.pradera;
+    for (const b of bits) {
+      const bu = remote ? 0.03 + frac(b.rot * 0.159 - src.flow * b.sp) * 0.97 : b.u;
+      const along = bu * RANGE;
+      if (along > src.reach || pw < 0.3) continue;
+      const flat = Math.abs(Math.cos(b.rot * 0.5 + (remote ? src.flow * 0.1 : 0))) > 0.7;
+      ctx.fillStyle = cols[b.c];
+      ctx.beginPath();
+      cell(along, b.v * halfAt(bu) * 0.75 + Math.sin(t * 0.1 + b.rot) * 4, biome !== 'montana' && flat ? 2 : 1, biome !== 'montana' && !flat ? 2 : 1);
+      ctx.fill();
+    }
+
+    // Remolino en la palma
+    if (pw < 0.3) return;
+    ctx.fillStyle = WIND_LIGHT;
+    ctx.beginPath();
+    for (let i = 0; i < 2; i++) {
+      const r = 8 + i * 6, a0 = -t * (0.16 + i * 0.04) + i * 2.6;
+      for (let a = 0; a < 1.7; a += 2 / r) cell(4 + Math.cos(a0 + a) * r, Math.sin(a0 + a) * r, 1, 1);
+    }
+    ctx.fill();
+  }
+
   // Franja de viento de un jugador. src = { hx, hy, facing, rel, power, reach, flow }.
   // flow = null: el viento propio (corrientes y hojas animadas en postUpdate); un número:
   // el de otro jugador (multijugador, coop-elements.js), que corre con su propio reloj.
@@ -686,6 +746,7 @@
     ctx.translate(src.hx - cam.x, src.hy - cam.y);
     ctx.scale(src.facing, 1);
     ctx.rotate(src.rel);
+    if (window.PixelArt && window.PixelArt.enabled) { pixelBand(ctx, src, biome, t, remote); ctx.restore(); return; }
     const f = 1, hx = 0, hy = 0;
     // Bruma de aire sin bordes: manchas suaves a lo largo de la franja (no se ve el límite,
     // solo el aire que corre hacia Ruben)
@@ -860,6 +921,8 @@
       return [w.by ? 1 : 2, Math.round(w.spin * 100) / 100];
     },
     applyNetFx,
+    // Dibujo de una franja { hx, hy, facing, rel, power, reach, flow } (power-demos.js)
+    drawBand,
     // Media altura de la franja a la distancia relativa u (0 = mano, 1 = extremo)
     bandHalf: (u) => halfAt(u),
     getState: () => ({ unlocked: isUnlocked(window.gameInstance), active: state.active, power: state.power, caught: state.caught.length, stunned: state.stunned.length })

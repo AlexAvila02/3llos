@@ -61,7 +61,8 @@
     save.learned = true;
     persist();
     if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
-    if (g && g.showNotification) g.showNotification('✦ Ruben recuerda la Tierra: levanta pilares de roca');
+    // El aviso lo da la tarjeta (element-card.js); en el multijugador, que no se pausa, esta línea
+    if (g && g.showNotification && !(window.ElementCard && window.ElementCard.announces())) g.showNotification('✦ Ruben recuerda la Tierra: levanta pilares de roca');
   }
 
   // ---------------- pilares ----------------
@@ -431,6 +432,7 @@
     isLearned,
     learn: (g) => learn(g || window.gameInstance),
     isMineOpen: () => !!save.mine,
+    drawPillar,   // (ctx, pilar, cam): lo usa power-demos.js
     pillars
   };
   window.GameHooks = window.GameHooks || {};
