@@ -771,6 +771,7 @@ class Game {
   }
 
   showDialog(speaker, text, auto = false) {
+    if (window.TouchControls) text = window.TouchControls.text(text);   // teclas → botones en pantalla
     this.dialogSpeaker.textContent = speaker;
     this.dialogBox.classList.remove('hidden', 'typed');
     this.dialogBox.classList.toggle('auto', !!auto);
@@ -807,6 +808,7 @@ class Game {
   }
 
   showNotification(msg) {
+    if (window.TouchControls) msg = window.TouchControls.text(msg);
     if (this.notificationTimer) clearTimeout(this.notificationTimer);
     this.notification.textContent = msg;
     this.notification.classList.remove('hidden');

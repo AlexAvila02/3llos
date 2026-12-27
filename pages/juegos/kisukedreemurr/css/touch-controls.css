@@ -1,0 +1,89 @@
+/* Controles táctiles (js/touch-controls.js). --u es la unidad de tamaño: 1em dentro de #touch-ui.
+   La capa mide en píxeles del teléfono, no en los 960×540 del juego. */
+html.touch-ui, html.touch-ui body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.touch-ui input { -webkit-user-select: text; user-select: text; }
+html.touch-ui #gameCanvas { touch-action: none; }
+
+#touch-ui {
+  --u: clamp(42px, 13.4vmin, 76px);
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  position: fixed; inset: 0; z-index: 40; font-size: var(--u);
+  pointer-events: none; color: #fff2d0;
+}
+#touch-ui [hidden] { display: none !important; }
+#touch-ui .tc-play { visibility: hidden; }
+html.touch-ui #touch-ui.playing .tc-play { visibility: visible; pointer-events: auto; touch-action: none; }
+
+/* Stick: descansa abajo a la izquierda y se muda adonde se apoya el pulgar */
+.tc-zone { position: absolute; left: 0; bottom: 0; width: 42%; height: 72%; }
+html.touch-ui #touch-ui.playing .tc-stick.tc-play { pointer-events: none; }
+.tc-stick {
+  position: absolute; left: calc(var(--sl) + 1.45em); top: calc(100% - var(--sb) - 1.45em);
+  width: 2.3em; height: 2.3em; margin: -1.15em 0 0 -1.15em; opacity: 0.65;
+  background: rgba(45, 29, 18, 0.55); border: 3px solid #f2d29b; border-radius: 50%;
+}
+.tc-stick.on { opacity: 0.85; }
+.tc-knob {
+  position: absolute; left: 50%; top: 50%; width: 1em; height: 1em; margin: -0.5em 0 0 -0.5em;
+  background: #8a623e; border: 3px solid #f2d29b; border-radius: 50%;
+}
+
+/* Botones */
+.tc-btn {
+  position: absolute; box-sizing: border-box;
+  right: calc(max(var(--sr) - 0.3em, 0px) + var(--r) * 1em); bottom: calc(var(--sb) + var(--b) * 1em);
+  width: calc(var(--s) * 1em); height: calc(var(--s) * 1em);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0.72; background: rgba(45, 29, 18, 0.8); border: 2px solid #b58952; border-radius: 50%;
+}
+.tc-btn::before { content: ''; position: absolute; inset: -0.08em; }   /* un poco más de lugar para el dedo */
+.tc-btn > .ui-svg { width: 0.52em; height: 0.52em; flex: none; }
+.tc-jump > .ui-svg, .tc-attack > .ui-svg { width: 0.72em; height: 0.72em; }
+.tc-btn > span { font: 600 0.2em/1.1 'Outfit', sans-serif; letter-spacing: 0.02em; margin-top: 0.1em; white-space: nowrap; }
+.tc-btn.on { opacity: 1; background: #8a623e; border-color: #ffe28a; }
+.tc-push, .tc-pull { color: #bfe6ff; }
+.tc-water, .tc-waterGuide { color: #8fd4ff; }
+.tc-earth { color: #f0c48a; }
+.tc-potion { color: #b6f0a4; }
+#touch-ui.near .tc-interact { opacity: 1; color: #ffd34d; }
+/* Flecha que muestra hacia dónde se apunta */
+.tc-btn.aiming::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 0.95em; height: 0.12em; margin-top: -0.06em;
+  background: #ffd34d; transform-origin: 0 50%; transform: rotate(var(--aim)) translateX(0.45em);
+}
+
+.tc-top { position: absolute; right: calc(max(var(--sr) - 0.3em, 0px) + 0.25em); top: calc(var(--st) + 0.2em); display: flex; gap: 0.16em; }
+.tc-small {
+  box-sizing: border-box; width: 0.84em; height: 0.84em; display: flex; align-items: center; justify-content: center;
+  opacity: 0.8; background: rgba(45, 29, 18, 0.8); border: 2px solid #b58952; border-radius: 22%;
+}
+.tc-small:active { opacity: 1; background: #8a623e; }
+.tc-small > .ui-svg { width: 0.46em; height: 0.46em; }
+
+/* Mismos marcos que el resto de la interfaz en pixel art */
+html.pixel-art .tc-btn, html.pixel-art .tc-small, html.pixel-art .tc-knob {
+  background: transparent; border: 0 solid transparent;
+  border-image: var(--px-boton) 6 6 9 6 fill / 6px 6px 9px 6px stretch;
+}
+html.pixel-art .tc-stick { background: transparent; border: 0 solid transparent; border-image: var(--px-casilla) 6 fill / 6px stretch; }
+html.pixel-art .tc-btn > span { font-size: 0.23em; }
+html.pixel-art .tc-btn.on, html.pixel-art .tc-small:active, html.pixel-art .tc-stick.on .tc-knob { border-image-source: var(--px-boton-luz); }
+html.pixel-art #touch-ui.near .tc-interact { border-image-source: var(--px-foco); }
+
+/* Aviso de girar el celular */
+.tc-rotate {
+  position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; background: #160f0a; font-size: 16px; text-align: center;
+}
+.tc-rotate p { font-size: 22px; }
+.tc-phone > .ui-svg { width: 84px; height: 84px; color: #ffd676; animation: tc-turn 2.4s ease-in-out infinite; }
+@keyframes tc-turn { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .tc-phone > .ui-svg { animation: none; transform: rotate(-90deg); } }
+
+/* El resto de la interfaz mientras se juega con los dedos */
+html.touch-ui .dialog-box { top: 100px; bottom: auto; }   /* abajo lo taparían los pulgares */
+html.touch-ui #potion-key,
+html.touch-ui .press-hint,
+html.touch-ui .pause-hint,
+html.touch-ui .journal-footer { display: none; }

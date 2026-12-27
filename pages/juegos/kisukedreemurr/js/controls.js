@@ -286,6 +286,7 @@ class ControlsManager {
         if (code && activeKeys[code]) return true;
       }
     }
+    if (activeKeys['Touch:' + actionId]) return true;   // botones en pantalla (js/touch-controls.js)
     // Soporte nativo adicional para mandos
     if (actionId === 'moveLeft' && activeKeys['PadLeft']) return true;
     if (actionId === 'moveRight' && activeKeys['PadRight']) return true;
@@ -378,6 +379,9 @@ class ControlsManager {
    * Obtiene el nombre formateado de la tecla principal para notificaciones o pistas
    */
   getPrimaryDisplayKey(actionId) {
+    // Jugando con los dedos: el nombre del botón en pantalla
+    const T = window.TouchControls, touch = T && T.active() && T.label(actionId);
+    if (touch) return touch;
     const keys = this.bindings[actionId];
     if (keys && keys[0]) {
       return this.formatKeyName(keys[0]);

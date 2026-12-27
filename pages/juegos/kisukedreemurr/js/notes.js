@@ -52,10 +52,11 @@
     notes.prevUp = up;
   }
 
+  const touching = () => !!(window.TouchControls && window.TouchControls.active());
   function notesRender(g, ctx, cam) {
     const tab = notes.near;
     if (!tab || g.activeNote === tab || !g.isPlaying) return;
-    window.NPCs.drawBubble(ctx, '↑ Leer', tab.x + 11 - cam.x, tab.y - cam.y - 36 + Math.sin(clock.t * 0.08) * 2);
+    window.NPCs.drawBubble(ctx, touching() ? 'USAR · Leer' : '↑ Leer', tab.x + 11 - cam.x, tab.y - cam.y - 36 + Math.sin(clock.t * 0.08) * 2);
   }
 
   function install() {
@@ -70,6 +71,9 @@
       try { notesRender(game, ctx, cam); } catch (e) { console.error('[Notas]', e); }
     });
   }
+
+  // Botón USAR de js/touch-controls.js
+  window.Notes = { getNear: () => notes.near, read: (g) => { if (notes.near && g.deathTimer <= 0) readNote(g, notes.near); } };
 
   window.GameHooks = window.GameHooks || {};
   (window.GameHooks.onInit = window.GameHooks.onInit || []).push((game) => {

@@ -10,7 +10,7 @@
  * Después de la tarjeta se muestra el recuerdo de memories.js.
  *
  * Para sumar un poder: una entrada en CARDS con `learned()`, `title`, `desc` (una sola frase),
- * `keys(pad)`, y su escena en power-demos.js con el mismo id.
+ * `keys(pad)`, `touch` (los botones en pantalla), y su escena en power-demos.js con el mismo id.
  * Guardado: localStorage 'ruben_tarjetas_elemento_v1'. "Reiniciar juego" lo borra.
  *
  * API: window.ElementCard.isOpen() · .busy() · .show(id)
@@ -35,6 +35,8 @@
   // Una tecla: texto, { icon } (ui-icons.js) o { dir, text } (se ilumina según la dirección).
   // Un control: { keys, verb (Mantener / Soltar), label }. El orden es el de `active` en la escena.
   const icon = (name) => ({ icon: name });
+  const dragHint = { keys: [], label: 'Arrastrar: apuntar', aside: true };
+  const touching = () => !!(window.TouchControls && window.TouchControls.active());
   const aimKey = (pad) => ({ keys: [pad ? 'Stick der.' : icon('mouse')], label: 'Apuntar', aside: true });
 
   const CARDS = [
@@ -52,7 +54,8 @@
           { keys: [pad ? icon('arrow-up') : keyOf('aimUp', 'W'), f], label: 'Soplar' },
           aimKey(pad)
         ];
-      }
+      },
+      touch: [{ keys: ['ATRAER'], label: 'Mantener' }, { keys: ['SOPLAR'], label: 'Mantener' }, dragHint]
     },
     {
       id: 'water',
@@ -68,7 +71,8 @@
           { verb: 'Soltar', keys: [f], label: 'Lanzar', up: true },
           aimKey(pad)
         ];
-      }
+      },
+      touch: [{ verb: 'Mantener', keys: ['AGUA'], label: 'Juntar' }, { verb: 'Soltar', keys: ['AGUA'], label: 'Lanzar', up: true }, dragHint]
     },
     {
       id: 'water-guide',
@@ -86,7 +90,8 @@
           ], label: 'Guiar' },
           { keys: [k], label: 'Reventar' }
         ];
-      }
+      },
+      touch: [{ keys: ['ESFERA'], label: 'Crear' }, { keys: ['Stick'], label: 'Guiar' }, { keys: ['ESFERA'], label: 'Reventar' }]
     },
     {
       id: 'earth',
@@ -98,7 +103,8 @@
       keys: (pad) => [
         { keys: [pad ? 'RT' : keyOf('earth', 'Q')], label: 'Levantar' },
         aimKey(pad)
-      ]
+      ],
+      touch: [{ keys: ['TIERRA'], label: 'Levantar' }, dragHint]
     }
   ];
 
@@ -220,7 +226,7 @@
   function buildKeys(c, pad) {
     const box = st.el.querySelector('.ec-keys');
     box.textContent = '';
-    st.chips = c.keys(pad).map((d) => {
+    st.chips = (touching() && c.touch ? c.touch : c.keys(pad)).map((d) => {
       const el = document.createElement('div');
       el.className = 'ec-key' + (d.aside ? ' aside' : '');
       if (d.verb) { const v = document.createElement('span'); v.className = 'ec-verb'; v.textContent = d.verb; el.appendChild(v); }
@@ -258,7 +264,7 @@
     el.setAttribute('aria-label', c.title + '. ' + c.desc);
     el.querySelector('h2').textContent = c.title;
     el.querySelector('.ec-desc').textContent = c.desc;
-    el.querySelector('.ec-hint kbd').textContent = pad ? 'A' : 'Intro';
+    el.querySelector('.ec-hint kbd').textContent = touching() ? 'Tocá' : pad ? 'A' : 'Intro';
     buildKeys(c, pad);
     st.demo = window.PowerDemos ? window.PowerDemos.create(c.id) : null;
     st.steps = 0;

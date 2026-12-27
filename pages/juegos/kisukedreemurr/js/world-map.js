@@ -78,6 +78,8 @@
     return pos;
   }
 
+  const touching = () => !!(window.TouchControls && window.TouchControls.active());
+
   class WorldMap {
     constructor(game) {
       this.game = game;
@@ -106,7 +108,7 @@
         '  <div class="map-room-name"></div>' +
         '  <div class="map-hint">M / R3 · Esc / B / Start para cerrar</div>' +
         '</div>';
-      m.addEventListener('click', (e) => { if (e.target === m) this.close(); });
+      m.addEventListener('click', (e) => { if (e.target === m || touching()) this.close(); });
       hud.appendChild(m);
       this.modal = m;
       this.canvas = m.querySelector('canvas');
@@ -138,7 +140,7 @@
       if (this.hintEl) {
         const cm = g.controlsManager;
         const mBound = cm && cm.getActionForKey && cm.getActionForKey('KeyM');
-        this.hintEl.textContent = mBound ? 'R3 · Esc / B / Start para cerrar' : 'M / R3 · Esc / B / Start para cerrar';
+        this.hintEl.textContent = touching() ? 'Tocá para cerrar' : mBound ? 'R3 · Esc / B / Start para cerrar' : 'M / R3 · Esc / B / Start para cerrar';
       }
       if (window.soundManager && window.soundManager.playPickup) try { window.soundManager.playPickup(); } catch (e) { /* */ }
       const loop = () => { this.t++; this.draw(); if (window.PixelArt) window.PixelArt.pixelate(this.canvas, 3); if (this.isOpen()) this.raf = requestAnimationFrame(loop); };

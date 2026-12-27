@@ -21,6 +21,7 @@
  *   .usingPad()               lo último que se usó fue el mando (el tajo no mira al ratón)
  *   .mouseAngle(game, x, y)   ángulo hacia el ratón aunque la fuente activa sea otra (tajo con clic)
  *   .mousePoint(game)        punto del mundo bajo el ratón (si la fuente es el ratón) o null
+ *   .touch(ángulo | null)    dedo arrastrado desde un botón (touch-controls.js): cuenta como stick
  *   .target(game, x, y)       ángulo (rad, mundo) desde (x, y) hacia donde apunta el jugador,
  *                              o null si no hay dirección clara este cuadro
  * Hooks: onInit (escucha el ratón) · onBeforeUpdate (lee el stick, antes que las habilidades).
@@ -32,7 +33,7 @@
   const MOUSE_FRESH_MS = 3000;
   const PAD_GRACE_MS = 2000;
   const mp = { x: 0, y: 0 };
-  const a = { source: 'none', mouseX: 0, mouseY: 0, mouseT: -1e9, padT: -1e9, stickHeld: false, stickAngle: 0 };
+  const a = { source: 'none', mouseX: 0, mouseY: 0, mouseT: -1e9, padT: -1e9, stickHeld: false, stickAngle: 0, touch: null };
 
   // ¿El mando se está usando este cuadro? (cualquier botón o un stick inclinado)
   function padActive(pad) {
@@ -42,6 +43,7 @@
   }
 
   function readStick(game) {
+    if (a.touch !== null) return;   // apuntando con el dedo
     const pad = game.getPad ? game.getPad() : null;
     if (!pad || !pad.axes || pad.axes.length < 4) { a.stickHeld = false; return; }
     if (pad.buttons && padActive(pad)) {
@@ -57,6 +59,11 @@
     source: () => a.source,
     isStickHeld: () => a.stickHeld,
     usingPad: () => a.padT > a.mouseT,
+    touch(angle) {
+      a.touch = angle;
+      a.stickHeld = angle !== null;
+      if (a.stickHeld) { a.source = 'stick'; a.stickAngle = angle; }
+    },
     padTime: () => a.padT,   // último uso del mando (performance.now)
     forgetStale(keepIdleStick = false) {
       if (a.source === 'mouse' && performance.now() - a.mouseT > MOUSE_FRESH_MS) a.source = 'none';
