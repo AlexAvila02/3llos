@@ -401,8 +401,6 @@ class World {
         hasWindmill: !!room.hasWindmill,
         cave: !!room.abyss
       });
-      // Pixel art: aire entre el fondo y el plano de juego
-      if (pixel && !room.abyss) CodeArt.renderDepthVeil(c, 960, 540);
     };
     if (pixel && !room.hasWindmill) {
       // El paisaje lejano se mueve menos de una celda por cuadro: se repinta cada dos (es un tercio

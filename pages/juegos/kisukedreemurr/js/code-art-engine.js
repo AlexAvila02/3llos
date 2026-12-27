@@ -750,7 +750,8 @@
     durationMs: DEFAULT_CYCLE_DURATION_MS,
     loop: true, // true: ciclo continuo atardecer → noche → amanecer dorado → ...; false: se asienta en la noche
     camX: null,
-    camY: null
+    camY: null,
+    lastCam: null
   };
 
   /**
@@ -758,6 +759,10 @@
    * manteniendo una sensación natural y contenida (sin desplazamientos exagerados).
    */
   function getSmoothParallaxCamera(camera) {
+    // Al pasar de una zona a otra se pintan dos paisajes con la misma cámara (bg-continuity.js):
+    // el suavizado avanza una sola vez, si no el segundo sale corrido y los árboles se ven dobles
+    if (camera && camera === journey.lastCam) return { x: journey.camX, y: journey.camY };
+    journey.lastCam = camera;
     const targetX = (camera && camera.x) || 0;
     const targetY = (camera && camera.y) || 0;
 
@@ -862,18 +867,91 @@
     return mixRgb(c, [l, l, l], k);
   }
 
-  // Degradado vertical en filas de un píxel del juego, cada una de un color liso (el degradado
-  // del canvas mete ruido y los bordes entre bandas quedan punteados). stops: [pos, rgb, alfa]
-  function fillRows(ctx, y0, y1, width, stops) {
-    const H = 3;
+  // Cielo del pixel art en franjas de un color liso. Cada franja es un tono de la paleta; las
+  // de pocas filas (que se veían como rayas sueltas) o de un tono ajeno a sus dos vecinas se suman
+  // a la de al lado. stops: [pos, rgb]. Devuelve las franjas: { y, h, c }
+  const SKY_ROW = 3, SKY_MIN = 5; // alto de una fila (px) y filas mínimas por franja
+  function fillBands(ctx, y1, width, stops, tone) {
+    const runs = [];
     let i = 0;
-    for (let y = y0; y < y1; y += H) {
-      const p = (y - y0) / (y1 - y0);
+    for (let y = 0; y < y1; y += SKY_ROW) {
+      const p = y / y1;
       while (i < stops.length - 2 && p > stops[i + 1][0]) i++;
-      const a = stops[i], b = stops[i + 1], k = clamp01((p - a[0]) / (b[0] - a[0]));
-      ctx.fillStyle = rgba(mixRgb(a[1], b[1], k), a[2] + (b[2] - a[2]) * k);
-      ctx.fillRect(0, y, width, H);
+      const a = stops[i], b = stops[i + 1], c = mixRgb(a[1], b[1], clamp01((p - a[0]) / (b[0] - a[0])));
+      const id = tone(c), last = runs[runs.length - 1];
+      if (last && last.id === id) { last.n++; last.cs.push(c); } else runs.push({ id, n: 1, cs: [c] });
     }
+    const gap = (a, b) => window.PixelArt.toneGap(a.id, b.id);
+    const odd = (j) => { // las vecinas se parecen más entre sí que a esta
+      const a = runs[j - 1], b = runs[j + 1];
+      return !!a && !!b && gap(a, b) < Math.min(gap(runs[j], a), gap(runs[j], b));
+    };
+    while (runs.length > 2) {
+      let k = -1;
+      for (let j = 0; j < runs.length; j++) if ((runs[j].n < SKY_MIN || odd(j)) && (k < 0 || runs[j].n < runs[k].n)) k = j;
+      if (k < 0) break;
+      const prev = runs[k - 1], next = runs[k + 1], to = !next || (prev && prev.n <= next.n) ? prev : next;
+      to.n += runs[k].n;
+      runs.splice(k, 1);
+      // Al quitar una raya pueden quedar juntas dos franjas del mismo tono
+      if (k > 0 && runs[k] && runs[k - 1].id === runs[k].id) { runs[k - 1].n += runs[k].n; runs.splice(k, 1); }
+    }
+    let y = 0;
+    return runs.map((run) => {
+      const band = { y, h: run.n * SKY_ROW, c: run.cs[run.cs.length >> 1] };
+      ctx.fillStyle = rgba(band.c);
+      ctx.fillRect(0, y, width, band.h);
+      y += band.h;
+      return band;
+    });
+  }
+
+  // Formas del fondo en celdas enteras. Un borde suavizado entre dos planos de tono parecido cae
+  // en un tercer tono de la paleta y deja una línea de puntitos.
+  function cellEllipse(ctx, cx, cy, rx, ry) {
+    for (let y = snapPixel(cy - ry); y < cy + ry; y += 3) {
+      const d = 1 - ((y + 1.5 - cy) / ry) ** 2;
+      if (d <= 0) continue;
+      const w = snapPixel(rx * Math.sqrt(d));
+      if (w > 0) ctx.fillRect(snapPixel(cx) - w, y, w * 2, 3);
+    }
+  }
+  // Silueta de montaña o colina: pts cada 10 px, escalonada de a una celda hasta bottom
+  function cellRidge(ctx, pts, width, bottom) {
+    ctx.beginPath();
+    ctx.moveTo(-3, bottom);
+    for (let x = -3, i = 0; x <= width; x += 3) {
+      while (i < pts.length - 2 && pts[i + 1][0] < x + 1.5) i++;
+      const a = pts[i], b = pts[i + 1], y = snapPixel(a[1] + (b[1] - a[1]) * (x + 1.5 - a[0]) / (b[0] - a[0]));
+      ctx.lineTo(x, y); ctx.lineTo(x + 3, y);
+    }
+    ctx.lineTo(width + 3, bottom);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Planos del paisaje en pixel art, en tonos de la paleta y elegidos a mano para cada hora: cada
+  // montaña más oscura que la de atrás, valle claro con bruma, y árboles más oscuros que su colina.
+  // Con colores calculados, dos planos caían en el mismo tono y se fundían. `t`: hora central.
+  const LAND = [
+    //        montañas: lejana, media, cercana    valle      río        colina 1, árboles 1    colina 2, árboles 2
+    { t: 0.06, c: ['#8e6d79', '#865b6c', '#735474', '#b99083', '#ddb593', '#8e6d79', '#865b6c', '#735474', '#574160'] },
+    { t: 0.31, c: ['#865b6c', '#735474', '#574160', '#8e6d79', '#b07b76', '#735474', '#574278', '#574160', '#433753'] },
+    { t: 0.49, c: ['#735474', '#574160', '#433753', '#865b6c', '#b07b76', '#735474', '#574278', '#574160', '#433753'] },
+    { t: 0.62, c: ['#574160', '#433753', '#2f2c51', '#735474', '#8e6d79', '#574278', '#3f2d5f', '#433753', '#272557'] },
+    { t: 0.74, c: ['#3f2d5f', '#2f2c51', '#272557', '#574278', '#735474', '#3f2d5f', '#272557', '#2f2c51', '#1f2038'] },
+    { t: 0.88, c: ['#221e46', '#1f2038', '#191632', '#404869', '#574278', '#3f2d5f', '#272557', '#2f2c51', '#1f2038'] }
+  ];
+  // Color a dibujar para que un tono de la paleta salga exacto después de la luz de la hora
+  const toneSource = (hex, light) => window.PixelArt.source(hex).map((v, j) => Math.min(255, v / light[j]));
+  // Colores del paisaje a la hora t. Pasa de una hora a la siguiente en unos segundos, a mitad de camino
+  function landAt(t, light) {
+    let i = 0;
+    while (i < LAND.length - 1 && t > (LAND[i].t + LAND[i + 1].t) / 2 + 0.02) i++;
+    const next = LAND[i + 1], mid = next ? (LAND[i].t + next.t) / 2 : 2, k = smoothstep(mid - 0.02, mid + 0.02, t);
+    const src = (hex) => toneSource(hex, light);
+    const c = LAND[i].c.map((hex, j) => (k > 0 ? mixRgb(src(hex), src(next.c[j]), k) : src(hex)));
+    return { ridges: c.slice(0, 3), plain: c[3], water: c[4], hills: [c[5], c[7]], trees: [c[6], c[8]] };
   }
 
   // Cielo de rosas y arenas en vez de naranjas y rojos vivos (que llenaban la pantalla)
@@ -896,6 +974,10 @@
     if (calm) sky.land = mixRgb(sky.land, [122, 88, 136], 0.68 * (1 - t * 0.6));
     const night = smoothstep(0.5, 0.92, t);
     const dusk = smoothstep(0.08, 0.45, t) * (1 - smoothstep(0.62, 0.85, t));
+    // Luz de la hora que main.js multiplica después sobre el fondo (0,32 y 0,16)
+    const lightA = calm ? tintColor({ t, night }, 0.32) : null, lightB = calm ? tintColor({ t, night }, 0.16) : null;
+    const light = calm ? lightA.map((v, i) => v * lightB[i] / 65025) : null;
+    const land = calm ? landAt(t, light) : null;
     const pCam = getSmoothParallaxCamera(camera);
     const camX = pCam.x;
     const HOR = 330;                           // línea del horizonte estable
@@ -907,7 +989,12 @@
     g.addColorStop(0.55, rgba(sky.mid));
     g.addColorStop(1, rgba(sky.hor));
     ctx.fillStyle = g;
-    if (calm) fillRows(ctx, 0, HOR + 60, width, [[0, sky.top, 1], [0.5, sky.mid, 1], [0.88, sky.hor, 1], [1, sky.hor, 1]]);
+    let bands = null;
+    if (calm) {
+      const low = mixRgb(mixRgb(sky.hor, [178, 140, 160], 0.16 * (1 - night)), [84, 104, 172], night * 0.6); // de noche, claridad en el horizonte: recorta las montañas
+      const tone = (c) => window.PixelArt.tone(c[0] * light[0], c[1] * light[1], c[2] * light[2]);
+      bands = fillBands(ctx, HOR + 60, width, [[0, sky.top], [0.5, sky.mid], [0.88, low], [1, low]], tone);
+    }
     else ctx.fillRect(0, 0, width, height);
 
     // ---- 2. Estrellas con paralaje sutil, vía láctea y estrellas fugaces
@@ -935,6 +1022,10 @@
         const a = night * fadeH * tw;
         if (a < 0.03) continue;
         ctx.fillStyle = `rgba(255, 248, 230, ${a})`;
+        if (calm) { // una estrella = una celda (las más chicas aparecían y desaparecían al caminar)
+          if (s.r > 1.2) ctx.fillRect(snapPixel(sx), snapPixel(s.y), 3, 3);
+          continue;
+        }
         if (s.r > 1.5) {
           ctx.beginPath(); ctx.arc(sx, s.y, s.r, 0, 6.283); ctx.fill();
           ctx.fillStyle = `rgba(255, 248, 230, ${a * 0.35})`;
@@ -961,11 +1052,41 @@
       ctx.restore();
     }
 
+    const drawSkyClouds = () => {
+      ctx.save();
+      const cloudLit = mixRgb(sky.sun, sky.mid, 0.35);
+      const cloudBody = mixRgb(sky.mid, sky.top, 0.55);
+      const cloudNight = mixRgb(sky.top, [70, 80, 130], 0.35);
+      for (let i = 0; i < (calm ? 4 : 6); i++) {
+        const depthBand = i / 5;
+        const cParX = 0.018 + depthBand * 0.025;
+        const cw = 210 + (i * 71) % 150;
+        const cx = snapPixel((((i * 263 + time * 0.0035 * (1 + i % 3)) - camX * cParX) % (width + 600) + width + 600) % (width + 600) - 300);
+        const cy = 58 + (i * 47) % 165;
+        const body = mixRgb(cloudBody, cloudNight, night);
+        if (calm) { // lisa y del tono de la franja vecina
+          const j = bands.findIndex((b) => cy < b.y + b.h), band = bands[j > 1 ? j - 1 : j + 1];
+          if (!band) continue;
+          ctx.fillStyle = rgba(band.c);
+          cellEllipse(ctx, cx, cy, cw * 0.5, 9 + (i % 3) * 3);
+          cellEllipse(ctx, cx - cw * 0.15, cy - 7, cw * 0.28, 8);
+          continue;
+        }
+        ctx.fillStyle = rgba(body, 0.52 - night * 0.2);
+        ctx.beginPath(); ctx.ellipse(cx, cy, cw * 0.5, 9 + (i % 3) * 3, 0, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx - cw * 0.15, cy - 7, cw * 0.28, 8, 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = rgba(cloudLit, (0.75 - night * 0.7) * (1 - cy / 400));
+        ctx.beginPath(); ctx.ellipse(cx + 6, cy + 5, cw * 0.42, 3.5, 0, 0, 6.283); ctx.fill();
+      }
+      ctx.restore();
+    };
+    if (calm) drawSkyClouds(); // detrás del sol y de la luna: siempre se ven enteros
+
     // ---- 3. Sol que desciende hacia el valle / luna que aparece
     const valleyFar = valleyBase - camX * 0.03;
     const sunT = smoothstep(0, 0.72, t);
-    const sunX = valleyFar + Math.sin(sunT * 1.4) * 14;
-    const sunY = 128 + sunT * (HOR + 68 - 128);
+    const sunX = snapPixel(valleyFar + Math.sin(sunT * 1.4) * 14);
+    const sunY = snapPixel(128 + sunT * (HOR + 68 - 128));
     const sunBreath = calm ? 0 : Math.sin(time * 0.0022) * 1.5;
     const sunR = 44 + sunT * 12 + sunBreath * 0.4;
     const sunVisible = sunY - sunR < HOR + 35;
@@ -978,8 +1099,8 @@
       halo.addColorStop(1, rgba(sky.hor, 0));
       if (calm) {
         // Un solo anillo liso en vez del resplandor
-        ctx.fillStyle = rgba(sky.sun, 0.22 * (1 - night));
-        ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 1.5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = rgba([255, 200, 170], 0.3 * (1 - night)); // rosado: con amarillo, una nube violeta salía celeste
+        cellEllipse(ctx, sunX, sunY, sunR * 1.5, sunR * 1.5);
       } else {
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, width, HOR + 40);
@@ -1017,7 +1138,8 @@
       const disc = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
       disc.addColorStop(0, rgba(mixRgb(sky.sun, [255, 255, 235], 0.55)));
       disc.addColorStop(1, rgba(sky.sun));
-      ctx.fillStyle = calm ? rgba(mixRgb(sky.sun, [255, 246, 220], 0.4)) : disc; ctx.fill();
+      ctx.fillStyle = calm ? rgba(mixRgb(sky.sun, [255, 246, 220], 0.4)) : disc;
+      if (calm) cellEllipse(ctx, sunX, sunY, sunR, sunR); else ctx.fill();
       // Franjas de calor horizontales animadas (estilo cartel años 50)
       ctx.save();
       if (!calm) { ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.283); ctx.clip(); }
@@ -1035,44 +1157,29 @@
 
     // Luna llena con cráteres suaves
     const moonA = smoothstep(0.55, 0.85, t);
-    const moonX = width * 0.2 - camX * 0.02;
-    const moonY = 260 - moonA * 150;
+    const moonX = snapPixel(width * 0.2 - camX * 0.02);
+    // En calma sale entera de atrás de las montañas (al aparecer de a poco se confundía con el cielo)
+    const moonY = calm ? snapPixel(345 - moonA * 235) : 260 - moonA * 150;
     if (moonA > 0.01) {
       ctx.save();
       const mh = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 150);
       mh.addColorStop(0, `rgba(220, 230, 255, ${0.35 * moonA})`);
       mh.addColorStop(1, 'rgba(220, 230, 255, 0)');
-      if (calm) { ctx.fillStyle = `rgba(200, 212, 245, ${0.13 * moonA})`; ctx.beginPath(); ctx.arc(moonX, moonY, 42, 0, 6.283); ctx.fill(); }
+      if (calm) { ctx.fillStyle = `rgba(200, 212, 245, ${0.13 * moonA})`; cellEllipse(ctx, moonX, moonY, 42, 42); }
       else { ctx.fillStyle = mh; ctx.fillRect(moonX - 150, moonY - 150, 300, 300); }
-      ctx.fillStyle = `rgba(246, 240, 220, ${moonA})`;
-      ctx.beginPath(); ctx.arc(moonX, moonY, 26, 0, 6.283); ctx.fill();
-      ctx.fillStyle = `rgba(190, 185, 175, ${0.45 * moonA})`;
-      ctx.beginPath(); ctx.arc(moonX - 8, moonY - 6, 6, 0, 6.283); ctx.fill();
-      ctx.beginPath(); ctx.arc(moonX + 9, moonY + 7, 4.5, 0, 6.283); ctx.fill();
-      ctx.beginPath(); ctx.arc(moonX + 5, moonY - 11, 3, 0, 6.283); ctx.fill();
+      const disc = (x, y, r) => { if (calm) cellEllipse(ctx, x, y, r, r); else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); } };
+      ctx.fillStyle = calm ? rgba(toneSource('#a7b1cc', light)) : `rgba(246, 240, 220, ${moonA})`;
+      disc(moonX, moonY, 26);
+      ctx.fillStyle = calm ? rgba(toneSource('#78849b', light)) : `rgba(190, 185, 175, ${0.45 * moonA})`;
+      disc(moonX - 8, moonY - 6, 6);
+      disc(moonX + 9, moonY + 7, 4.5);
+      disc(moonX + 5, moonY - 11, 3);
       ctx.restore();
     }
 
     // ---- 4. Nubes en planos suaves + bandadas de aves
+    if (!calm) drawSkyClouds();
     ctx.save();
-    const cloudLit = mixRgb(sky.sun, sky.mid, 0.35);
-    const cloudBody = mixRgb(sky.mid, sky.top, 0.55);
-    const cloudNight = mixRgb(sky.top, [70, 80, 130], 0.35);
-    for (let i = 0; i < (calm ? 4 : 6); i++) {
-      const depthBand = i / 5;
-      const cParX = 0.018 + depthBand * 0.025;
-      const cw = 210 + (i * 71) % 150;
-      const cx = (((i * 263 + time * 0.0035 * (1 + i % 3)) - camX * cParX) % (width + 600) + width + 600) % (width + 600) - 300;
-      const cy = 58 + (i * 47) % 165;
-      const body = mixRgb(cloudBody, cloudNight, night);
-      ctx.fillStyle = rgba(body, 0.52 - night * 0.2);
-      ctx.beginPath(); ctx.ellipse(cx, cy, cw * 0.5, 9 + (i % 3) * 3, 0, 0, 6.283); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(cx - cw * 0.15, cy - 7, cw * 0.28, 8, 0, 0, 6.283); ctx.fill();
-      if (calm) continue; // la línea de luz de abajo se quiebra en la cuadrícula
-      ctx.fillStyle = rgba(cloudLit, (0.75 - night * 0.7) * (1 - cy / 400));
-      ctx.beginPath(); ctx.ellipse(cx + 6, cy + 5, cw * 0.42, 3.5, 0, 0, 6.283); ctx.fill();
-    }
-
     // Siluetas de aves en formación V con paralaje sutil
     const birdAlpha = (1 - smoothstep(0.65, 0.85, t)) * 0.65;
     if (birdAlpha > 0.02) {
@@ -1090,6 +1197,12 @@
           const bx = fx + rank * flock.span * sc;
           const by = fy + side * rank * (flock.span * 0.42 * sc);
           const flap = Math.sin(time * 0.009 + b * 1.1 + flock.seed) * 3.2 * sc;
+          if (calm) { // tres celdas en V: alas arriba o abajo
+            const X = snapPixel(bx), Y = snapPixel(by), w = flap > 0 ? -3 : 3;
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.fillRect(X, Y, 3, 3); ctx.fillRect(X - 3, Y + w, 3, 3); ctx.fillRect(X + 3, Y + w, 3, 3);
+            continue;
+          }
           ctx.beginPath();
           ctx.moveTo(bx - 5 * sc, by - flap);
           ctx.quadraticCurveTo(bx - 2 * sc, by - 2 * sc, bx, by);
@@ -1124,13 +1237,18 @@
       const mg = ctx.createLinearGradient(0, HOR - L.peak, 0, HOR + 30);
       mg.addColorStop(0, rgba(mixRgb(col, sky.sun, 0.18 * (1 - night))));
       mg.addColorStop(1, rgba(mixRgb(col, sky.hor, 0.25 * (1 - night))));
-      ctx.fillStyle = calm ? rgba(mixRgb(col, sky.hor, 0.12 * (1 - night))) : mg;
-      ctx.beginPath();
-      ctx.moveTo(-20, HOR + 60);
-      for (const p of pts) ctx.lineTo(p[0], p[1]);
-      ctx.lineTo(width + 20, HOR + 60);
-      ctx.closePath();
-      ctx.fill();
+      if (calm) {
+        ctx.fillStyle = rgba(land.ridges[li]);
+        cellRidge(ctx, pts, width, HOR + 60);
+      } else {
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.moveTo(-20, HOR + 60);
+        for (const p of pts) ctx.lineTo(p[0], p[1]);
+        ctx.lineTo(width + 20, HOR + 60);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       // Luz de borde: las laderas que miran al sol brillan
       if (!calm && night < 0.9) {
@@ -1181,7 +1299,7 @@
     const nearLand = mixRgb(sky.land, NIGHT_INK, night * 0.45);
     gg.addColorStop(0, rgba(mixRgb(nearLand, sky.hor, 0.35 * (1 - night * 0.5))));
     gg.addColorStop(1, rgba(mixRgb(nearLand, [20, 30, 18], 0.35)));
-    ctx.fillStyle = calm ? rgba(mixRgb(nearLand, sky.hor, 0.2 * (1 - night * 0.5))) : gg;
+    ctx.fillStyle = calm ? rgba(land.plain) : gg;
     ctx.fillRect(0, groundTop, width, height - groundTop);
 
     // ---- 7. Río que fluye hacia el atardecer (paralaje progresivo moderado: 0.03 en el horizonte -> 0.20 cerca)
@@ -1210,9 +1328,11 @@
     wg.addColorStop(0, rgba(mixRgb(sky.hor, [255, 255, 240], 0.25 * (1 - night))));
     wg.addColorStop(0.45, rgba(sky.mid));
     wg.addColorStop(1, rgba(mixRgb(sky.top, NIGHT_INK, 0.3)));
-    // Pixel art: el río se acerca al color del valle (si no, es un triángulo naranja en el centro)
-    ctx.fillStyle = calm ? rgba(mixRgb(mixRgb(sky.hor, sky.mid, 0.6), nearLand, 0.5)) : wg;
-    ctx.fill();
+    ctx.fillStyle = calm ? rgba(land.water) : wg;
+    if (calm) for (let y = groundTop; y < height; y += 3) {
+      const r = riverAt(y), x = snapPixel(r.cx - r.w * 0.5);
+      ctx.fillRect(x, y, Math.max(3, snapPixel(r.cx + r.w * 0.5) - x), 3);
+    } else ctx.fill();
     if (!calm) ctx.clip(); // recortar es lento en la placa: en calma cada reflejo se acorta al ancho del río
 
     // Columna de reflejo del sol (o de la luna) titilando sobre el agua
@@ -1227,7 +1347,7 @@
       ctx.fillStyle = rgba(refl.c, refl.a * (0.25 + shimmer * 0.55) * (1 - r.f * 0.5));
       if (calm) {
         const x0 = Math.max(rx + off - len * 0.5, r.cx - r.w * 0.5), x1 = Math.min(rx + off + len * 0.5, r.cx + r.w * 0.5);
-        if (x1 > x0) ctx.fillRect(x0, snapPixel(y), x1 - x0, 3);
+        if (x1 > x0) ctx.fillRect(snapPixel(x0), snapPixel(y), snapPixel(x1 - x0), 3);
       } else ctx.fillRect(rx + off - len * 0.5, y, len, 1 + r.f * 1.5);
     }
 
@@ -1293,10 +1413,10 @@
     for (let hi = 0; hi < hillPlanes.length; hi++) {
       const hp = hillPlanes[hi];
       const hillShift = snapPixel(camX * hp.par);
-      const hillC = mixRgb(mixRgb(sky.land, [28, 34, 22], hp.darkMix), NIGHT_INK, night * (0.48 + hi * 0.08));
+      const hillC = calm ? land.hills[hi] : mixRgb(mixRgb(sky.land, [28, 34, 22], hp.darkMix), NIGHT_INK, night * (0.48 + hi * 0.08));
 
       ctx.save();
-      ctx.fillStyle = rgba(hillC, hp.alpha);
+      ctx.fillStyle = rgba(hillC, calm ? 1 : hp.alpha);
       ctx.strokeStyle = rgba(hexToRgb(INK_DEFAULT), 0.55 + hi * 0.18);
       ctx.lineWidth = 1.6 + hi * 0.4;
       ctx.beginPath();
@@ -1309,11 +1429,10 @@
       }
       ctx.lineTo(width + 20, height + 10);
       ctx.closePath();
-      ctx.fill();
-      if (!calm) ctx.stroke();
+      if (calm) cellRidge(ctx, hillPts, width, height); else { ctx.fill(); ctx.stroke(); }
 
       // Árboles en silueta: posición y altura evaluadas estrictamente en coordenadas de mundo (wx)
-      const treeC = mixRgb(hillC, NIGHT_INK, 0.32 + hi * 0.08 + (calm ? night * 0.5 : 0));
+      const treeC = calm ? land.trees[hi] : mixRgb(hillC, NIGHT_INK, 0.32 + hi * 0.08);
       ctx.fillStyle = rgba(treeC);
       const spacing = Math.round((dense ? 22 : 38) * hp.treeScale);
       const startI = Math.floor(hillShift / spacing) - 2;
@@ -1326,7 +1445,17 @@
         const gy = ridgeY(wx, hp, valleyBase);
         if (gy > hp.base - 10) continue; // no plantar en el cauce del valle (invariante en mundo)
         const th = ((dense ? 40 : 26) + hash * 26) * hp.treeScale;
-        const windSway = calm ? 0 : Math.sin(time * 0.0018 + i * 0.7) * (1.0 * hp.treeScale);
+        const windSway = Math.sin(time * 0.0018 + i * 0.7) * (1.0 * hp.treeScale);
+        if (calm) { // pino o árbol redondo con tronco de una celda (más fino, la copa quedaba flotando)
+          const X = snapPixel(sx), Y = snapPixel(gy);
+          if (dense || hash > 0.7) {
+            for (let y = 0; y < th; y += 3) { const w = snapPixel((th - y) * 0.28); ctx.fillRect(X - w, Y - y, w * 2 + 3, 3); }
+          } else {
+            ctx.fillRect(X, Y - th * 0.5, 3, th * 0.5 + 3);
+            cellEllipse(ctx, X + 1.5, gy - th * 0.62, th * 0.32, th * 0.32);
+          }
+          continue;
+        }
         if (dense || hash > 0.7) {
           ctx.beginPath();
           ctx.moveTo(sx + windSway, gy - th);
@@ -1385,17 +1514,25 @@
     }
 
     // ---- 9. Velo atmosférico (dorado al atardecer, azulado de noche)
-    if (dusk > 0.01) {
+    if (!calm && dusk > 0.01) {
       ctx.fillStyle = `rgba(255, 165, 85, ${dusk * 0.07})`;
       ctx.fillRect(0, 0, width, height);
     }
-    if (night > 0) {
+    if (!calm && night > 0) {
       ctx.fillStyle = `rgba(14, 20, 52, ${night * 0.18})`;
       ctx.fillRect(0, 0, width, height);
     }
 
     journey.last = { t, night, dusk };
     return journey.last;
+  }
+
+  // Luz de la hora: por cuánto se multiplica cada color
+  function tintColor(L, strength) {
+    const warm = smoothstep(0.05, 0.48, L.t) * (1 - L.night);
+    let c = mixRgb([255, 255, 255], [255, 208, 178], warm * 0.62);
+    c = mixRgb(c, [118, 132, 196], L.night * 0.75);
+    return mixRgb([255, 255, 255], c, strength);
   }
 
   /**
@@ -1405,34 +1542,12 @@
   function renderTimeOfDayTint(ctx, width = 960, height = 540, strength = 1) {
     const L = journey.last;
     if (!L) return;
-    const warm = smoothstep(0.05, 0.48, L.t) * (1 - L.night);
-    let c = mixRgb([255, 255, 255], [255, 208, 178], warm * 0.62);
-    c = mixRgb(c, [118, 132, 196], L.night * 0.75);
-    c = mixRgb([255, 255, 255], c, strength);
+    const c = tintColor(L, strength);
     if (c[0] > 254 && c[2] > 254) return;
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = rgba(c);
     ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-  }
-
-  /**
-   * Aire entre el paisaje y el plano de juego (pixel art, lo llama world.js después del fondo):
-   * aclara y enfría la tierra lejana para que plataformas y personajes, cálidos y con contorno,
-   * se despeguen. El cielo alto queda como está. En las grutas no se usa.
-   */
-  function renderDepthVeil(ctx, width = 960, height = 540) {
-    const L = journey.last;
-    if (!L) return;
-    ctx.save();
-    const sky = skyAt(L.t);
-    calmSky(sky, L.t);
-    let air = mixRgb(mixRgb(sky.hor, sky.top, 0.42), [196, 158, 190], 0.45);
-    air = mixRgb(air, [150, 116, 176], smoothstep(0.2, 0.55, L.t) * 0.75);
-    air = mixRgb(air, [84, 104, 172], L.night);
-    const k = 1 - L.night * 0.05;
-    fillRows(ctx, 171, height, width, [[0, air, 0], [0.4, air, 0.4 * k], [0.75, air, 0.6 * k], [1, air, 0.6 * k]]);
     ctx.restore();
   }
 
@@ -1606,7 +1721,6 @@
     drawParchmentTexture,
     renderSunsetJourney,
     renderTimeOfDayTint,
-    renderDepthVeil,
     getJourneyProgress,
     renderBiomeBackground
   };

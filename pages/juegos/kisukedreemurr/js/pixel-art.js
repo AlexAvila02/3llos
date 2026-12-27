@@ -21,6 +21,8 @@
  *      PixelArt.sprite(ctx, x, y, w, h, dibujar, dueño) (acabado de sprite para una figura; con
  *        `dueño` su dibujo se rehace cada dos cuadros y en el otro solo se mueve) ·
  *      PixelArt.stamp(ctx, x, y, filas, colores) (píxeles exactos: caras) ·
+ *      PixelArt.tone(r, g, b) · PixelArt.toneGap(a, b) (en qué tono de la paleta cae un color y
+ *        distancia entre dos tonos) · PixelArt.source('#hex') (qué color dibujar para que salga ese tono) ·
  *      PixelArt.terrain(canvas) (plataforma ya pintada → celdas con contorno, luz y sombra)
  */
 (function () {
@@ -101,6 +103,45 @@
       lutA[o] = rgb[a][0]; lutA[o + 1] = rgb[a][1]; lutA[o + 2] = rgb[a][2]; lutA[o + 3] = 255;
       lutB[o] = rgb[bi][0]; lutB[o + 1] = rgb[bi][1]; lutB[o + 2] = rgb[bi][2]; lutB[o + 3] = mix * 255;
     }
+  }
+
+  // Tono de la paleta (0xRRGGBB) en que termina un color ya dibujado
+  function tone(r, g, b) {
+    if (!lutA) return 0;
+    const o = ((LUT_Q[Math.round(g)] * LUT_N + LUT_Q[Math.round(b)]) * LUT_N + LUT_Q[Math.round(r)]) * 4;
+    return (lutA[o] << 16) | (lutA[o + 1] << 8) | lutA[o + 2];
+  }
+  const toneLab = new Map();
+  function labOf(c) {
+    if (!toneLab.has(c)) toneLab.set(c, oklab(c >> 16, (c >> 8) & 255, c & 255));
+    return toneLab.get(c);
+  }
+  function toneGap(a, b) {
+    const p = labOf(a), q = labOf(b);
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  }
+
+  // Al revés que tone(): color [r, g, b] que hay que dibujar para que en pantalla salga exactamente
+  // ese tono de la paleta. Es el centro de su zona de la tabla, lejos del límite con otros tonos.
+  const sources = new Map();
+  function source(hex) {
+    const id = parseInt(hex.slice(1), 16);
+    if (sources.has(id) || !lutA) return sources.get(id) || [id >> 16, (id >> 8) & 255, id & 255];
+    const up = (i) => Math.pow(i / (LUT_N - 1), LUT_G) * 255, sum = [0, 0, 0], cells = [];
+    for (let o = 0, n = LUT_N ** 3; o < n; o++) {
+      if (((lutA[o * 4] << 16) | (lutA[o * 4 + 1] << 8) | lutA[o * 4 + 2]) !== id) continue;
+      const c = [o % LUT_N, Math.floor(o / (LUT_N * LUT_N)), Math.floor(o / LUT_N) % LUT_N]; // r, g, b
+      cells.push(c);
+      for (let i = 0; i < 3; i++) sum[i] += c[i];
+    }
+    let best = null, far = Infinity;
+    for (const c of cells) {
+      const d = Math.hypot(...c.map((v, i) => v - sum[i] / cells.length));
+      if (d < far) { far = d; best = c; }
+    }
+    const out = best ? best.map(up) : [id >> 16, (id >> 8) & 255, id & 255];
+    sources.set(id, out);
+    return out;
   }
 
   // ------------------------------------------------------------------ WebGL
@@ -505,7 +546,7 @@
       } else if (F(x - 1, y) || F(x + 1, y) || F(x, y - 1) || F(x, y + 1)) {
         out[q] = INK[0]; out[q + 1] = INK[1]; out[q + 2] = INK[2]; out[q + 3] = 255;
       } else if (F(x - 1, y - 3) || F(x - 1, y - 4)) {
-        out[q] = 24; out[q + 1] = 14; out[q + 2] = 34; out[q + 3] = 96;
+        out[q] = 20; out[q + 1] = 20; out[q + 2] = 80; out[q + 3] = 128; // violeta: con marrón salía verdosa o celeste según el fondo
       }
     }
     const small = document.createElement('canvas');
@@ -660,6 +701,9 @@
     stamp,
     terrain,
     eyes,
+    tone,
+    toneGap,
+    source,
     resized() { fitted = false; }, // la ventana cambió de tamaño (js/fullscreen.js)
     useFont: installText, // letra de píxeles para otro lienzo (el mapa)
     setEnabled(on) {
@@ -667,7 +711,7 @@
       try { window.localStorage.setItem(KEY, on ? 'pixel' : 'clasico'); } catch (e) { /* sin almacenamiento */ }
       apply();
     },
-    _setPalette(p) { buildLut(p); uploadLut(); },
+    _setPalette(p) { buildLut(p); sources.clear(); uploadLut(); },
     _present: present,
     _lab: (r, g, b) => grade(oklab(r, g, b))
   };
