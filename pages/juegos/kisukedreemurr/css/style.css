@@ -304,6 +304,20 @@ body {
   pointer-events: none;
 }
 
+/* Versión: sobre el menú y la partida, debajo de las ventanas (z-index 100) */
+.game-version {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  color: #fff2d0;
+  opacity: 0.75;
+  text-shadow: 1px 1px 0 #1e120e, -1px 1px 0 #1e120e, 1px -1px 0 #1e120e, -1px -1px 0 #1e120e;
+  pointer-events: none;
+}
+
 .title-container {
   text-align: center;
   margin-bottom: 16px;
