@@ -243,6 +243,11 @@
       const e = es[i];
       if (!e || e.alive === false) continue;
       if (!overlapX(e.x, e.width, pl.x, PW) || e.y + e.height <= top || e.y + e.height > pl.base + 2) continue;
+      if (e.heavy) {   // demasiado pesado: el pilar lo golpea y se hunde
+        if (e._earthHit !== pl.id) { e._earthHit = pl.id; e.takeDamage(12); }
+        pl.state = 3;
+        continue;
+      }
       e.y = top - e.height;
       if (e._earthHit !== pl.id) {
         e._earthHit = pl.id;

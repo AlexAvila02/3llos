@@ -67,6 +67,8 @@
     if (wp && wp.isActive && wp.isActive()) rate = 0.45 + 1.1 * (wp.getPower ? wp.getPower() : 0.5);
     const wc = window.WaterControl;
     if (wc && ((wc.isHolding && wc.isHolding()) || (wc.isGuiding && wc.isGuiding())) && rate < 1) rate = 1;
+    const gl = window.WindGlide;
+    if (gl && gl.isGliding() && rate < 0.8) rate = 0.8;      // planear gasta poco
     return rate;
   }
   function powerInUse() { return drainRate() > 0; }

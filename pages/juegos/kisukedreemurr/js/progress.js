@@ -30,6 +30,7 @@
     tierra: 'ruben_tierra_v1',                    // earth-power.js
     recuerdos: 'ruben_recuerdos_v1',              // memories.js
     cartas: 'ruben_cartas_v1',                    // flashbacks.js: recuerdos de cartas ya vistos
+    viento: 'ruben_viento_v1',                    // wind-glide.js (planeo) y boss-terron.js (jefe vencido)
     tarjetas: 'ruben_tarjetas_elemento_v1'        // element-card.js
   });
 

@@ -965,7 +965,7 @@
         for (const e of game.enemies) {
           if (!e || !e.alive) continue;
           // Atrapado por el viento o mareado: no lastima a nadie
-          if (e.__wind || e.netFx) continue;
+          if (e.__wind || e.netFx || (e.real || e).harmless) continue;
           if (MP.mode === 'host' && !e._mpTgt) continue; // ya lo resolvió enemy.update
           if (overlap(e, p)) {
             const kd = Math.sign((p.x + p.width / 2) - (e.x + e.width / 2)) || 1;

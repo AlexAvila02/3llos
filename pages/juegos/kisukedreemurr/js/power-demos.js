@@ -209,6 +209,29 @@
         if (EP && EP.drawPillar) for (const p of [s.a, s.b]) if (p.state) EP.drawPillar(c, p, CAM);
       },
       draw() {}
+    },
+
+    // Se tira de una piedra, abre la bufanda y pasa planeando sobre el escarabajo
+    glide: {
+      loop: 250,
+      start(s) {
+        s.r = ruben(20); s.r.y = 69 - 38; s.foe = beetle(136); s.vy = 0; s.open = 0;
+        s.plats = [ground(), { x: -20, y: 69, w: 92, h: 20, type: 'ruins' }];
+      },
+      step(s, t) {
+        const r = s.r, floor = r.x + 12 < 74 ? 69 : FLOOR;
+        const air = r.y + 38 < floor - 0.5;
+        const hold = air && t > 50;
+        s.active = hold ? 0 : -1;
+        s.open += ((hold ? 1 : 0) - s.open) * 0.2;
+        r.vx = t > 24 && t < 200 ? (air ? 2.1 : 1.8) : r.vx * 0.7;
+        r.x += r.vx;
+        s.vy = air ? (hold ? (r.x < 160 ? 0.2 : 0.7) : s.vy + 0.1) : 0;
+        r.y = Math.min(floor - 38, r.y + s.vy);
+        r.vy = s.vy; r.isGrounded = !air;
+        s.foe.animT += 0.12; s.foe.x -= 0.15;
+      },
+      draw(s, c) { if (window.WindGlide) window.WindGlide.drawSail(c, s.r, CAM, s.open, s.t); }
     }
   };
 

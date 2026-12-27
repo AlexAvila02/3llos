@@ -529,6 +529,64 @@
         glow(c, lx, ly + 9, 81, s.t, 1.5);
         box(c, '#ffd676', lx - 6, ly, 12, 18); box(c, INK, lx - 9, ly - 3, 18, 3, 0); box(c, INK, lx - 9, ly + 18, 18, 3, 0);
       }
+    },
+
+    // Carta del Barrizal (camino del Maestro del Viento): el barro seco, mojado, se vuela
+    terron: {
+      title: 'Guerra de barro', biome: 'bosque', hour: 0.15,
+      lines: [
+        [null, 'Una siesta en el barrizal. Ruben había perdido la guerra de barro, y el barro ya se le había secado.', 170],
+        ['Ruben', '«¡No sale! ¡Soplá más fuerte!»', 170],
+        ['Angelo', '«Así, seco, no se mueve. Al barro primero hay que ablandarlo.»', 210],
+        ['Angelo', '«Y ahora sí...»', 170],
+        ['Ruben', '«¡Otra vez! ¡Otra vez!»', 170]
+      ],
+      start(s) {
+        s.a.x = 330; s.r.x = 560; s.r.p.facing = -1;
+        // Pegotes sobre Ruben (dx, dy desde los pies, radio)
+        s.mud = [[-12, -9, 6], [9, -12, 6], [-6, -24, 9], [12, -27, 6], [15, -48, 6], [0, -63, 9]].map(([dx, dy, r]) => ({ dx, dy, r, off: 0, x: 0, y: 0, vx: 0, vy: 0 }));
+        s.wet = 0; s.pour = 0;
+        s.wind = { hx: 0, hy: 0, facing: 1, rel: 0.04, power: 0, reach: 0, flow: 0 };
+      },
+      step(s, line, lt) {
+        const { a, r, wind: w } = s;
+        const blow = (line === 1 || line === 3) && lt > 25 && lt < 120;
+        w.power += ((blow ? 0.95 : 0) - w.power) * 0.1; w.reach = 330 * w.power; w.flow -= 1.6 * (0.6 + w.power);
+        const p = hand(a, w.rel); w.hx = p.x; w.hy = p.y;
+        a.p.setArmPose('wind', w.power, w.rel);
+        if (blow && lt === 27) kit('noiseHit', 'pink', { freq: 260, freqTo: 900, sweep: 1, peak: 0.18, attack: 0.25, release: 1.8, stopAt: 2 });
+        // El baldazo
+        s.pour = line === 2 && lt > 70 && lt < 130 ? (lt - 70) / 60 : 0;
+        s.wet += ((line > 2 || (line === 2 && lt > 100) ? 1 : 0) - s.wet) * 0.1;
+        if (line === 2 && lt === 100) kit('noiseHit', 'pink', { type: 'lowpass', freq: 1200, freqTo: 400, sweep: 0.4, peak: 0.25, attack: 0.01, release: 0.6, stopAt: 0.7 });
+        s.mud.forEach((m, i) => {
+          if (!m.off && (line > 3 || (line === 3 && lt > 45 + i * 9))) {
+            m.off = 1; m.x = r.x + m.dx; m.y = r.y + m.dy; m.vx = 5 + i % 3; m.vy = -3 - (i % 2) * 2;
+          }
+          if (m.off) { m.x += m.vx; m.y += m.vy; m.vy += 0.16; }
+        });
+        if (line === 4 && lt % 34 === 10 && lt < 150) { hop(r); if (lt > 40) hop(a, 4.5); }
+      },
+      back(s, c) {
+        // Charcos de barro
+        for (const [x, w] of [[90, 150], [690, 210]]) shape(c, '#6e4f34', [[x, FLOOR + 3], [x + 18, FLOOR - 6], [x + w - 21, FLOOR - 6], [x + w, FLOOR + 3]], 3);
+      },
+      front(s, c) {
+        const r = s.r, col = s.wet > 0.5 ? '#5e4029' : '#94704a';
+        for (const m of s.mud) {
+          const x = snap(m.off ? m.x : r.x + m.dx), y = snap(m.off ? m.y : r.y + m.dy);
+          if (x > W + 20 || y > FLOOR) continue;
+          disc(c, INK, x, y, m.r + 3); disc(c, col, x, y, m.r);
+        }
+        // Agua que cae en arco desde las manos de Angelo
+        if (s.pour) for (let i = 0; i < 16; i++) {
+          const k = Math.min(1, s.pour * 1.8 - i * 0.05);
+          if (k <= 0 || k >= 1) continue;
+          const x = s.a.x + 40 + k * (r.x - s.a.x - 40), y = FLOOR - 60 - Math.sin(k * Math.PI) * 90 + (i % 4) * 6;
+          disc(c, INK, snap(x), snap(y), 9); disc(c, '#8fd6ee', snap(x), snap(y), 6);
+        }
+        if (s.wind.power > 0.03 && window.WindPull) window.WindPull.drawBand(c, CAM, s.wind, 'bosque', s.t);
+      }
     }
   };
 

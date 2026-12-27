@@ -104,6 +104,16 @@
         aimKey(pad)
       ],
       touch: [{ keys: ['TIERRA'], label: 'Levantar' }, dragHint]
+    },
+    {
+      id: 'glide',
+      memory: 'glide',
+      title: 'Planeo',
+      desc: 'Ya en el aire, volvé a apretar saltar y no lo sueltes.',
+      accent: '#d9a634',
+      learned: () => !!(window.WindGlide && window.WindGlide.isLearned()),
+      keys: (pad) => [{ verb: 'Mantener', keys: [pad ? 'A' : keyOf('jump', 'Espacio')], label: 'Planear' }],
+      touch: [{ verb: 'Mantener', keys: ['SALTAR'], label: 'Planear' }]
     }
   ];
 

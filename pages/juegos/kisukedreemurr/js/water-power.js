@@ -118,6 +118,7 @@
     const WP = window.WindPull;
     // Invitado del multijugador: el enemigo es del anfitrión; él lo aturde y lo empuja
     if (e.netWet) e.netWet(vx, vy);
+    else if (e.onWater) e.onWater(vx, vy);   // jefes: reaccionan a su manera (boss-terron.js)
     else if (WP && WP.stun) WP.stun(e, STUN_WATER, vx, vy);
     else if ('knockbackVx' in e) e.knockbackVx = vx;
     e.__wetT = ws.t;

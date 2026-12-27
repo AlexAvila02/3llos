@@ -577,7 +577,7 @@
       syncSelf(p);
       // (invitado: el anfitrión aplica este viento a sus enemigos y manda dónde quedaron)
       for (const e of guest ? [] : g.enemies) {
-        if (!e || !e.alive || isCaught(e)) continue;
+        if (!e || !e.alive || e.heavy || isCaught(e)) continue;   // heavy: los jefes calculan su propio viento
         const u = bandU(p, e.x + e.width / 2, e.y + e.height / 2);
         if (u < 0) continue;
         // Jalar: atrapa a los insectos · Soplar: los empuja lejos
@@ -612,7 +612,7 @@
       if (!liveSrc(src)) continue;
       if (!src.caught) src.caught = [];
       for (const e of g.enemies) {
-        if (!e || !e.alive || isCaught(e)) continue;
+        if (!e || !e.alive || e.heavy || isCaught(e)) continue;
         const hit = forceFrom(src, e.x + e.width / 2, e.y + e.height / 2, 0);
         if (hit.f <= 0) continue;
         if (src.mode === 'push') pushStep(e, src, hit.u);
@@ -876,7 +876,7 @@
     // Aturde a un enemigo N cuadros (sin IA ni daño por contacto, estrellitas) con un
     // empujón opcional (vx, vy) que respeta las plataformas. Lo usa el agua (water.js).
     stun: (e, frames, vx = 0, vy = 0) => {
-      if (!e || !e.alive) return;
+      if (!e || !e.alive || e.heavy) return;
       if (e.__wind && e.__wind.by) {
         const list = e.__wind.by.caught;
         const ci = list.indexOf(e);

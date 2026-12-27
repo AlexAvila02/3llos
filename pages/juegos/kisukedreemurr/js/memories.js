@@ -42,6 +42,15 @@
         'Otro recuerdo: las canteras. Papá le muestra a Angelo una veta; Ruben apila piedritas.',
         '«La tierra no se mueve, hijo: se sostiene. Hay que pedirle permiso dos veces.»'
       ]
+    },
+    {
+      id: 'glide',
+      title: 'Recuerdo del Viento',
+      learned: () => !!(window.WindGlide && window.WindGlide.isLearned()),
+      lines: [
+        'Otro recuerdo: una loma y una cometa. Ruben sostiene el hilo con las dos manos; Angelo corre.',
+        '«¡No la sueltes! Si algún día te caés, abrí los brazos: el viento también te va a sostener.»'
+      ]
     }
   ];
 
