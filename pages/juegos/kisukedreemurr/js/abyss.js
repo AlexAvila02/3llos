@@ -31,6 +31,20 @@
   const ruin = (x, y, w, h = 22) => ({ x, y, w, h, type: 'ruins' });
   const crawler = (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol);
   const stone = (x, top) => new ThrowableDebris(x, top - 18);
+  // Fila de polillas para cruzar casi toda la gruta rebotando con el tajo hacia abajo (pedido
+  // del usuario, 26/12). No persiguen a Ruben (detectionRadius 0): se mecen juntas y, si las
+  // golpean, vuelven a su lugar. Con el arma básica aguantan dos golpes: se puede reintentar.
+  // Un rebote a toda velocidad cubre unos 170 px; van cada 115 para poder corregir.
+  const mothRow = () => {
+    const row = [[235, 345], [335, 308], [440, 270], [555, 235]];  // subida suave desde el piso
+    for (let x = 670; x <= 1990; x += 115) row.push([x, 205]);     // tramo parejo hasta el túnel
+    return row.map(([x, y]) => {
+      const m = new FlyingShadeEnemy(x, y);
+      m.detectionRadius = 0;
+      m.angle = x * 0.004;                                         // mecida en ola, no cada una por su lado
+      return m;
+    });
+  };
   // Túnel de vuelta (borde derecho). targetRoom/X/Y se completan al entrar (onRoomLoad)
   const tunnel = (w) => ({ x: w - 40, y: 340, w: 40, h: 120, targetRoom: 0, targetX: 80, targetY: 410, abyssReturn: true });
 
@@ -57,7 +71,7 @@
       {
         x: 230, y: 415,
         speaker: 'Nota de Angelo',
-        text: '«Si caíste hasta acá, no estás solo... ni a salvo. Al fondo de la gruta hay un túnel que sube. — A.»'
+        text: '«Si caíste hasta acá, no estás solo... ni a salvo. Las polillas vuelan en fila: saltá y pegales hacia abajo, y vas a cruzar sin pisar el suelo. Al fondo hay un túnel que sube. — A.»'
       }
     ],
     collectibles: [
@@ -79,14 +93,7 @@
       crawler(1710, 460, 140),
       crawler(1890, 460, 120),
       crawler(1950, 460, 120),
-      new FlyingShadeEnemy(640, 200),
-      new FlyingShadeEnemy(700, 235),
-      new FlyingShadeEnemy(1120, 170),
-      new FlyingShadeEnemy(1180, 205),
-      new FlyingShadeEnemy(1600, 210),
-      new FlyingShadeEnemy(1660, 175),
-      new FlyingShadeEnemy(1900, 180),
-      new FlyingShadeEnemy(1960, 215)
+      ...mothRow()
     ],
     spawnDebris: () => [stone(150, 460), stone(900, 460), stone(1560, 350)]
   });
