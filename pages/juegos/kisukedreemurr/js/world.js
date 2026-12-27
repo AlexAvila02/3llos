@@ -142,16 +142,8 @@ class World {
       ],
       tablets: [
         {
-          x: 140,
-          y: 415,
-          speaker: "Nota de Angelo",
-          text: "«Ruben: si leés esto, no me esperes en casa. Seguí el camino viejo hacia el bosque para buscar reconocimiento y levantar a nuestro pueblo. — A.»"
-        },
-        {
-          x: 520,
-          y: 245,
-          speaker: "Nota de Angelo",
-          text: "«Las piedras del viejo muro se desprenden. Papá decía que el reino se defendía con ingenio, no solo con espada. Agarrá piedras y lanzalas (K / clic der. / B). — A.»"
+          x: 150, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+          text: '«Las piedras del viejo muro se desprenden. Agarrá una y lanzala (K / clic der. / B).»'
         }
       ],
       exits: [
@@ -195,12 +187,8 @@ class World {
       ],
       tablets: [
         {
-          x: 350,
-          y: 415,
-          style: 'aire', // pergamino azul transparente (recuerdo del aire)
-          speaker: "Nota de Angelo",
-          text: "«Encontré la llave del Portón Norte, pero la dejé en lo alto del molino, donde solo alguien que salte bien alto puede llegar. Buscala arriba hacia el oeste. Si te plantás firme, mantené Abajo + F (o L2) para jalar el aire y atraer a las criaturas hacia vos. — A.»",
-          corta: '«La llave del Portón Norte está en lo alto del molino, al oeste. Para jalar el aire, plantate y mantené Abajo + F (o L2). — A.»'
+          x: 350, y: 415, letter: 'viento', style: 'aire', speaker: 'Carta de Angelo',
+          text: '«Ruben: no me esperes en casa. Salí a buscar la forma de levantar a nuestro pueblo. La llave de este portón la dejé arriba, en lo alto del molino. Del otro lado empieza el bosque: seguí mi rastro hasta el claro de las luciérnagas. — A.»'
         }
       ],
       exits: [
@@ -221,7 +209,7 @@ class World {
       },
       spawnEnemies: () => [
         new CrawlerEnemy(780, 436, 120),
-        new FlyingShadeEnemy(480, 240),
+        new FlyingShadeEnemy(680, 240),
         new FlyingShadeEnemy(890, 200)
       ],
       spawnDebris: () => [
@@ -251,15 +239,6 @@ class World {
         { x: 420, y: 300, w: 110, h: 20, type: 'ruins' },
         { x: 620, y: 220, w: 120, h: 20, type: 'ruins' },
         { x: 840, y: 160, w: 180, h: 24, type: 'ruins' }
-      ],
-      tablets: [
-        {
-          x: 940,
-          y: 115,
-          speaker: "Carta Sellada de Angelo",
-          text: "«Hermano Ruben: esta llave abre el Portón Norte. Si lograste subir hasta aquí, confío plenamente en vos. No me detendré hasta levantar nuestro reino. Te espero más adelante. — A.»",
-          corta: '«Esta llave abre el Portón Norte. Si llegaste hasta acá, confío en vos. Te espero más adelante. — A.»'
-        }
       ],
       exits: [
         // Caer por el hueco del suelo → baja por el hueco de las copas de la sala 1
@@ -299,15 +278,6 @@ class World {
         { x: 260, y: 360, w: 160, h: 22, type: 'ruins' },
         { x: 520, y: 280, w: 220, h: 24, type: 'ruins' },
         { x: 840, y: 350, w: 180, h: 22, type: 'ruins' }
-      ],
-      tablets: [
-        {
-          x: 610,
-          y: 235,
-          speaker: "Rastro Reciente de Angelo",
-          text: "«¡Ruben, atravesaste el Portón Norte! El Bosque de los Susurros es espeso y la niebla arrecia, pero sé que estás cerca. Mantené la espada en alto. Pronto nos reuniremos. — A.»",
-          corta: '«¡Atravesaste el Portón Norte! El bosque es espeso, pero sé que estás cerca. Mantené la espada en alto. — A.»'
-        }
       ],
       exits: [
         // Pegada al borde: se sale caminando (o saltando) hacia la izquierda, como en las demás salas
@@ -386,6 +356,32 @@ class World {
       }
     }
     return false;
+  }
+
+  // Cartel de madera con poste o losa grabada: ayudas del camino, no guardan la partida
+  renderSign(ctx, style, sx, sy, ink) {
+    const wood = style === 'cartel';
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    if (wood) {
+      ctx.fillStyle = '#6b4327';
+      ctx.fillRect(sx + 8, sy + 18, 6, 27);
+      ctx.strokeRect(sx + 8, sy + 18, 6, 27);
+    }
+    ctx.fillStyle = wood ? '#b98549' : '#a39a94';
+    ctx.beginPath();
+    if (wood) ctx.rect(sx - 7, sy, 36, 21);
+    else ctx.roundRect(sx - 4, sy + 9, 30, 36, [12, 12, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+    // Renglones
+    ctx.fillStyle = wood ? '#5a3821' : '#5f5757';
+    const y0 = wood ? sy + 6 : sy + 20;
+    ctx.fillRect(sx + (wood ? -1 : 2), y0, wood ? 24 : 18, 3);
+    ctx.fillRect(sx + (wood ? -1 : 2), y0 + 6, wood ? 15 : 12, 3);
+    ctx.restore();
   }
 
   render(ctx, camera) {
@@ -489,10 +485,11 @@ class World {
       }
     }
 
-    // 3. Dibujar Notas dejadas por Angelo (Pergaminos con sello lacrado)
+    // 3. Cartas de Angelo (pergaminos con sello lacrado: guardan la partida), carteles e inscripciones
     for (const tab of room.tablets) {
       const sx = tab.x - camera.x;
       const sy = tab.y - camera.y;
+      if (tab.style === 'cartel' || tab.style === 'inscripcion') { this.renderSign(ctx, tab.style, sx, sy, OUT); continue; }
 
       ctx.save();
       // Pergamino del aire: azul celeste translúcido, como el aire

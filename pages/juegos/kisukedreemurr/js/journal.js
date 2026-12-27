@@ -926,7 +926,7 @@
           <div class="journal-tabs" role="tablist">
             <button class="journal-tab" type="button" data-tab="items" id="journal-tab-items">OBJETOS</button>
             <button class="journal-tab" type="button" data-tab="stats" id="journal-tab-stats">ESTADÍSTICAS</button>
-            <button class="journal-tab" type="button" data-tab="notes" id="journal-tab-notes">NOTAS DE ANGELO</button>
+            <button class="journal-tab" type="button" data-tab="notes" id="journal-tab-notes">CARTAS DE ANGELO</button>
           </div>
           <div class="journal-page" data-page="items">
             <div class="journal-items-grid" id="journal-items-grid"></div>
@@ -1086,7 +1086,7 @@
       box.innerHTML = '';
       this.splashCanvas = null;
       if (!id || !this.ownsItem(id)) {
-        box.appendChild(el('p', 'journal-detail-desc', 'Las notas de Angelo dan pistas de dónde buscar.'));
+        box.appendChild(el('p', 'journal-detail-desc', 'Las cartas de Angelo dan pistas de dónde buscar.'));
         return;
       }
       const info = ITEMS[id];
@@ -1245,13 +1245,16 @@
       this.game.world.rooms.forEach((room, rid) => {
         if (!room || !room.tablets) return;
         room.tablets.forEach((tab, i) => {
-          total++;
-          if (this.save.notes[`${rid}:${i}`]) { found++; entries.push({ room, tab }); }
+          // Cuentan las cartas; las inscripciones leídas también se listan; los carteles no
+          if (tab.letter) total++;
+          if (tab.style === 'cartel' || !this.save.notes[`${rid}:${i}`]) return;
+          if (tab.letter) found++;
+          entries.push({ room, tab });
         });
       });
-      list.appendChild(el('div', 'journal-notes-count', `Notas encontradas: ${found} de ${total}`));
+      list.appendChild(el('div', 'journal-notes-count', `Cartas encontradas: ${found} de ${total}`));
       if (!entries.length) {
-        list.appendChild(el('p', 'journal-notes-empty', 'Todavía no leíste ninguna nota. Acercate a los pergaminos y pulsá Arriba (↑) para leerlos.'));
+        list.appendChild(el('p', 'journal-notes-empty', 'Todavía no leíste ninguna carta. Acercate a los pergaminos y pulsá Arriba (↑) para leerlos.'));
       }
       for (const { room, tab } of entries) {
         const card = el('article', 'journal-note');

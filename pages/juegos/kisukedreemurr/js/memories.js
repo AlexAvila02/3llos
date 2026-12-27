@@ -2,7 +2,7 @@
  * Recuerdos de Ruben - Ruben: En Busca de Angelo (Claude)
  *
  * Lore (docs/LORE.md → "Elementos, recuerdos y maestros"): Ruben perdió la memoria. Cada vez
- * que aprende un elemento (por una carta de Angelo o con un maestro) recupera un pedazo de
+ * que aprende un elemento con un maestro recupera un pedazo de
  * su pasado, y es ese recuerdo el que le devuelve el poder.
  *
  * Cuando un poder pasa a estar aprendido y su recuerdo todavía no se vio, se espera a que se
@@ -10,6 +10,7 @@
  * pantalla y dos líneas CORTAS en el cuadro de diálogo, que avanzan solas (o con Interactuar).
  * NO bloquea el juego (Ruben se sigue moviendo, igual que en la escena de las macetas).
  *
+ * El recuerdo del viento es el flashback de la primera carta (flashbacks.js).
  * Para sumar un elemento nuevo: una entrada en MEMORIES con `learned()` y `lines`.
  * Guardado: Progress 'recuerdos' (ids ya vistos). "Reiniciar juego" lo borra.
  *
@@ -24,15 +25,6 @@
   const lineFrames = (text) => 80 + text.length * 1.5;
 
   const MEMORIES = [
-    {
-      id: 'wind',
-      title: 'Recuerdo del Viento',
-      learned: () => !!(window.WindPull && window.WindPull.isUnlocked && window.WindPull.isUnlocked()),
-      lines: [
-        'El papel azul tiembla y algo vuelve: Angelo, más joven, agita la mano frente a su cara.',
-        '«¿Lo sentís? El aire nos rodea a todos. No lo empujes, Ruben... llamalo.»'
-      ]
-    },
     {
       id: 'water',
       title: 'Recuerdo del Agua',

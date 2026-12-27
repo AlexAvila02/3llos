@@ -46,15 +46,8 @@
     ],
     tablets: [
       {
-        x: 300, y: 415,
-        speaker: 'Inscripción en la pared',
+        x: 300, y: 415, style: 'inscripcion', speaker: 'Inscripción en la pared',
         text: '«Galería de los Estandartes. Cada bandera es una familia que juró proteger el reino. Mientras una siga en pie, el reino no ha caído.»'
-      },
-      {
-        x: 1690, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Nuestra bandera sigue colgada: la roja con la torre. Papá decía que la torre del este fue lo primero que se construyó y lo último que se rindió. Ahí voy. Cuidado con los fosos: el piso se hundió hasta las grutas. — A.»',
-        corta: '«La torre del este fue lo primero que se construyó y lo último que se rindió. Ahí voy. Cuidado con los fosos. — A.»'
       }
     ],
     collectibles: [
@@ -96,9 +89,8 @@
     ],
     tablets: [
       {
-        x: 150, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«La escalera de la torre se derrumbó hace años. Para subir hay que ir de piso en piso por los huecos del techo: trepá hasta la viga y saltá con todo. — A.»'
+        x: 110, y: 415, letter: 'torre', speaker: 'Carta de Angelo',
+        text: '«La escalera se derrumbó: ahora se sube por los huecos del techo, de viga en viga. Desde la cima vi humo al este, en las canteras. Alguien vive ahí, y voy a averiguar quién. Te dejé mi catalejo en la almena más alta. — A.»'
       }
     ],
     collectibles: [
@@ -111,7 +103,7 @@
         hint: { dir: 'up', x: 900, w: 130 } }
     ],
     spawnEnemies: () => [
-      crawler(330, 460, 120),
+      crawler(470, 460, 110),
       shade(700, 210),
       scorpion(1000, 460, 100),
       shade(1120, 230)
@@ -140,13 +132,6 @@
       // Restos de los peldaños hacia el hueco
       ruin(680, 230, 120), ruin(880, 190, 100),
       ruin(1060, 140, 150)               // viga bajo el hueco del techo
-    ],
-    tablets: [
-      {
-        x: 760, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Acá arriba anidan las polillas de la guardia. Si te rodean, jalá el aire y mareálas. Falta poco para la cima. — A.»'
-      }
     ],
     collectibles: [
       { item: 'emblema', x: 530, y: 104 }
@@ -186,14 +171,6 @@
       ruin(740, 210, 120),
       ruin(960, 140, 120),               // almena más alta (catalejo)
       ruin(1150, 320, 150)
-    ],
-    tablets: [
-      {
-        x: 1260, y: 415,
-        speaker: 'Carta de Angelo',
-        text: '«Ruben: desde la cima se ve todo el reino. Papá subía acá a mirar los caminos. Al este, más allá de las murallas, sale humo de las canteras: alguien sigue viviendo ahí. Voy a averiguar quién. Te dejo mi catalejo en la almena más alta, para que veas lo que yo vi. — A.»',
-        corta: '«Al este sale humo de las canteras: alguien vive ahí. Voy a averiguar quién. Te dejo mi catalejo en la almena más alta. — A.»'
-      }
     ],
     collectibles: [
       { item: 'catalejo', x: 1020, y: 104 },

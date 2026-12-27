@@ -2,16 +2,23 @@
  * Partida guardada - Ruben: En Busca de Angelo (Claude)
  * Botones de la pantalla de inicio: NUEVA PARTIDA · CONTINUAR · OPCIONES.
  *
- * Guarda en Progress 'partida' (js/progress.js) dónde está Ruben y el estado de las salas
+ * Guarda en Progress 'partida' (js/progress.js) la última carta leída y el estado de las salas
  * (llave tomada, portón abierto, muros rotos, llaves, campanas y macetas de la laguna). El progreso de habilidades y del
  * Diario ya se guarda solo en sus módulos (diario, agua...), así que no se duplica.
  *
- * Cuándo guarda: al cambiar de sala, al ir al menú principal y cada ~2 s mientras se juega.
+ * PUNTOS DE GUARDADO = las cartas de Angelo (notes.js → SaveGame.setPoint). Son el lugar al que
+ * vuelve Ruben al morir y con CONTINUAR (`room`, `x`, `y` del guardado = game.savePoint). Sin
+ * ninguna carta leída, el comienzo del juego. Partidas de antes: el lugar donde se había quedado,
+ * hasta que lea una carta.
+ *
+ * Lo que ya se consiguió (llave, portón, muros, pociones, salas visitadas) no se pierde: se
+ * anota al cambiar de sala, al ir al menú principal y cada ~2 s mientras se juega.
  * Hooks: onInit (engancha los botones) · onRoomLoad · onAfterUpdate (ver MAPA.md).
  */
 (function () {
   const CONFIRM_MS = 4000;
   const SAVE_EVERY = 120; // cuadros (~2 s a 60 FPS)
+  const START = Object.freeze({ room: 0, x: 80, y: 410 });
 
   let tick = 0;
   let armedUntil = 0;
@@ -45,12 +52,12 @@
       if (Object.keys(st).length) rooms[i] = st;
     }
     const p = game.player;
-    const rp = game.respawnPoint || { x: p.x, y: p.y };
+    const sp = game.savePoint || START;
     return {
       v: 1,
-      room: w.currentRoomIndex,
-      x: Math.round(rp.x),
-      y: Math.round(rp.y),
+      room: sp.room,
+      x: Math.round(sp.x),
+      y: Math.round(sp.y),
       keys: p.keys | 0,
       potions: window.Potions ? window.Potions.count : undefined,
       visited: Array.from(game.visitedRooms || [w.currentRoomIndex]),
@@ -64,6 +71,15 @@
     if (window.Multiplayer && window.Multiplayer.isGuest()) return;
     const data = snapshot(game);
     if (data) window.Progress.write('partida', data);
+  }
+
+  // Ruben leyó una carta de Angelo: desde ahora vuelve acá. Devuelve false si no se guardó
+  // (de invitado en multijugador la partida es del anfitrión)
+  function setPoint(game, tab) {
+    if (window.Multiplayer && window.Multiplayer.isGuest()) return false;
+    game.savePoint = { room: game.world.currentRoomIndex, x: tab.x - 1, y: tab.y - 5 };
+    saveNow(game);
+    return true;
   }
 
   // Reconstruye el mundo desde la partida guardada
@@ -100,6 +116,7 @@
     game.hitStopFrames = 0;
     game.deathCause = null;
     game.visitedRooms = new Set(s.visited || [s.room]);
+    game.savePoint = { room: s.room, x: s.x, y: s.y };
     game.loadRoom(s.room, s.x, s.y);
     game.updateHUD();
     return true;
@@ -156,7 +173,7 @@
       });
     }
 
-    // Al volver al menú principal se guarda la posición exacta y se refresca CONTINUAR
+    // Al volver al menú principal se anota el progreso y se refresca CONTINUAR
     if (pauseMenu) {
       pauseMenu.addEventListener('click', () => {
         saveNow(game);
@@ -175,5 +192,5 @@
   (window.GameHooks.onAfterUpdate = window.GameHooks.onAfterUpdate || []).push((game) => {
     if (++tick % SAVE_EVERY === 0) saveNow(game);
   });
-  window.SaveGame = { hasSave, saveNow: () => saveNow(window.gameInstance), clear: clearSave };
+  window.SaveGame = { hasSave, saveNow: () => saveNow(window.gameInstance), clear: clearSave, setPoint };
 })();

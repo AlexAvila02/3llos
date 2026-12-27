@@ -672,7 +672,7 @@ class ControlsManager {
       ['grab', 'Agarrar / Lanzar Objeto', 'Clic Derecho', null, 'grab'],
       ['potion', 'Beber Poción de Regeneración', null, null, 'potion'],
       ['scroll', 'Interactuar / Hablar / Abrir', null, null, 'interact'],
-      ['scroll', 'Leer nota de Angelo', 'Arriba (↑ / W)', 'Stick / Cruceta arriba'],
+      ['scroll', 'Leer carta de Angelo (guarda)', 'Arriba (↑ / W)', 'Stick / Cruceta arriba'],
       ['wind', 'Jalar / Soplar el Aire', null, 'Abajo/Arriba + L2'],
       ['wind', 'Apuntar el aire', 'Mover el ratón', 'Stick derecho'],
       ['water', 'Dominio del Agua (cerca del agua)', 'Apuntar: ratón', 'L2 · stick der.'],

@@ -7,7 +7,7 @@
  *   21 Borde de las Canteras (montana)  hueco del techo ▲, cabaña con humo de Bruno el cantero
  *   22 Terrazas de Piedra    (montana)  dos fosos a los abismos, piedra floja (breakable)
  *   23 Fondo de la Cantera   (montana)  Maestra Greda (enseña la Tierra), boca de la mina tapada
- *                                       que se abre con la Tierra, carta de Angelo y el Cuarzo Ahumado
+ *                                       que se abre con la Tierra y el Cuarzo Ahumado
  *   24 Galerías de la Mina   (montana)  adentro de la mina: un barranco que solo se sube con
  *                                       pilares de roca; el Farol del Minero
  *
@@ -43,9 +43,8 @@
     ],
     tablets: [
       {
-        x: 140, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«El adarve termina en el viejo montacargas de la cantera. La plataforma ya no está: hay que tirarse por el pozo. Abajo hay una viga, no te asustes. — A.»'
+        x: 140, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+        text: '«Montacargas roto. Para bajar a la cantera hay que tirarse por el pozo del fondo: abajo hay una viga.»'
       }
     ],
     collectibles: [
@@ -89,9 +88,8 @@
     ],
     tablets: [
       {
-        x: 520, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Las canteras. De estas paredes salió cada piedra del castillo. El humo era de la chimenea de un cantero: me dio sopa y no me hizo preguntas. Bueno, muchas. — A.»'
+        x: 800, y: 415, letter: 'canteras', speaker: 'Carta de Angelo',
+        text: '«El humo era de la chimenea de un cantero: me dio sopa y me hizo muchas preguntas. Dice que al fondo de la cantera, en la vieja mina, vive la Maestra de la Tierra. Voy a pedirle que me enseñe. — A.»'
       }
     ],
     collectibles: [
@@ -159,9 +157,8 @@
     ],
     tablets: [
       {
-        x: 130, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Las terrazas se desmoronan con solo mirarlas. Más adelante, una pared de piedra floja cierra el paso al fondo de la cantera: ya sabés qué hacer. — A.»'
+        x: 130, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+        text: '«¡Peligro! El piso de las terrazas se desmorona. Más adelante hay una pared floja: se voltea con una piedra.»'
       }
     ],
     collectibles: [
@@ -203,14 +200,6 @@
       ruin(260, 370, 130), ruin(470, 290, 120), ruin(680, 220, 120),
       ruin(890, 150, 110),               // saliente alta (cuarzo)
       ruin(860, 360, 120)
-    ],
-    tablets: [
-      {
-        x: 640, y: 415,
-        speaker: 'Carta de Angelo',
-        text: '«Ruben: la mina está tapada y las rocas no se mueven ni con espada ni con piedras. Bruno dice que solo la tierra las aparta, y que la tierra escucha a quien ya domina el aire. Voy a buscar otra entrada por la montaña. Si llegás antes que yo, pedile paso a la Maestra. — A.»',
-        corta: '«Las rocas de la mina solo se apartan con la tierra, y la tierra escucha a quien domina el aire. Pedile paso a la Maestra. — A.»'
-      }
     ],
     collectibles: [
       { item: 'cuarzo', x: 945, y: 114 },
@@ -273,15 +262,12 @@
     ],
     tablets: [
       {
-        x: 420, y: 415,
-        speaker: 'Inscripción minera',
+        x: 420, y: 415, style: 'inscripcion', speaker: 'Inscripción minera',
         text: '«Lo que la tierra sostiene, la tierra lo puede levantar.»'
       },
       {
-        x: 1600, y: 415,
-        speaker: 'Carta de Angelo',
-        text: '«Ruben: si leés esto, la Maestra te abrió la mina. A mí no. Entré por la chimenea, desde arriba, y por ahí me voy. Dice que más allá de la montaña vive un sabio que estudia cómo arden las cosas: el cuarto elemento. Te dejo mi farol en la cornisa alta; a mí ya no me alcanzaba la mano. — A.»',
-        corta: '«Entré por la chimenea, desde arriba. Más allá de la montaña vive un sabio que estudia el fuego. Te dejo mi farol en la cornisa alta. — A.»'
+        x: 1680, y: 415, letter: 'farol', speaker: 'Carta de Angelo',
+        text: '«La Maestra no me abrió la mina: entré por la chimenea, y por ahí me voy. Más allá de la montaña vive un sabio que estudia cómo arden las cosas: el cuarto elemento. Ahí me vas a encontrar. Te dejé mi farol en la cornisa alta. — A.»'
       }
     ],
     collectibles: [
@@ -301,7 +287,7 @@
       crawler(820, 250, 120),
       scorpion(1180, 460, 110),
       wasp(1300, 300),
-      crawler(1560, 460, 100)
+      crawler(1500, 460, 80)             // lejos de la carta del final (punto de guardado)
     ],
     spawnDebris: () => [stone(200, 460), stone(1100, 460)]
   });

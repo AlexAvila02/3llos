@@ -61,9 +61,8 @@
     ],
     tablets: [
       {
-        x: 230, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Si caíste hasta acá, no estás solo... ni a salvo. Las polillas vuelan en fila: saltá y pegales hacia abajo, y vas a cruzar sin pisar el suelo. Al fondo hay un túnel que sube. — A.»'
+        x: 230, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+        text: '«Las polillas vuelan en fila: saltá y pegales hacia abajo, y vas a cruzar sin pisar el suelo. Al fondo hay un túnel que sube.»'
       }
     ],
     collectibles: [

@@ -1,5 +1,10 @@
 /**
- * Notas de Angelo: cartel "↑ Leer" - Ruben: En Busca de Angelo (Claude)
+ * Cartas de Angelo y carteles: cartel "↑ Leer" - Ruben: En Busca de Angelo (Claude)
+ *
+ * Hay dos clases de notas:
+ *  - Cartas (`letter: 'id'`): PUNTOS DE GUARDADO. Cada vez que Ruben lee una queda guardada la
+ *    partida ahí (SaveGame.setPoint) y, la primera vez, trae un recuerdo (flashbacks.js).
+ *  - Carteles e inscripciones (`style: 'cartel' | 'inscripcion'`): solo texto.
  *
  * Las notas (`room.tablets`) NO se abren solas: al pararse sobre una aparece el cartel
  * "↑ Leer" y SOLO con ARRIBA (W/↑, stick o cruceta) se abre el texto. Otro ARRIBA o alejarse
@@ -39,6 +44,14 @@
       else { g.activeNote = null; g.hideDialog(); }
       return;
     }
+    if (tab.letter) {
+      const saved = !!window.SaveGame && window.SaveGame.setPoint(g, tab);
+      const tell = () => { if (saved) g.showNotification('Partida guardada'); };
+      // Primera lectura: el recuerdo. En multijugador no se puede pausar a los demás
+      const F = window.Flashbacks, coop = !!(window.Multiplayer && window.Multiplayer.isActive());
+      if (F && !coop && !F.seen(tab.letter) && F.play(g, tab, tell)) return;
+      tell();
+    }
     g.activeNote = tab;
     g.showDialog(tab.speaker, tab.corta || tab.text, true);
   }
@@ -55,8 +68,9 @@
   const touching = () => !!(window.TouchControls && window.TouchControls.active());
   function notesRender(g, ctx, cam) {
     const tab = notes.near;
-    if (!tab || g.activeNote === tab || !g.isPlaying) return;
-    window.NPCs.drawBubble(ctx, touching() ? 'USAR · Leer' : '↑ Leer', tab.x + 11 - cam.x, tab.y - cam.y - 36 + Math.sin(clock.t * 0.08) * 2);
+    if (!tab || g.activeNote === tab || !g.isPlaying || g.isPaused) return;
+    const verb = tab.letter && window.Flashbacks && window.Flashbacks.seen(tab.letter) ? 'Guardar' : 'Leer';
+    window.NPCs.drawBubble(ctx, (touching() ? 'USAR · ' : '↑ ') + verb, tab.x + 11 - cam.x, tab.y - cam.y - 36 + Math.sin(clock.t * 0.08) * 2);
   }
 
   function install() {

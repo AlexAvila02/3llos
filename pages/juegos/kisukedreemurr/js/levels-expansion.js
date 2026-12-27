@@ -46,9 +46,8 @@
     ],
     tablets: [
       {
-        x: 300, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«El bosque se abre en un claro lleno de luciérnagas. Dormí acá una noche. Si encontrás mi pañuelo, guardalo: me lo bordó mamá. — A.»'
+        x: 260, y: 315, letter: 'luciernagas', speaker: 'Carta de Angelo',
+        text: '«Dormí en este claro, entre las luciérnagas. En el fondo del barranco vive un maestro que habla con el agua; yo no tuve paciencia para quedarme. Sigo por el roble viejo: trepando sus ramas se llega a la Montaña Gris. — A.»'
       }
     ],
     collectibles: [
@@ -95,10 +94,8 @@
     ],
     tablets: [
       {
-        x: 790, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Las raíces del roble viejo taparon el sendero y la espada no las corta. Pero una piedra bien lanzada las quiebra. Del otro lado, trepá por las ramas: arriba sigue el camino a la montaña. — A.»',
-        corta: '«La espada no corta estas raíces, pero una piedra bien lanzada las quiebra. Después, trepá por las ramas. — A.»'
+        x: 790, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+        text: '«La espada no corta estas raíces, pero una piedra bien lanzada las quiebra. Después, a trepar por las ramas.»'
       }
     ],
     collectibles: [
@@ -141,10 +138,8 @@
     ],
     tablets: [
       {
-        x: 200, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«La Montaña Gris. Desde acá arriba se ve el castillo, nuestro viejo hogar. La brújula de papá apunta siempre hacia él. Ojo con las grietas, Ruben: la nieve esconde el borde. — A.»',
-        corta: '«La brújula de papá apunta siempre al castillo. Ojo con las grietas, Ruben: la nieve esconde el borde. — A.»'
+        x: 200, y: 415, letter: 'brujula', speaker: 'Carta de Angelo',
+        text: '«La brújula de papá apunta siempre al castillo, nuestro viejo hogar. Voy para allá: primero la cornisa, saltando de piedra en piedra, y después el puente. Ojo con las grietas: la nieve esconde el borde. — A.»'
       }
     ],
     collectibles: [
@@ -158,7 +153,7 @@
       { x: 1560, y: 340, w: 40, h: 120, targetRoom: 7, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
-      crawler(420, 460, 130),
+      crawler(560, 460, 90),
       new FlyingShadeEnemy(640, 210),
       crawler(1040, 300, 50),
       scorpion(1250, 460, 160),
@@ -184,14 +179,6 @@
       ruin(1030, 320, 120), ruin(1230, 390, 110), ruin(1400, 330, 110),
       // Saliente alto (emblema)
       ruin(900, 200, 120), ruin(1120, 160, 100)
-    ],
-    tablets: [
-      {
-        x: 180, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«La cornisa es angosta y el abismo no perdona. Saltá de piedra en piedra y no mires abajo. Yo crucé de noche, con la campanilla de plata sonando para no perderme... creo que se me cayó más adelante. — A.»',
-        corta: '«Saltá de piedra en piedra y no mires abajo. Creo que la campanilla de plata se me cayó más adelante. — A.»'
-      }
     ],
     collectibles: [
       { item: 'emblema', x: 960, y: 164 }
@@ -229,9 +216,8 @@
     ],
     tablets: [
       {
-        x: 150, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Un rastrillo oxidado cierra el puente. Lo trabé yo mismo para que nadie me siguiera... salvo vos. Ya sabés qué hacer con las piedras. — A.»'
+        x: 150, y: 415, letter: 'puente', speaker: 'Carta de Angelo',
+        text: '«Trabé el rastrillo del puente para que nadie me siguiera... salvo vos: una piedra bien lanzada lo quiebra. Cruzando las murallas está el salón del trono. Voy a buscar el sello del reino. — A.»'
       }
     ],
     collectibles: [
@@ -268,13 +254,6 @@
       ruin(760, 140, 120),               // almena alta (emblema)
       ruin(875, 385, 60, 20),            // escalón sobre el foso
       ruin(1100, 350, 150), ruin(1320, 270, 150), ruin(1520, 350, 130)
-    ],
-    tablets: [
-      {
-        x: 120, y: 415,
-        speaker: 'Nota de Angelo',
-        text: '«Las murallas siguen en pie, aunque el reino cayó. Entré por la brecha del foso. Cuidado, Ruben: adentro hay bichos con los colores de la vieja guardia. — A.»'
-      }
     ],
     collectibles: [
       { item: 'emblema', x: 820, y: 104 },
@@ -314,14 +293,11 @@
     ],
     tablets: [
       {
-        x: 1220, y: 415,
-        speaker: 'Carta de Angelo',
-        text: '«Ruben: el trono está vacío, pero el sello del reino seguía acá. Te lo dejé arriba, como prueba de quiénes somos. Yo sigo hacia la torre del este: ahí está la respuesta. No tardes. — A.»',
-        corta: '«El trono está vacío, pero te dejé arriba el sello del reino. Yo sigo hacia la torre del este. No tardes. — A.»'
+        x: 130, y: 415, letter: 'trono', speaker: 'Carta de Angelo',
+        text: '«El trono está vacío, pero el sello seguía acá: te lo dejé arriba, en el palco. La pared del fondo es una puerta tapiada que se abre a pedradas. Detrás está el camino a la torre del este, y ahí voy. — A.»'
       },
       {
-        x: 300, y: 315,
-        speaker: 'Inscripción en la pared',
+        x: 300, y: 315, style: 'inscripcion', speaker: 'Inscripción en la pared',
         text: '«Aquí se juró defender el reino con ingenio y no solo con espada.»'
       }
     ],
@@ -546,7 +522,7 @@
     H.onRoomLoad.push((g, room, index, prevIndex, sx) => {
       rise.t = -1;
       const prev = g.world.rooms[prevIndex];
-      const viaUp = sx !== null && prev && prev !== room && prev.exits &&
+      const viaUp = !g.respawning && sx !== null && prev && prev !== room && prev.exits &&
         prev.exits.some(e => e.targetRoom === index && e.hint && e.hint.dir === 'up');
       if (!viaUp) return;
       const hole = room && room.exits && room.exits.find(e => e.hint && e.hint.dir === 'down');

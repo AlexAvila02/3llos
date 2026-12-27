@@ -20,7 +20,7 @@
   'use strict';
 
   const KEYS = Object.freeze({
-    partida: 'ruben_partida_v1',                  // save-game.js: sala, llaves, muros rotos...
+    partida: 'ruben_partida_v1',                  // save-game.js: última carta, llaves, muros rotos...
     diario: 'ruben_diario_v1',                    // journal.js: objetos, notas leídas, equipo
     monedas: 'ruben_monedas_v1',                  // coins.js
     abismo: 'ruben_abismo_v1',                    // abyss.js
@@ -29,6 +29,7 @@
     aguaMaestria: 'ruben_agua_maestria_v1',       // water-power.js
     tierra: 'ruben_tierra_v1',                    // earth-power.js
     recuerdos: 'ruben_recuerdos_v1',              // memories.js
+    cartas: 'ruben_cartas_v1',                    // flashbacks.js: recuerdos de cartas ya vistos
     tarjetas: 'ruben_tarjetas_elemento_v1'        // element-card.js
   });
 

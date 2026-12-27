@@ -902,7 +902,7 @@ class Player {
     // Arma en la mano: la del equipo del Diario (gear.weapon) o la espada de siempre
     if (gear.weapon === 'cuchillo') this.renderKnife(ctx, hx, hy, swordAng, f, flash, OUT, W);
     else if (gear.weapon === 'baston') this.renderStaff(ctx, hx, hy, swordAng, f, flash, OUT, W);
-    else {
+    else if (gear.weapon !== 'ninguna') {   // 'ninguna' = manos vacías (de chico, en flashbacks.js)
       // Hoja
       ctx.strokeStyle = flash ? W : '#e4e9ee';
       ctx.lineWidth = 3;
@@ -1034,7 +1034,7 @@ class Player {
       // Cara de píxeles: ojos de 1×2 (cerrados: 1×1) y boca
       let eyes = ['K.K', 'K.K'];
       if (this.dead || hurt) eyes = ['K.K', '...'];
-      else if (blink || col > 0.5 || whs > 0.4 || tired > 0.6) eyes = ['...', 'K.K'];
+      else if (blink || this.asleep || col > 0.5 || whs > 0.4 || tired > 0.6) eyes = ['...', 'K.K'];
       const open = this.isAttacking || hurt || this.dead || whp > 0.4 || wp > 0.35 || pantK > 0.55;
       PA.stamp(ctx, ex, headY + 2.5, [eyes[0], eyes[1], open ? '.M.' : '...'], { K: '#2b1712', M: '#7a2a20' });
       if (tired > 0.3 && !this.dead) PA.stamp(ctx, hcx - f * 9, headY - 5 + ((t * (0.7 + kn * 0.6)) % 1) * 8, ['b'], { b: '#85d7f8' });
@@ -1065,7 +1065,7 @@ class Player {
         ctx.moveTo(exx - 2.2, headY - 2.2 - k * 0.6); ctx.lineTo(exx + 2.2, headY - 2.2 + k * 0.6);
         ctx.stroke();
         ctx.lineWidth = LW;
-      } else if (blink || col > 0.5) {
+      } else if (blink || this.asleep || col > 0.5) {
         // Parpadeo, o en el suelo: ojos cerrados con fuerza, mirando abajo
         ctx.beginPath();
         if (col > 0.5) ctx.arc(exx, headY + 1, 2, 0.15, Math.PI - 0.15);

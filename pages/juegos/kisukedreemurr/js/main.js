@@ -60,6 +60,8 @@ class Game {
     this.accumulator = 0;
     this.framePeriod = 0; // duración media de un cuadro de la pantalla (ver takeSteps)
     this.respawnPoint = { x: 80, y: 410 };
+    this.savePoint = null;    // última carta de Angelo: { room, x, y } (save-game.js). null = comienzo del juego
+    this.respawning = false;  // true mientras se carga la sala por una muerte o por reiniciarla
     this.deathTimer = 0;      // cuadros restantes de la animación de muerte
     this.DEATH_FRAMES = 75;
 
@@ -93,6 +95,7 @@ class Game {
   //  onPlayerHurt(game, amount)                    Ruben recibió daño (player.takeDamage)
   //  onRestartGame(game)                           "Reiniciar juego": borrar progreso propio
   //  onRenderWorld(game, ctx, cam) · onRenderHUD   dibujo
+  //  onRenderScene(game, ctx) → true               dibuja una escena en lugar del mundo (flashbacks.js)
   //  onAfterRender(game, ctx)                      cuadro terminado (js/pixel-art.js lo convierte)
   static get NO_KEYS() { return Game._noKeys || (Game._noKeys = Object.freeze({})); }
 
@@ -100,7 +103,7 @@ class Game {
     return ['onInit', 'onBeforeUpdate', 'onAfterUpdate', 'onUpdate', 'onAction', 'onBeforeRoomLoad',
       'onRoomLoad', 'onFreezeInput', 'onAfterPlayerUpdate', 'onBlockExits', 'onKeepDialog',
       'onBeforeTogglePause', 'onPlayerHurt', 'onRestartGame', 'onRenderWorld', 'onRenderHUD',
-      'onEnemyTarget', 'onPlayerFall', 'onAfterRender'];
+      'onEnemyTarget', 'onPlayerFall', 'onRenderScene', 'onAfterRender'];
   }
 
   // A quién persigue/ataca un enemigo este cuadro: el primer hook onEnemyTarget que devuelva
@@ -161,7 +164,7 @@ class Game {
       this.isPlaying = true;
       this.irisOpen = 1; // apertura en iris al comenzar
       if (!this.notification || this.notification.classList.contains('hidden')) {
-        this.showNotification("Seguí las notas de Angelo...");
+        this.showNotification("Seguí las cartas de Angelo...");
       }
     });
 
@@ -743,28 +746,39 @@ class Game {
     this.hitStopFrames = 0;
     this.deathCause = null;
     this.visitedRooms = new Set();
+    this.savePoint = null;
     this.runHooks('onRestartGame');
     p.hp = p.maxHp;
     this.loadRoom(0, 80, 410);
     this.irisOpen = 1;
     this.updateHUD();
-    this.showNotification('Nueva partida · Seguí las notas de Angelo...');
+    this.showNotification('Nueva partida · Seguí las cartas de Angelo...');
   }
 
-  // Reinicia la sala actual: enemigos y piedras vuelven a su lugar, Ruben con vida completa
-  restartRoom() {
+  // Después de morir: Ruben despierta en la última carta de Angelo que leyó (o al comienzo del
+  // juego). En multijugador el grupo comparte la sala: reaparece donde entró a ella.
+  returnToSavePoint() {
+    if (window.Multiplayer && window.Multiplayer.isActive && window.Multiplayer.isActive()) { this.restartRoom(); return; }
+    const sp = this.savePoint;
+    this.restartRoom(sp && this.world.rooms[sp.room] ? sp : { room: 0, x: 80, y: 410 });
+  }
+
+  // Reinicia la sala actual (o lleva a `at` = { room, x, y }): enemigos y piedras vuelven a su
+  // lugar, Ruben con vida completa
+  restartRoom(at = null) {
     const p = this.player;
     if (p.carriedItem) { p.carriedItem.isCarried = false; p.carriedItem = null; }
     p.dead = false;
     p.hp = p.maxHp;
-    p.invulnerableTimer = 60;
+    p.invulnerableTimer = 120;   // deja ver qué hay alrededor antes de recibir un golpe
     p.isAttacking = false;
     p.attackTimer = 0;
     p.vx = 0;
     p.vy = 0;   // (antes reaparecía con la velocidad de la caída que lo mató)
     p.jumpBuffer = 0;
-    const rp = this.respawnPoint;
-    this.loadRoom(this.world.currentRoomIndex, rp.x, rp.y);
+    const rp = at || this.respawnPoint;
+    this.respawning = true;
+    try { this.loadRoom(at ? at.room : this.world.currentRoomIndex, rp.x, rp.y); } finally { this.respawning = false; }
     this.showNotification(this.deathCause === 'fall' ? 'Ruben cayó al vacío... vuelve a intentarlo' : 'Ruben vuelve a levantarse...');
     this.deathCause = null; // que "Reiniciar sala" no repita el aviso de una caída anterior
     this.updateHUD();
@@ -949,7 +963,7 @@ class Game {
       if (this.player.updateDeath) this.player.updateDeath();
       window.particleSystem.update();
       this.updateShake();
-      if (this.deathTimer === 0) this.restartRoom();
+      if (this.deathTimer === 0) this.returnToSavePoint();
       return;
     }
 
@@ -1069,7 +1083,7 @@ class Game {
   }
 
   render() {
-    this.renderFrame();
+    if (!this.runHooksUntil('onRenderScene', this.ctx)) this.renderFrame();
     this.runHooks('onAfterRender', this.ctx);
   }
 

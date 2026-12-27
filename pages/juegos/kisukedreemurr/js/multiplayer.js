@@ -914,6 +914,7 @@
       order: -1000,
       // Túnica y bufanda del color de cada jugador (player.js lee entity.palette)
       before(entity) {
+        if (entity.ownPalette) return;       // personaje con su propia ropa (flashback-scenes.js)
         const slot = entity._mpSlot | 0;
         entity.palette = (MP.mode === 'host' || MP.mode === 'guest') && slot > 0 ? SLOT_PALETTE[slot] : null;
       }
