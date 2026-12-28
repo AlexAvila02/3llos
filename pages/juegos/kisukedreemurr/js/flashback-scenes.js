@@ -2,7 +2,8 @@
  * Escenas de los flashbacks - Ruben: En Busca de Angelo (Claude)
  *
  * Un recuerdo de Ruben y Angelo de chicos por cada carta. Los pasa flashbacks.js. Los hermanos
- * son el mismo dibujo de Ruben (player.js) agrandado, sin espada y con otra ropa.
+ * son el mismo dibujo de Ruben (player.js) agrandado y sin espada. Angelo es una sombra negra y
+ * difusa, sin cara ni ropa: Ruben se olvidó de cómo era (pedido del usuario). Ver shadow().
  *
  * Para sumar una carta: `letter: 'id'` en la nota de la sala y una entrada en SCENES con el mismo id:
  *   title, biome, hour (0 = tarde, 1 = noche cerrada)
@@ -22,10 +23,7 @@
   const FLOOR = 414;
   const INK = '#3a2416';
   const CAM = Object.freeze({ x: 0, y: 0 });
-  const LOOK = {
-    ruben: { tunic: '#5f9e6e', scarf: '#d9a634' },
-    angelo: { tunic: '#8f3a3a', scarf: '#d9a634' }     // el rojo de la bandera de la familia
-  };
+  const RUBEN = { tunic: '#5f9e6e', scarf: '#d9a634' };     // de chico
 
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const ramp = (t, a, b) => clamp((t - a) / (b - a));
@@ -37,13 +35,13 @@
   function brother(who, x, facing, size) {
     const p = new Player(-12, -38);          // los pies en (0, 0): se dibuja con escala
     p.gear = { weapon: 'ninguna', outfit: null };
-    p.palette = LOOK[who];
+    p.palette = RUBEN;
     p.ownPalette = true;                     // el multijugador no le cambia los colores
     p.isGrounded = true;
     p.facing = p.anim.lastFacing = facing;
     for (let i = 0; i < 20; i++) p.updateCapePhysics();
     // to = a dónde camina · kneel = 1 se agacha · lie = 1 acostado
-    return { p, x, y: FLOOR, base: FLOOR, size, to: null, speed: 2.4, vy: 0, air: false, kneel: 0, k: 0, lie: 0 };
+    return { p, x, y: FLOOR, base: FLOOR, size, to: null, speed: 2.4, vy: 0, air: false, kneel: 0, k: 0, lie: 0, forgotten: who === 'angelo' };
   }
 
   function hop(a, v = 5.5) { if (!a.air) { a.air = true; a.vy = -v; a.p.anim.sy = 1.2; } }
@@ -69,7 +67,7 @@
     p.updateCapePhysics();
   }
 
-  function figure(c, a) {
+  function figure(c, a, t) {
     const s = a.size, X = snap(a.x), Y = snap(a.y), m = a.lie ? 64 : 38;
     const paint = (k) => {
       k.save();
@@ -79,12 +77,87 @@
       a.p.render(k, CAM);
       k.restore();
     };
-    if (pixel()) window.PixelArt.sprite(c, X - m * s, Y - 60 * s, m * 2 * s, 68 * s, paint);
+    if (a.forgotten) shadow(c, X, Y, s, paint, t, a.night);
+    else if (pixel()) window.PixelArt.sprite(c, X - m * s, Y - 60 * s, m * 2 * s, 68 * s, paint);
     else paint(c);
+  }
+
+  // Sombra difusa: la figura pasa a una grilla de celdas de 3 px, sin colores; el borde se deshace
+  // y sube como humo (de noche, con un borde de luna para que no se pierda). En pixel art las celdas son lisas; en el dibujo, el borde es suave.
+  const CELL = 3, SMOKE = 10;                // SMOKE = celdas de más arriba y a los lados
+  let maskCv = null, mask = null, fogCv = null, fog = null, at = null;   // at = dónde quedó la sombra
+  function shadow(c, X, Y, s, paint, t, night) {
+    const cols = Math.ceil(76 * s / CELL) + SMOKE * 2, rows = Math.ceil(64 * s / CELL) + SMOKE, n = cols * rows;
+    if (!mask) {
+      maskCv = document.createElement('canvas'); mask = maskCv.getContext('2d', { willReadFrequently: true });
+      fogCv = document.createElement('canvas'); fog = fogCv.getContext('2d');
+    }
+    maskCv.width = fogCv.width = cols; maskCv.height = fogCv.height = rows;     // (también los borra)
+    const x0 = X - Math.round(cols / 2) * CELL, y0 = Y - Math.round(rows - 4 * s / CELL) * CELL;
+    mask.setTransform(1 / CELL, 0, 0, 1 / CELL, -x0 / CELL, -y0 / CELL);
+    paint(mask);
+    const src = mask.getImageData(0, 0, cols, rows).data;
+    const body = new Float32Array(n), dense = new Float32Array(n);
+    for (let i = 0; i < n; i++) body[i] = src[i * 4 + 3] > 120 ? 1 : 0;         // 120: sin la sombra del suelo
+    const noise = (x, y) => (Math.sin(x * 0.9 + t * 0.05) + Math.sin(y * 0.7 + x * 0.45 + t * 0.09) + Math.sin(x * 0.31 - y * 0.5 - t * 0.04)) / 6 + 0.5;
+    // Promedio con las vecinas: redondea la figura y borra los detalles
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 2; x < cols - 2; x++) {
+        const i = y * cols + x;
+        dense[i] = (body[i] * 2 + body[i - 1] + body[i + 1] + body[i - 2] + body[i + 2] + body[i - cols] + body[i + cols] + body[i - cols - 1] + body[i + cols + 1] + body[i - cols + 1] + body[i + cols - 1]) / 12;
+      }
+    }
+    // Humo: cada celda hereda un poco de la de abajo
+    for (let y = rows - 3; y > 0; y--) {
+      for (let x = 2; x < cols - 2; x++) {
+        const i = y * cols + x, up = dense[i + cols + (noise(y, x) > 0.5 ? 1 : -1)] * (0.3 + 0.65 * noise(x, y)) - 0.02;
+        if (up > dense[i]) dense[i] = up;
+      }
+    }
+    const flat = pixel(), out = fog.createImageData(cols, rows), d = out.data;
+    for (let i = 0; i < n; i++) {
+      const v = dense[i] + (noise(i % cols, i / cols | 0) - 0.5) * 0.3;
+      if (dense[i] < 0.04) continue;
+      const k = night ? 1 - ramp(v, 0.3, flat ? 0.5 : 0.6) : 0;              // 0 = negro, 1 = borde de luna
+      d[i * 4] = 10 + 70 * k; d[i * 4 + 1] = 6 + 82 * k; d[i * 4 + 2] = 12 + 118 * k;
+      d[i * 4 + 3] = flat ? (v > 0.56 ? 255 : v > 0.32 ? 165 : v > 0.1 ? 80 : 0) : 245 * ramp(v, 0.05, 0.75);
+    }
+    fog.putImageData(out, 0, 0);
+    // Pedacitos que se desprenden, suben y se achican (detrás: sobre el cuerpo parecerían ojos)
+    fog.globalCompositeOperation = 'destination-over';
+    fog.fillStyle = night ? 'rgba(46, 50, 76, 0.8)' : 'rgba(10, 6, 12, 0.7)';
+    for (let i = 0; i < 9; i++) {
+      const k = (t * 0.006 + i * 0.37) % 1, size = k < 0.55 ? 2 : 1;
+      const px = cols / 2 + Math.sin(i * 2.4) * 10 * s / 2 + Math.sin(t * 0.03 + i) * 3, py = rows - 8 - (i % 4) * 5 - k * 30;
+      fog.fillRect(Math.round(px), Math.round(py), size, size);
+    }
+    c.save();
+    c.imageSmoothingEnabled = !flat;
+    at = [x0, y0, cols * CELL, rows * CELL];
+    c.drawImage(fogCv, ...at);
+    c.restore();
+  }
+
+  // Tinte sepia de recuerdo, el mismo de memories.js. No alcanza a la sombra: la volvería marrón
+  let sepiaCv = null;
+  function sepia(c) {
+    if (!sepiaCv) { sepiaCv = document.createElement('canvas'); sepiaCv.width = W; sepiaCv.height = H; }
+    const k = sepiaCv.getContext('2d');
+    k.globalCompositeOperation = 'copy';
+    k.fillStyle = 'rgb(200, 160, 110)';
+    k.fillRect(0, 0, W, H);
+    k.globalCompositeOperation = 'destination-out';    // lienzo propio, no el del juego
+    k.imageSmoothingEnabled = !pixel();
+    k.drawImage(fogCv, ...at);
+    c.save();
+    c.globalAlpha = 0.14;
+    c.drawImage(sepiaCv, 0, 0);
+    c.restore();
   }
 
   // La palma con el brazo extendido (la misma cuenta que player.render)
   const hand = (a, rel) => ({ x: a.x + a.p.facing * (1 + 16 * Math.cos(rel)) * a.size, y: a.y + (-19.5 + 16 * Math.sin(rel)) * a.size });
+  const lantern = (a) => [snap(a.x + a.p.facing * 33), snap(a.y - (a.k > 0.5 ? 27 : 36) + Math.sin(a.p.walkPhase) * 3)];
   const headY = (a) => a.y - 41 * a.size;
 
   // ---------------- piezas de dibujo ----------------
@@ -491,7 +564,7 @@
         [null, 'Ruben siempre creyó que esa noche la había soñado.'],
         ['Angelo', '«Dormí, Ruben. Voy a buscar lo que nos falta: el viento, el agua, la tierra... y el fuego.»', 220],
         ['Angelo', '«Te dejo una carta en cada lugar. Si algún día te olvidás de mí, ellas te van a hacer acordar.»', 230],
-        [null, 'El farol se alejó hacia la montaña que humea. Esta vez, Ruben lo recuerda entero.', 260]
+        [null, 'El farol se alejó hacia la montaña que humea. Ruben ya recuerda esa noche. La cara de Angelo, todavía no.', 260]
       ],
       start(s) {
         s.r.x = 270; s.r.lie = 1; s.r.p.asleep = true;
@@ -517,6 +590,9 @@
         box(c, '#5a3821', 90, 210, 18, FLOOR - 210); box(c, '#6b4327', 0, 216, 90, FLOOR - 216, 0);
         shape(c, '#8c5a31', [[0, 150], [360, 210], [360, 228], [0, 228]]);
         box(c, '#d1a252', 192, FLOOR - 12, 150, 15);
+        // La luz del farol va detrás de Angelo: lo recorta en negro
+        const [lx, ly] = lantern(s.a);
+        glow(c, lx, ly + 9, 96, s.t, 1.8);
       },
       front(s, c) {
         const { a, r } = s;
@@ -525,8 +601,7 @@
           const x = snap(336 - 6 * s.letter), y = snap(FLOOR - 60 + 36 * s.letter);
           box(c, '#ffefaf', x, y, 24, 18); dot(c, '#c45443', x + 9, y + 6, 6);
         }
-        const lx = snap(a.x + a.p.facing * 27), ly = snap(a.y - (a.k > 0.5 ? 27 : 36) + Math.sin(a.p.walkPhase) * 3);
-        glow(c, lx, ly + 9, 81, s.t, 1.5);
+        const [lx, ly] = lantern(a);
         box(c, '#ffd676', lx - 6, ly, 12, 18); box(c, INK, lx - 9, ly - 3, 18, 3, 0); box(c, INK, lx - 9, ly + 18, 18, 3, 0);
       }
     },
@@ -594,6 +669,7 @@
   function create(id) {
     const D = SCENES[id];
     const s = { t: 0, r: brother('ruben', 0, 1, 1.65), a: brother('angelo', 0, 1, 2.15) };
+    s.a.night = D.hour > 0.6;
     D.start(s);
     s.r.p.anim.lastFacing = s.r.p.facing; s.a.p.anim.lastFacing = s.a.p.facing;
     const ground = { x: -60, y: FLOOR, w: W + 120, h: 140, type: 'ground' };
@@ -623,12 +699,10 @@
         window.TerrainArt.drawPlatform(c, ground, ground.x, ground.y, D.biome, World.BIOMES[D.biome]);
         c.restore();
         if (D.mid) D.mid(s, c);
-        figure(c, s.a); figure(c, s.r);
+        figure(c, s.a, s.t); figure(c, s.r);
         if (D.front) D.front(s, c);
         if (!D.inside) window.CodeArt.renderTimeOfDayTint(c, W, H, pixel() ? 0.3 : 0.7);
-        // Tinte sepia de recuerdo, el mismo de memories.js
-        c.fillStyle = 'rgba(200, 160, 110, 0.14)';
-        c.fillRect(0, 0, W, H);
+        sepia(c);
       }
     };
   }
