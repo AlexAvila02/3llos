@@ -5,8 +5,10 @@
  *   4  Claro de las Luciérnagas   (bosque)
  *   5  Raíces del Roble Viejo     (bosque)   muro de raíces quebradizo + subida por las ramas
  *   6  Senda de la Montaña Gris   (montana)
- *   7  Cornisa del Viento Helado  (montana)  saltos de cornisa en cornisa sobre el abismo
- *   8  Puente del Paso Helado     (montana)  rastrillo oxidado quebradizo
+ *   28 Cornisa del Viento Helado  (montana)  saltos de cornisa en cornisa sobre el abismo
+ *      (después vienen el Barrizal, sala 27, y el jefe Terrón, sala 7: js/levels-viento.js)
+ *   8  Puente del Paso Helado     (montana)  rastrillo oxidado quebradizo; por el hueco del
+ *      techo se sube a la Hondonada de Tobías (sala 11)
  *   9  Murallas del Castillo      (castillo) foso
  *   10 Salón del Trono Olvidado   (castillo) final provisorio de la expansión
  *
@@ -150,7 +152,7 @@
       // Caer por el hueco del suelo → baja por el hueco de las copas de la sala 5
       { x: 30, y: 470, w: 100, h: 80, targetRoom: 5, targetX: 1225, targetY: 60,
         hint: { dir: 'down', x: 30, w: 100 } },
-      { x: 1560, y: 340, w: 40, h: 120, targetRoom: 7, targetX: 60, targetY: 410 }
+      { x: 1560, y: 340, w: 40, h: 120, targetRoom: 28, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
       crawler(560, 460, 90),
@@ -163,10 +165,11 @@
   });
 
   // ==========================================================
-  // SALA 7: Cornisa del Viento Helado (montana)
+  // SALA 28: Cornisa del Viento Helado (montana) — entre la Senda (6) y el Barrizal (27).
+  // Hasta el 27/12 era la sala 7; ese número es ahora la guarida de Terrón.
   // ==========================================================
   R({
-    id: 7,
+    id: 28,
     name: 'CORNISA DEL VIENTO HELADO',
     biome: 'montana',
     width: 1920,
@@ -185,7 +188,7 @@
     ],
     exits: [
       { x: 0, y: 340, w: 40, h: 120, targetRoom: 6, targetX: 1520, targetY: 410 },
-      { x: 1880, y: 340, w: 40, h: 120, targetRoom: 8, targetX: 60, targetY: 410 }
+      { x: 1880, y: 340, w: 40, h: 120, targetRoom: 27, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
       new FlyingShadeEnemy(560, 250),
@@ -208,8 +211,9 @@
     height: 540,
     platforms: [
       ground(0, 1600),
-      ceiling(0, 1600),
-      ruin(250, 360, 150), ruin(520, 290, 140), ruin(780, 220, 140), ruin(1020, 320, 150)
+      ceiling(0, 970), ceiling(1090, 510),    // hueco (x 970-1090): sube a la Hondonada de Tobías
+      ruin(250, 360, 150), ruin(520, 290, 140), ruin(780, 220, 140), ruin(1020, 320, 150),
+      ruin(960, 140, 140)                     // último escalón, bajo el hueco
     ],
     breakables: [
       { x: 1300, y: 20, w: 30, h: 440, broken: false }   // rastrillo oxidado
@@ -218,6 +222,10 @@
       {
         x: 150, y: 415, letter: 'puente', speaker: 'Carta de Angelo',
         text: '«Trabé el rastrillo del puente para que nadie me siguiera... salvo vos: una piedra bien lanzada lo quiebra. Cruzando las murallas está el salón del trono. Voy a buscar el sello del reino. — A.»'
+      },
+      {
+        x: 720, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+        text: '«Trepando por las piedras y saltando por el hueco se llega a la hondonada de Tobías, el pastor que habla con el viento. Al este, el castillo.»'
       }
     ],
     collectibles: [
@@ -225,8 +233,11 @@
       { item: 'emblema', x: 1460, y: 424 }
     ],
     exits: [
-      { x: 0, y: 340, w: 40, h: 120, targetRoom: 7, targetX: 1840, targetY: 410 },
-      { x: 1560, y: 340, w: 40, h: 120, targetRoom: 9, targetX: 60, targetY: 410 }
+      { x: 0, y: 340, w: 40, h: 120, targetRoom: 7, targetX: 1370, targetY: 410 },
+      { x: 1560, y: 340, w: 40, h: 120, targetRoom: 9, targetX: 60, targetY: 410 },
+      // Pasaje hacia arriba por el hueco del techo (igual que las salas 1 y 5)
+      { x: 0, y: -400, w: 1600, h: 390, targetRoom: 11, targetX: 145, targetY: 410,
+        hint: { dir: 'up', x: 970, w: 120 } }
     ],
     spawnEnemies: () => [
       crawler(420, 460, 140),
@@ -318,8 +329,9 @@
   });
 
   // ==========================================================
-  // SALA 11: Hondonada del Pastor (pradera) — final del camino que sale de la Laguna del
-  // Maestro (sala 12) y pasa por el jefe Terrón (js/levels-viento.js, salas 26-30).
+  // SALA 11: Hondonada del Pastor (pradera) — arriba del Puente del Paso Helado (sala 8):
+  // se sube por el hueco del techo, después de vencer a Terrón (sala 7). Al este siguen el
+  // Prado (30) y la Quebrada (29) para practicar el planeo (js/levels-viento.js).
   // Acá vive Tobías, el Maestro del Viento: enseña a planear (js/wind-glide.js).
   // ==========================================================
   // Mitad izquierda (x 0-960): prado de las ovejas · mitad derecha (x 960-1920): la
@@ -332,8 +344,9 @@
     width: 1920,
     height: 540,
     platforms: [
-      ground(0, 1920),
-      wall(1890),
+      // Hueco en el suelo (x 30-130) junto a la pared: por ahí se sube y se baja al Puente
+      ground(130, 1790),
+      wall(0),
       // Prado de las ovejas
       ruin(220, 370, 130),
       ruin(440, 290, 120),
@@ -371,10 +384,12 @@
       }
     ],
     exits: [
-      { x: 0, y: 340, w: 40, h: 120, targetRoom: 30, targetX: 1370, targetY: 410 }
+      { x: 30, y: 470, w: 100, h: 80, targetRoom: 8, targetX: 1015, targetY: 60,
+        hint: { dir: 'down', x: 30, w: 100 } },
+      { x: 1880, y: 340, w: 40, h: 120, targetRoom: 30, targetX: 60, targetY: 410 }
     ],
     // Escarabajos gordos del prado (lejos de la cabaña)
-    spawnEnemies: () => [crawler(260, 460, 90), crawler(740, 460, 80)],
+    spawnEnemies: () => [crawler(480, 460, 90), crawler(740, 460, 80)],
     spawnDebris: () => [stone(520, 460), stone(1300, 460)]
   });
 
@@ -400,7 +415,7 @@
       { x: 2280, y: 400, w: 520, h: 140, type: 'ground' },  // orilla este
       { x: 1720, y: 520, w: 560, h: 20, type: 'ground' },   // fondo de la laguna
       ceiling(0, 1840), ceiling(2000, 800),                  // hueco del techo (x 1840-2000)
-      wall(0),                                               // al este sigue el camino del viento (sala 26)
+      wall(0),                                               // al este, la Cañada (sala 26)
       ruin(1880, 140, 140),                                  // saliente bajo el hueco
       ruin(2200, 220, 120),
       ruin(2380, 310, 120),

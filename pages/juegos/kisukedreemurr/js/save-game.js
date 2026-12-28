@@ -99,6 +99,8 @@
       for (const j of st.broken || []) { if (r.breakables && r.breakables[j]) r.breakables[j].broken = true; }
       if (st.water && window.WaterQuest) window.WaterQuest.restoreState(r, st.water);
     }
+    // Mundo nuevo: los objetos ya juntados no vuelven a aparecer
+    if (game.journal) game.journal.syncRoomsWithSave();
     const p = game.player;
     if (p.carriedItem) { p.carriedItem.isCarried = false; p.carriedItem = null; }
     p.keys = s.keys | 0;

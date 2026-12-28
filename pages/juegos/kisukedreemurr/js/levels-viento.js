@@ -1,10 +1,16 @@
 /**
  * El camino del Maestro del Viento - Ruben: En Busca de Angelo (Claude)
  *
- * Sale por la orilla este de la Laguna del Maestro (sala 12) y llega a la Hondonada del
- * Pastor (sala 11, levels-expansion.js), donde vive Tobías, el Maestro del Viento:
+ * Terrón está en el camino principal, subiendo la Montaña Gris. Vencido el jefe, desde el
+ * Puente (sala 8) se trepa a lo de Tobías, el Maestro del Viento (salas 6, 28, 8 y 11 en
+ * levels-expansion.js):
  *
- *   12 Laguna → 26 Cañada → 27 Barrizal → 28 TERRÓN (jefe) → 29 Quebrada → 30 Prado → 11 Tobías
+ *   6 Senda → 28 Cornisa → 27 Barrizal → 7 TERRÓN (jefe) → 8 Puente → 9 Murallas...
+ *                                                            ↑
+ *                                              11 Tobías → 30 Prado → 29 Quebrada
+ *
+ * Pedido del usuario (27/12): ni el jefe ni el maestro se conectan con la Laguna (sala 12).
+ * De ese lado queda solo la Cañada (sala 26), un rincón sin salida con un emblema.
  *
  * La carta del Barrizal es el punto de guardado antes del jefe (js/boss-terron.js). Sus pilas
  * de agua (`springs` + prop 'stone-basin') alcanzan desde cualquier lugar de la guarida.
@@ -17,11 +23,12 @@
 (function () {
   'use strict';
 
-  const { addRoom, ground, ceiling, ruin, crawler, scorpion, shade, wasp, stone } = window.RoomKit;
+  const { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone } = window.RoomKit;
   const left = (targetRoom, targetX, targetY = 410) => ({ x: 0, y: 340, w: 40, h: 120, targetRoom, targetX, targetY });
   const right = (width, targetRoom, targetX = 60, targetY = 410) => ({ x: width - 40, y: 340, w: 40, h: 120, targetRoom, targetX, targetY });
 
-  // SALA 26: Cañada de los Juncos (bosque) — dos charcas con piedras para cruzar por arriba
+  // SALA 26: Cañada de los Juncos (bosque) — rincón al este de la Laguna (sala 12): dos charcas
+  // con piedras para cruzar por arriba y un emblema. No sigue a ningún lado.
   addRoom({
     id: 26,
     name: 'CAÑADA DE LOS JUNCOS',
@@ -32,6 +39,7 @@
       ground(0, 480), ground(740, 380), ground(1400, 360),
       { x: 480, y: 520, w: 260, h: 20, type: 'ground' },     // fondo de las charcas
       { x: 1120, y: 520, w: 280, h: 20, type: 'ground' },
+      wall(1730),
       ruin(560, 370, 110),
       ruin(780, 270, 120),
       ruin(980, 170, 110),                                   // rama alta (emblema)
@@ -45,23 +53,22 @@
     tablets: [
       {
         x: 210, y: 415, style: 'cartel', speaker: 'Cartel del camino',
-        text: '«Al este: el barrizal de Terrón y, detrás, la hondonada de Tobías, el pastor. Las ovejas ya no pasan por acá.»'
+        text: '«Cañada sin salida. A la hondonada de Tobías, el pastor, se llega por la Montaña Gris, trepando desde el puente.»'
       }
     ],
     collectibles: [{ item: 'emblema', x: 1035, y: 134 }],
     exits: [
-      { x: 0, y: 340, w: 40, h: 120, targetRoom: 12, targetX: 2716, targetY: 350 },
-      right(1760, 27)
+      { x: 0, y: 340, w: 40, h: 120, targetRoom: 12, targetX: 2716, targetY: 350 }
     ],
     spawnEnemies: () => [crawler(900, 460, 90), shade(620, 240), wasp(1260, 230), crawler(1560, 460, 90)],
     spawnDebris: () => [stone(330, 460), stone(1480, 460)]
   });
 
-  // SALA 27: El Barrizal (bosque) — antesala del jefe, con la carta (punto de guardado)
+  // SALA 27: Barrizal del Deshielo (montana) — antesala del jefe, con la carta (punto de guardado)
   addRoom({
     id: 27,
-    name: 'EL BARRIZAL',
-    biome: 'bosque',
+    name: 'BARRIZAL DEL DESHIELO',
+    biome: 'montana',
     width: 1680,
     height: 540,
     platforms: [
@@ -73,24 +80,24 @@
     tablets: [
       {
         x: 1340, y: 355, letter: 'terron', speaker: 'Carta de Angelo',
-        text: '«Quise conocer al pastor que habla con el viento, pero en el camino duerme Terrón, un escarabajo grande como una carreta, y no me dejó pasar. Me vuelvo a la laguna. Si venís por acá, Ruben, entrá descansado. — A.»'
+        text: '«Antes del puente duerme Terrón, un escarabajo grande como una carreta. Yo pasé en puntas de pie, pero tiene el sueño liviano: entrá descansado, Ruben. Del otro lado, trepando, vive el pastor que habla con el viento. — A.»'
       },
       {
         x: 1490, y: 355, style: 'cartel', speaker: 'Cartel del camino',
         text: '«¡Cuidado con Terrón! El barro seco aguanta todo. El barro mojado se vuela de un soplido. Y contra una pared, hasta él se marea.»'
       }
     ],
-    exits: [left(26, 1690), { x: 1640, y: 280, w: 40, h: 120, targetRoom: 28, targetX: 60, targetY: 410 }],
+    exits: [left(28, 1840), { x: 1640, y: 280, w: 40, h: 120, targetRoom: 7, targetX: 60, targetY: 410 }],
     spawnEnemies: () => [scorpion(380, 460, 90), crawler(570, 260, 40), crawler(700, 460, 90), scorpion(940, 460, 90)],
     spawnDebris: () => [stone(230, 460), stone(1070, 460)]
   });
 
-  // SALA 28: Guarida de Terrón (bosque) — el jefe. Ruben entra por la izquierda y las raíces
+  // SALA 7: Guarida de Terrón (montana) — el jefe. Ruben entra por la izquierda y las raíces
   // tapan las dos salidas hasta el final de la pelea. Piso llano y dos repisas para esquivar.
   addRoom({
-    id: 28,
+    id: 7,
     name: 'GUARIDA DE TERRÓN',
-    biome: 'bosque',
+    biome: 'montana',
     width: 1440,
     height: 540,
     platforms: [
@@ -102,12 +109,12 @@
       { type: 'stone-basin', x: 300, y: 460 }, { type: 'stone-basin', x: 1140, y: 460 }
     ],
     tablets: [],
-    exits: [left(27, 1610, 350), right(1440, 29)],
+    exits: [left(27, 1610, 350), right(1440, 8)],
     spawnEnemies: () => (window.Terron ? window.Terron.spawn(860) : []),
     spawnDebris: () => [stone(200, 460), stone(620, 460), stone(1220, 460)]
   });
 
-  // SALA 29: Quebrada de los Silbidos (pradera) — subida en zigzag. La repisa del este
+  // SALA 29: Quebrada de los Silbidos (pradera) — final del camino: subida en zigzag. La repisa del este
   // (emblema) queda a 430 px de la cumbre: solo se llega planeando.
   addRoom({
     id: 29,
@@ -117,18 +124,18 @@
     width: 1680,
     height: 540,
     platforms: [
-      ground(0, 1680),
+      ground(0, 1680), wall(1650),
       ruin(260, 350, 130), ruin(460, 250, 120), ruin(650, 150, 130),   // cumbre
       ruin(1210, 170, 120)                                            // repisa del planeo
     ],
     tablets: [],
     collectibles: [{ item: 'emblema', x: 1270, y: 134 }],
-    exits: [left(28, 1370), right(1680, 30)],
+    exits: [left(30, 1370)],
     spawnEnemies: () => [crawler(520, 460, 110), wasp(900, 250), crawler(1080, 460, 100), wasp(1430, 260)],
     spawnDebris: () => [stone(340, 460), stone(1300, 460)]
   });
 
-  // SALA 30: Prado de las Ovejas (pradera) — descanso antes de la hondonada
+  // SALA 30: Prado de las Ovejas (pradera) — entre la hondonada y la Quebrada
   addRoom({
     id: 30,
     name: 'PRADO DE LAS OVEJAS',
@@ -148,10 +155,10 @@
     tablets: [
       {
         x: 200, y: 415, style: 'cartel', speaker: 'Cartel del camino',
-        text: '«Hondonada de Tobías. Si el pasto se inclina hacia vos, es que ya sabe que venís.»'
+        text: '«Al este, la Quebrada de los Silbidos. Desde la cumbre se ve una repisa a la que nadie llega saltando: hay que dejarse llevar por el viento.»'
       }
     ],
-    exits: [left(29, 1610), right(1440, 11)],
+    exits: [left(11, 1840), right(1440, 29)],
     spawnEnemies: () => [shade(700, 180), crawler(620, 460, 90)],
     spawnDebris: () => [stone(520, 460)]
   });

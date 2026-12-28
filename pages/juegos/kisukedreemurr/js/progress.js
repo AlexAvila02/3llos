@@ -53,6 +53,18 @@
     try { window.localStorage.removeItem(key); } catch (e) { /* sin guardado */ }
   }
 
+  // 27/12: la Cornisa pasó de la sala 7 a la 28 (la 7 es ahora la guarida de Terrón). En la
+  // guarida no hay objetos, cartas ni barrancos: un guardado que nombre la 7 habla de la Cornisa.
+  function moveRoom7() {
+    const d = read('diario'), c = d && d.collected;
+    if (c && c['7:0']) { c['28:0'] = c['7:0']; delete c['7:0']; write('diario', d); }
+    const p = read('partida');
+    if (p && p.room === 7) { p.room = 28; write('partida', p); }
+    const a = read('abismo');
+    if (a && a.back && a.back.room === 7) { a.back.room = 28; write('abismo', a); }
+  }
+  moveRoom7();
+
   window.Progress = { read, write, remove, KEYS };
 
   // Mismas listas iniciales que crean los demás módulos: este archivo se carga primero

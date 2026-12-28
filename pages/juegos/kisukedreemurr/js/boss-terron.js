@@ -1,8 +1,7 @@
 /**
  * Terrón, el escarabajo de barro (jefe) - Ruben: En Busca de Angelo (Claude)
  *
- * Cierra el camino entre la Laguna del Maestro y la Hondonada del Pastor (sala 28,
- * levels-viento.js). Duerme como un montículo de barro; al acercarse despierta, unas raíces
+ * Cierra el paso de la Montaña Gris, antes del Puente (sala 7, levels-viento.js). Duerme como un montículo de barro; al acercarse despierta, unas raíces
  * tapan las dos salidas y aparece su barra de vida. Se lo puede vencer de dos maneras:
  *
  *   - A GOLPES: la coraza de barro frena el tajo (hace el 60 %). Si embiste contra una pared
