@@ -56,7 +56,7 @@
       ceiling(180, 2020),                       // x 0-180: el hueco por donde cayó
       ruin(320, 360, 140), ruin(560, 290, 130),
       ruin(820, 370, 150),
-      ruin(1040, 370, 120), ruin(1200, 280, 150),   // altar del bastón
+      ruin(1040, 370, 120), ruin(1200, 280, 150),
       ruin(1500, 350, 140), ruin(1760, 300, 130)
     ],
     tablets: [
@@ -66,7 +66,7 @@
       }
     ],
     collectibles: [
-      { item: 'baston', x: 1275, y: 244 }
+      { item: 'baston', x: 82, y: 424 }          // justo donde cae Ruben (onFall): lo agarra al tocar el piso
     ],
     exits: [tunnel(2200)],
     spawnEnemies: () => [
