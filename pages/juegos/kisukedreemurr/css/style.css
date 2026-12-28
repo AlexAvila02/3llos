@@ -307,14 +307,14 @@ body {
 /* Versión: sobre el menú y la partida, debajo de las ventanas (z-index 100) */
 .game-version {
   position: absolute;
-  right: 10px;
-  bottom: 6px;
-  font-size: 12px;
+  right: 12px;
+  bottom: 8px;
+  font-size: 24px;
   line-height: 1;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
   color: #fff2d0;
   opacity: 0.75;
-  text-shadow: 1px 1px 0 #1e120e, -1px 1px 0 #1e120e, 1px -1px 0 #1e120e, -1px -1px 0 #1e120e;
+  text-shadow: 2px 2px 0 #1e120e, -2px 2px 0 #1e120e, 2px -2px 0 #1e120e, -2px -2px 0 #1e120e;
   pointer-events: none;
 }
 
