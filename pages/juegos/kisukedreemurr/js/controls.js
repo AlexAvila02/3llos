@@ -681,7 +681,8 @@ class ControlsManager {
       ['book', 'Mapa del Reino', 'M (teclado)', 'R3'],
       ['book', 'Diario de Ruben', 'I / Tab (teclado)', 'Select'],
       ['gear', 'Pausa', 'Esc (teclado)', 'Start'],
-      ['gamepad', 'En menús: elegir / volver', 'Clic', 'A (✕) / B (○)']
+      ['gamepad', 'En menús: elegir / volver', 'Clic', 'A (✕) / B (○)'],
+      ['scroll', 'En los recuerdos: seguir / saltar', 'Clic / Esc', 'A (✕) / Start']
     ];
     for (const [ic, name, mouse, pad, padAction] of rows) {
       const row = document.createElement('div');

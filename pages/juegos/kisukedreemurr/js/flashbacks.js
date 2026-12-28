@@ -9,8 +9,8 @@
  * juego sigue en pausa hasta pasarla: de la carta se va directo a la tarjeta, sin poder moverse
  * en el medio.
  *
- * El juego queda en pausa mientras dura. Interactuar, saltar, Intro, A, clic o un toque pasan la
- * línea; Esc salta el recuerdo. En multijugador no se puede pausar a los demás: la carta se lee
+ * El juego queda en pausa mientras dura. Interactuar, saltar, Intro, clic, un toque o A/B/X/Y del
+ * mando pasan la línea; Esc o Start saltan el recuerdo. En multijugador no se puede pausar a los demás: la carta se lee
  * sin recuerdo (notes.js), que queda pendiente para cuando se juegue solo.
  *
  * Las escenas (dibujo, actores y textos) están en flashback-scenes.js.
@@ -111,12 +111,32 @@
   const hintEl = () => document.querySelector('#dialog-box .dialog-hint');
   let hintText = null;                      // el aviso original del cuadro, para devolverlo
 
+  // ¿Se está jugando con mando? Manda lo último que se tocó (tecla, ratón o mando)
+  let keyT = -1e9;
+  function usingPad() {
+    const A = window.Aim;
+    return !!(A && A.usingPad && A.usingPad() && A.padTime() > keyT);
+  }
+
+  // A, B y Start llegan por togglePause (main.js, en pausa). X e Y no: se leen acá
+  const isDown = (pad, i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed);
+  const padHeld = { 2: false, 3: false };
+  function readPad(g) {
+    const pad = g.getPad ? g.getPad() : null;
+    for (const i of [2, 3]) {
+      const down = isDown(pad, i);
+      if (down && !padHeld[i] && st.phase) advance();
+      padHeld[i] = down;
+    }
+  }
+  const startPressed = (g) => isDown(g.getPad ? g.getPad() : null, 9) && !(g.padPrev && g.padPrev[9]);
+
   function holdLetter(g) {
     st.phase = 'letter'; st.t = 0;
-    const el = hintEl(), TC = window.TouchControls, A = window.Aim;
+    const el = hintEl(), TC = window.TouchControls;
     if (!el) return;
     if (hintText === null) hintText = el.textContent;
-    el.textContent = TC && TC.active() ? '[Tocá para seguir]' : A && A.usingPad && A.usingPad() ? '[A para seguir]' : '[Intro para seguir]';
+    el.textContent = TC && TC.active() ? '[Tocá para seguir]' : usingPad() ? '[A para seguir]' : '[Intro para seguir]';
     g.dialogBox.classList.remove('auto');   // con 'auto' el aviso no se ve
   }
 
@@ -230,7 +250,7 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#b58952';
-      ctx.fillText('Esc: saltar', W - 24, BAR_TOP / 2);
+      ctx.fillText(usingPad() ? 'A: seguir  ·  Start: saltar' : 'Esc: saltar', W - 24, BAR_TOP / 2);
       ctx.restore();
     }
   }
@@ -245,7 +265,7 @@
     document.head.appendChild(css);
 
     H2.onBeforeUpdate.push((g) => {
-      try { step(g); } catch (e) { console.error('[Flashback]', e); if (st.phase) { comeBack(g); finish(g); } }
+      try { readPad(g); step(g); } catch (e) { console.error('[Flashback]', e); if (st.phase) { comeBack(g); finish(g); } }
     });
     H2.onAfterUpdate.push((g, running) => {
       if (!running || st.phase !== 'card' || g.hitStopFrames > 0) return;
@@ -259,10 +279,10 @@
     });
     // Se registra antes que el de pixel-art.js (orden de index.html): la oscuridad también se convierte
     H2.onAfterRender.push((g, ctx) => shade(ctx));
-    // Mando: A / B / Start llegan como togglePause(false); el botón de pausa, sin valor
+    // Mando: A / B / Start llegan como togglePause(false), y Start salta; el botón de pausa, sin valor
     H2.onBeforeTogglePause.push((g, force) => {
       if (!st.phase) return false;
-      if (force === false) advance(); else if (force === null) skip();
+      if (force === null || (force === false && startPressed(g))) skip(); else if (force === false) advance();
       return true;
     });
     H2.onBeforeRoomLoad.push((g) => abort(g));
@@ -271,6 +291,7 @@
     H2.onRestartGame.push((g) => { abort(g); seen = {}; });
 
     window.addEventListener('keydown', (e) => {
+      keyT = performance.now();
       if (!st.phase || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(e.code)) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.repeat) return;
