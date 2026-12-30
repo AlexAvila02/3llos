@@ -1,4 +1,4 @@
-/* Pociones (Claude, js/potions.js): casillero del HUD y fila POCIÓN RÁPIDA de la pausa.
+/* Pociones (Claude, js/potions.js): casillero del HUD.
    --potion = color de la poción; --left = cuánto le queda al efecto (1 a 0) */
 #potion-indicator { position: relative; }
 #potion-indicator .slot-icon { color: var(--potion, #9cf0a4); }
@@ -16,23 +16,3 @@
   transform: scaleX(var(--left, 0));
   transform-origin: left;
 }
-
-#pause-modal .pause-card { padding-top: 18px; padding-bottom: 14px; }
-#pause-main .pause-actions { gap: 8px; margin: 10px 0; }
-#pause-main .btn-start,
-#pause-main .btn-secondary { padding-top: 9px; padding-bottom: 9px; }
-#pause-potions { margin-top: 10px; }
-.potion-title { font-size: 11.5px; font-weight: 700; letter-spacing: 1.5px; color: #d1a252; margin-bottom: 5px; }
-.potion-row { display: flex; gap: 8px; }
-.potion-pick {
-  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 9px;
-  padding: 7px 0 !important; font-size: 17px !important; letter-spacing: 0 !important;
-}
-.potion-pick .ui-icon { width: 24px; height: 24px; color: var(--potion); }
-.potion-pick.is-empty > * { opacity: 0.4; }
-.potion-pick.is-picked { border-color: var(--potion); background: #3f6b4b; }
-.potion-info { margin-top: 5px; min-height: 34px; font-size: 12.5px; line-height: 17px; color: #d9c3a0; }
-.potion-info b { display: block; color: #f7ebd2; }
-.potion-info span { display: block; }
-html.pixel-art .potion-pick.is-picked { background: transparent; border-image-source: var(--px-boton-si); }
-html.pixel-art .potion-pick.is-picked.pad-focus { border-image-source: var(--px-foco-si) !important; }

@@ -7,6 +7,7 @@
  *   (js/gear-stage.js) con sus ranuras debajo; en el medio la mochila (BAG); a la derecha la
  *   ficha, con lo que sube y lo que baja al equiparlo. La espada de siempre figura como un arma
  *   más ('espada'): no se guarda, es "ninguna otra arma equipada".
+ *   Las pociones también se equipan ahí (una: la de la tecla rápida), pero las lleva js/potions.js.
  * - ESTADÍSTICAS de Ruben: daño, velocidad de ataque, defensa (probabilidad de
  *   bloquear un golpe), velocidad y alcance. A la izquierda se equipa, a la derecha se ve el resultado.
  *     · SOLO suben EQUIPANDO objetos del diario (los maestros ya no entrenan estadísticas).
@@ -53,11 +54,16 @@
     catalejo:   { name: 'Catalejo de Angelo', desc: 'Con él, Angelo vio el humo de las canteras.', kind: 'Recuerdo' },
     // Canteras del Este (js/levels-canteras.js)
     cuarzo:     { name: 'Cuarzo Ahumado', desc: 'Pesado y tibio: guarda algo de la tierra.', kind: 'Amuleto' },
-    farol:      { name: 'Farol del Minero', desc: 'Angelo lo dejó en la cornisa más alta de la mina.', kind: 'Recuerdo' }
+    farol:      { name: 'Farol del Minero', desc: 'Angelo lo dejó en la cornisa más alta de la mina.', kind: 'Recuerdo' },
+    // Pociones (js/potions.js): la cantidad y cuál se bebe las lleva Potions, no el diario
+    cura:       { name: 'Poción de cura', desc: 'Cura de a poco, durante un buen rato.', kind: 'Poción', stack: true },
+    fuerte:     { name: 'Cura fuerte', desc: 'Cura mucho y enseguida.', kind: 'Poción', stack: true },
+    energia:    { name: 'Energizante', desc: 'Acelera todo por un ratito.', kind: 'Poción', stack: true }
   };
   // Mochila: un bolsillo por tipo. cells = casillas que se ven (las vacías no dicen cuánto falta)
   const BAG = [
     { title: 'ARMAS', cells: 5, ids: ['espada', 'cuchillo', 'baston'] },
+    { title: 'POCIONES', cells: 5, ids: ['cura', 'fuerte', 'energia'] },
     { title: 'RECUERDOS Y AMULETOS', cells: 10, ids: ['brujula', 'campanilla', 'retrato', 'catalejo', 'colmillo', 'caparazon', 'cuarzo', 'farol', 'sello'] },
     { title: 'OBJETOS', cells: 5, ids: ['llave', 'emblema', 'panuelo', 'mapa'] }
   ];
@@ -83,7 +89,7 @@
   const SLOT_MAX = { weapon: 1, outfit: 1, charm: 2 };
   const SLOT_NAMES = { weapon: 'ARMA', outfit: 'VESTIMENTA', charm: 'RECUERDOS' };
   const SLOT_ORDER = ['weapon', 'outfit', 'charm'];
-  const SLOT_LABEL = { weapon: 'ARMA', outfit: 'ROPA', charm: 'RECUERDO' };   // debajo de cada ranura
+  const SLOT_LABEL = { weapon: 'ARMA', outfit: 'ROPA', charm: 'RECUERDO', potion: 'POCIÓN' };   // debajo de cada ranura
   // Objetos del diario que se equipan: suman un % a una estadística (única forma de subirlas).
   // look = cómo se ve en Ruben (armas y vestimentas; ver WEAPON_LOOKS / OUTFIT_LOOKS en player.js)
   const EQUIP = {
@@ -99,8 +105,10 @@
     cuarzo:     { slot: 'charm',  stat: 'def',  bonus: 0.18 },
     farol:      { slot: 'charm',  stat: 'move', bonus: 0.15 }
   };
-  const canEquip = (id) => id === 'espada' || !!EQUIP[id];
-  const slotOf = (id) => (id === 'espada' ? 'weapon' : EQUIP[id] ? EQUIP[id].slot : null);
+  // Poción (o null). La "equipada" es la que bebe la tecla rápida: siempre hay una
+  const potion = (id) => (window.Potions && window.Potions.TYPES[id]) || null;
+  const canEquip = (id) => id === 'espada' || !!EQUIP[id] || !!potion(id);
+  const slotOf = (id) => (id === 'espada' ? 'weapon' : EQUIP[id] ? EQUIP[id].slot : potion(id) ? 'potion' : null);
 
   // ------------------------------------------------------------------
   // Íconos dibujados a mano con Canvas (tinta marrón, estilo años 50)
@@ -125,7 +133,29 @@
   }
   function fs(c, fill) { c.fillStyle = fill; c.fill(); c.stroke(); }
 
+  // Frasco de poción: cuello, corcho, líquido hasta la mitad y brillo
+  function flask(c, r, neck, liquid) {
+    const body = () => { c.beginPath(); c.arc(0, 4, r, -Math.PI / 2 + neck / r, Math.PI * 1.5 - neck / r); c.lineTo(-neck, -9); c.lineTo(neck, -9); c.closePath(); };
+    body(); c.fillStyle = '#e6f1ea'; c.fill();
+    c.save(); body(); c.clip(); c.fillStyle = liquid; c.fillRect(-16, 0, 32, 20); c.restore();
+    body(); c.stroke();
+    c.beginPath(); c.roundRect(-neck - 1, -14, neck * 2 + 2, 5, 1.5); fs(c, '#a5673a');
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(0, 4, r - 3.4, Math.PI * 0.85, Math.PI * 1.2); c.stroke(); c.restore();
+  }
+
   const ICONS = {
+    cura(c) { flask(c, 9, 3, '#4fae62'); },
+    fuerte(c) {
+      flask(c, 11, 4, '#d8433a');
+      c.save(); c.fillStyle = '#fff6dc'; c.fillRect(-1.5, 3, 3, 9); c.fillRect(-4.5, 6, 9, 3); c.restore();
+    },
+    energia(c) {
+      // Botella alta con un rayo
+      c.beginPath(); c.moveTo(-3.5, -9); c.lineTo(3.5, -9); c.quadraticCurveTo(8, -6, 8, -1); c.lineTo(8, 14); c.lineTo(-8, 14); c.lineTo(-8, -1); c.quadraticCurveTo(-8, -6, -3.5, -9); c.closePath(); fs(c, '#ef8f2e');
+      c.beginPath(); c.roundRect(-4.5, -14, 9, 5, 1.5); fs(c, '#5c6b8a');
+      c.save(); c.fillStyle = '#fff2a0'; c.beginPath(); c.moveTo(2.5, -6); c.lineTo(-5, 4.5); c.lineTo(-0.5, 4.5); c.lineTo(-2.5, 12); c.lineTo(5, 1.5); c.lineTo(0.5, 1.5); c.closePath(); c.fill(); c.restore();
+    },
     farol(c) {
       // Farol de minero: asa, techo, vidrio con llama y base
       c.lineWidth = 1.8;
@@ -578,9 +608,10 @@
     ownsItem(id) {
       if (id === 'espada') return true;
       if (id === 'llave') return this.game.player.keys > 0 || !!(this.game.world.rooms[2] && this.game.world.rooms[2].keyItem && this.game.world.rooms[2].keyItem.collected);
+      if (potion(id)) return this.itemCount(id) > 0 || this.isEquipped(id);
       return Object.values(this.save.collected).includes(id);
     }
-    itemCount(id) { return Object.values(this.save.collected).filter(v => v === id).length; }
+    itemCount(id) { return potion(id) ? window.Potions.get(id) : Object.values(this.save.collected).filter(v => v === id).length; }
     worldCount(id) {
       let n = 0;
       for (const room of this.game.world.rooms) {
@@ -654,10 +685,11 @@
       return `${Math.round(m * 100)}%`;
     }
     inSlot(slot) { return this.save.equipped.filter(o => EQUIP[o] && EQUIP[o].slot === slot); }
-    isEquipped(id) { return id === 'espada' ? !this.inSlot('weapon').length : this.save.equipped.includes(id); }
+    isEquipped(id) { return potion(id) ? window.Potions.selected === id : id === 'espada' ? !this.inSlot('weapon').length : this.save.equipped.includes(id); }
     // Cómo quedaría lo equipado al apretar el botón de un objeto; null si no hay lugar
     nextLoadout(id) {
       const now = this.save.equipped, slot = slotOf(id);
+      if (potion(id)) return now;
       if (id === 'espada') return now.filter(o => EQUIP[o].slot !== 'weapon');
       if (now.includes(id)) return now.filter(o => o !== id);
       if (SLOT_MAX[slot] === 1) return now.filter(o => EQUIP[o].slot !== slot).concat(id);
@@ -667,11 +699,15 @@
     // a la anterior). Recuerdos: hasta SLOT_MAX.charm.
     toggleEquip(id) {
       if (!canEquip(id) || !this.ownsItem(id)) return false;
-      if (id === 'espada' && this.isEquipped(id)) return false;
+      if ((id === 'espada' || potion(id)) && this.isEquipped(id)) return false;
       const next = this.nextLoadout(id);
       if (!next) {
         this.game.showNotification(`Ya tenés ${SLOT_MAX[slotOf(id)]} recuerdos equipados: quitá uno primero`);
         return false;
+      }
+      if (potion(id)) {
+        window.Potions.select(id);
+        if (window.SaveGame) window.SaveGame.saveNow();
       }
       this.save.equipped = next;
       const on = this.isEquipped(id);
@@ -910,9 +946,10 @@
       // OBJETOS: ranuras fijas (una por lugar) y botón de la ficha; no se rehacen, así no pierden el foco
       const slotsBox = modal.querySelector('#gear-slots');
       this.gearSlots = [];
-      for (const slot of SLOT_ORDER) {
-        if (!Object.keys(EQUIP).some(id => EQUIP[id].slot === slot)) continue;
-        for (let i = 0; i < SLOT_MAX[slot]; i++) {
+      const places = SLOT_ORDER.filter(slot => Object.keys(EQUIP).some(id => EQUIP[id].slot === slot));
+      if (window.Potions) places.push('potion');
+      for (const slot of places) {
+        for (let i = 0; i < (SLOT_MAX[slot] || 1); i++) {
           const cell = el('div', 'gear-slot');
           const b = this.slotButton(null);
           cell.appendChild(b);
@@ -1069,7 +1106,7 @@
     // Lo equipado en sus ranuras, la marca "E" en la mochila y el cursor en lo elegido
     markSlots() {
       for (const g of this.gearSlots) {
-        const id = this.inSlot(g.slot)[g.i] || (g.slot === 'weapon' ? 'espada' : null);
+        const id = g.slot === 'potion' ? window.Potions.selected : this.inSlot(g.slot)[g.i] || (g.slot === 'weapon' ? 'espada' : null);
         if (g.item !== id) {
           g.item = id;
           if (id) this.fillSlot(g.b, id);
@@ -1116,20 +1153,41 @@
       const rows = STAT_ORDER.filter(s => this.statText(s, from) !== this.statText(s, to));
       if (rows.length) box.appendChild(el('div', 'gear-title', on ? 'TE ESTÁ DANDO' : 'SI LO EQUIPÁS'));
       for (const s of rows) box.appendChild(this.compareRow(s, from, to));
+      if (potion(id)) this.potionRows(id, box);
       if (full) box.appendChild(el('p', 'gear-warn', 'No hay lugar: quitá un recuerdo primero.'));
 
       btn.classList.toggle('hidden', !canEquip(id));
       btn.classList.toggle('on', on);
       btn.classList.toggle('full', full);
-      btn.textContent = !on ? 'EQUIPAR' : id === 'espada' ? '✓ EN USO' : 'QUITAR';
+      btn.textContent = !on ? 'EQUIPAR' : id === 'espada' || potion(id) ? '✓ EN USO' : 'QUITAR';
 
       if (this.stage) {
         const e = EQUIP[id];
         const weapon = slotOf(id) === 'weapon' ? (e ? e.look : null) : this.equippedLook('weapon');
-        const act = !canEquip(id) ? 'lift' : !e ? 'swing' : e.stat === 'move' ? 'run' : e.stat === 'def' ? 'guard' : 'swing';
+        const act = !canEquip(id) || potion(id) ? 'lift' : !e ? 'swing' : e.stat === 'move' ? 'run' : e.stat === 'def' ? 'guard' : 'swing';
         this.stage.show({ item: id, weapon, act, cooldown: this.attackCooldown(to) });
         if (this.isOpen()) this.startStage();
       }
+    }
+
+    // Lo que hace una poción al beberla, y con qué tecla
+    potionRows(id, box) {
+      const ty = potion(id), rows = [];
+      if (ty.heal) rows.push(['heart', 'Vida', `+${ty.heal * ty.ticks}`]);
+      if (ty.atk) rows.push([STATS.atk.icon, STATS.atk.name, `+${Math.round((ty.atk - 1) * 100)}%`]);
+      if (ty.move) rows.push([STATS.move.icon, STATS.move.name, `+${Math.round((ty.move - 1) * 100)}%`]);
+      rows.push(['timer', 'Duración', `${Math.round((ty.frames || ty.every * ty.ticks) / 60)} s`]);
+      box.appendChild(el('div', 'gear-title', `AL BEBERLA (${window.Potions.keyLabel()})`));
+      for (const [icon, name, value] of rows) {
+        const row = el('div', 'gear-stat up');
+        if (window.UIIcons) row.insertAdjacentHTML('beforeend', window.UIIcons.svg(icon, 'gear-stat-icon'));
+        row.appendChild(el('span', 'gear-stat-name', name));
+        const val = el('span', 'gear-stat-value');
+        val.appendChild(el('b', '', value));
+        row.appendChild(val);
+        box.appendChild(row);
+      }
+      if (!this.itemCount(id)) box.appendChild(el('p', 'gear-warn', 'No te queda ninguna.'));
     }
 
     // Una estadística antes → después, con bloques: verde lo que gana, rojo lo que pierde

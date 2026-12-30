@@ -43,6 +43,7 @@
     sound: '<path d="M3 10h3l5-4.5v13L6 14H3z"/><path d="M15.5 9.5v5M20 6.5v11"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     // Estadísticas del Diario (journal.js)
+    heart: '<path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5C20.5 15 12 20.5 12 20.5z"/>',
     timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4h3.5"/>',
     shield: '<path d="M12 3.5 19 6v6c0 4.5-3 7-7 9-4-2-7-4.5-7-9V6z"/>',
     boot: '<path d="M7.5 3.5h6.5v9l6 3v5H7.5z"/><path d="M7.5 17h12.5" opacity=".6"/>',

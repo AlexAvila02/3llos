@@ -3,7 +3,7 @@
  *
  * Tres pociones (TYPES). La acción "potion" (R / H, o LB en el mando) bebe la ELEGIDA, sin
  * ningún cartel: se nota en el sonido, las chispas y el casillero del HUD. Cuál es la elegida
- * se cambia en el menú de pausa (fila POCIÓN RÁPIDA, #pause-potions).
+ * se cambia en el Diario → OBJETOS (js/journal.js), como un arma más: su ranura es POCIÓN.
  *   cura     +1 de vida cada 7 s, 8 veces (~1 minuto). Se empieza con 5.
  *   fuerte   +2 de vida cada 1,5 s, 6 veces (9 s): cura más y más rápido, pero dura menos.
  *   energia  20 s de tajos y piernas mucho más rápidos (boost(), lo aplica journal.js).
@@ -13,9 +13,9 @@
  * El reloj cuenta cuadros de lógica (60 por segundo), así que se detiene en pausa.
  * Al morir se pierden los efectos activos (no las pociones que quedan).
  *
- * Hooks: onInit · onAction · onAfterUpdate · onBeforeTogglePause · onRestartGame (ver MAPA.md).
+ * Hooks: onInit · onAction · onAfterUpdate · onRestartGame (ver MAPA.md).
  * API: window.Potions = { TYPES, ids, get(id), total, count (de la elegida), selected, select(id),
- *   add(n, id), drink(), activeEffects() (curas), boost(), save(), restore(datos) }
+ *   add(n, id), drink(), keyLabel(), activeEffects() (curas), boost(), save(), restore(datos) }
  * La partida guardada (js/save-game.js) guarda save(). Antes era solo el número de curas: restore
  * acepta los dos.
  */
@@ -71,6 +71,13 @@
     return most;
   }
 
+  // Con mando se muestra su botón (LB por defecto); si no, la tecla
+  function keyLabel(game) {
+    const cm = game && game.controlsManager;
+    const padKey = lastPad && cm && cm.getPadDisplay ? cm.getPadDisplay('potion') : '';
+    return padKey || (cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('potion') : '') || 'R';
+  }
+
   function hud(game) {
     if (!els) {
       els = {
@@ -83,11 +90,8 @@
     const ty = TYPES[state.pick], n = state.have[state.pick];
     if (els.count) els.count.textContent = String(n);
     if (els.key) {
-      const cm = game && game.controlsManager;
-      // Con mando se muestra su botón (LB por defecto); si no, la tecla
-      const padKey = lastPad && cm && cm.getPadDisplay ? cm.getPadDisplay('potion') : '';
-      const k = padKey || (cm && cm.getPrimaryDisplayKey ? cm.getPrimaryDisplayKey('potion') : 'R');
-      if (els.key.textContent !== (k || 'R')) els.key.textContent = k || 'R';
+      const k = keyLabel(game);
+      if (els.key.textContent !== k) els.key.textContent = k;
     }
     if (els.slot) {
       if (shownIcon !== ty.icon && els.icon && window.UIIcons) {
@@ -195,71 +199,19 @@
     for (const id of IDS) state.have[id] = amount(d[id]);
     state.pick = TYPES[d.pick] ? d.pick : 'cura';
     stopEffects();
-    refresh();
+    hud(window.gameInstance);
   }
 
   // Sumar pociones sin cortar las que ya están haciendo efecto (tienda de Arroyo)
   function add(n, id = 'cura') {
     state.have[id] += Math.max(0, n | 0);
-    refresh();
+    hud(window.gameInstance);
   }
 
   function select(id) {
     if (!TYPES[id]) return;
     state.pick = id;
-    refresh();
-  }
-
-  function refresh() {
     hud(window.gameInstance);
-    renderMenu();
-  }
-
-  // ------------------------------------------------------------------ menú de pausa
-  let menu = null, info = null;
-  function buildMenu() {
-    menu = document.getElementById('pause-potions');
-    if (!menu) return;
-    menu.innerHTML = '<div class="potion-title">POCIÓN RÁPIDA</div><div class="potion-row"></div><div class="potion-info"><b></b><span></span></div>';
-    info = menu.querySelector('.potion-info');
-    const row = menu.querySelector('.potion-row');
-    for (const id of IDS) {
-      const ty = TYPES[id];
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn-secondary potion-pick';
-      b.dataset.potion = id;
-      b.style.setProperty('--potion', ty.color);
-      b.innerHTML = `<span class="ui-icon">${window.UIIcons ? window.UIIcons.svg(ty.icon) : ''}</span><b></b>`;
-      b.addEventListener('click', () => {
-        select(id);
-        if (window.soundManager && window.soundManager.playPickup) window.soundManager.playPickup();
-        if (window.SaveGame) window.SaveGame.saveNow();
-      });
-      // La línea de abajo cuenta la que se está mirando; al salir, la elegida
-      for (const ev of ['mouseenter', 'focus']) b.addEventListener(ev, () => describe(id));
-      for (const ev of ['mouseleave', 'blur']) b.addEventListener(ev, () => describe(state.pick));
-      row.appendChild(b);
-    }
-    renderMenu();
-  }
-
-  function describe(id) {
-    info.firstChild.textContent = TYPES[id].name;
-    info.lastChild.textContent = state.have[id] > 0 || id === 'cura' ? TYPES[id].desc : TYPES[id].desc + ' · No tenés';
-  }
-
-  function renderMenu() {
-    if (!menu) return;
-    menu.querySelectorAll('.potion-pick').forEach((b) => {
-      const id = b.dataset.potion, on = id === state.pick;
-      b.classList.toggle('is-picked', on);
-      b.classList.toggle('is-empty', state.have[id] <= 0);
-      b.setAttribute('aria-pressed', on);
-      b.setAttribute('aria-label', `${TYPES[id].name}: ${state.have[id]}`);
-      b.lastChild.textContent = state.have[id];
-    });
-    describe(state.pick);
   }
 
   window.Potions = {
@@ -269,6 +221,7 @@
     get total() { return IDS.reduce((n, id) => n + state.have[id], 0); },
     get selected() { return state.pick; },
     select, save, restore, add, boost,
+    keyLabel: () => keyLabel(window.gameInstance),
     drink: () => window.gameInstance && drink(window.gameInstance),
     activeEffects: () => state.effects.length
   };
@@ -281,9 +234,7 @@
       return true;
     });
     (H.onAfterUpdate = H.onAfterUpdate || []).push(update);
-    (H.onBeforeTogglePause = H.onBeforeTogglePause || []).push(() => { renderMenu(); return false; });
     (H.onRestartGame = H.onRestartGame || []).push(() => restore());
-    buildMenu();
     hud(game);
   });
 })();
