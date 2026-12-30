@@ -7,7 +7,7 @@
  *
  * Para sumar una carta: `letter: 'id'` en la nota de la sala y una entrada en SCENES con el mismo id:
  *   title, biome, hour (0 = tarde, 1 = noche cerrada)
- *   lines: [[quién | null (narrador), texto, cuadros mínimos]]
+ *   lines: [[quién | null (narrador), texto]]   cada una espera a que el jugador la pase
  *   start(s)            arma la escena (s.r = Ruben, s.a = Angelo ya existen)
  *   step(s, line, lt)   un cuadro. line = línea en pantalla, lt = cuadros desde que apareció.
  *                       Escribir destinos (a.to, s.power...), no sumar: el jugador puede pasar
@@ -234,12 +234,12 @@
     viento: {
       title: 'El último verano', biome: 'pradera', hour: 0.12,
       lines: [
-        [null, 'Junto al molino, el último verano antes de la guerra. Angelo tenía un truco nuevo.', 150],
-        ['Angelo', '«Mirá. Te plantás firme, la palma abierta... y el viento viene a vos.»', 190],
-        ['Angelo', '«Y si lo soltás para arriba, se lleva todo lejos.»', 180],
-        ['Angelo', '«Ahora vos, Ruben. No lo empujes: llamalo.»', 210],
-        ['Ruben', '«¡Me hace caso! ¡Angelo, el aire me hace caso!»', 210],
-        [null, 'Las manos se acuerdan antes que la cabeza. Ruben vuelve a sentir el viento entre los dedos.', 150]
+        [null, 'Junto al molino, el último verano antes de la guerra. Angelo tenía un truco nuevo.'],
+        ['Angelo', '«Mirá. Te plantás firme, la palma abierta... y el viento viene a vos.»'],
+        ['Angelo', '«Y si lo soltás para arriba, se lleva todo lejos.»'],
+        ['Angelo', '«Ahora vos, Ruben. No lo empujes: llamalo.»'],
+        ['Ruben', '«¡Me hace caso! ¡Angelo, el aire me hace caso!»'],
+        [null, 'Las manos se acuerdan antes que la cabeza. Ruben vuelve a sentir el viento entre los dedos.']
       ],
       start(s) {
         s.a.x = 270; s.r.x = 375; s.r.p.facing = -1;
@@ -294,8 +294,8 @@
         [null, 'Se habían escapado de casa para ver las luciérnagas. Ninguno sabía cómo volver.'],
         ['Ruben', '«¿Y si nos perdimos para siempre?»'],
         ['Angelo', '«Nadie se pierde para siempre. Subís a la montaña más alta y desde ahí ves tu casa.»'],
-        ['Angelo', '«Tomá, el pañuelo de mamá. Mientras lo tengas, no estás solo.»', 200],
-        [null, 'Ruben se durmió contando luces. Angelo se quedó despierto, mirando la montaña.', 220]
+        ['Angelo', '«Tomá, el pañuelo de mamá. Mientras lo tengas, no estás solo.»'],
+        [null, 'Ruben se durmió contando luces. Angelo se quedó despierto, mirando la montaña.']
       ],
       start(s) {
         s.a.x = 390; s.a.kneel = s.a.k = 1;
@@ -335,8 +335,8 @@
       lines: [
         [null, 'La primera vez que subieron a la Montaña Gris. A Ruben le castañeteaban los dientes.'],
         ['Ruben', '«No veo nada. ¿Dónde está casa?»'],
-        ['Angelo', '«Esta es la brújula de papá. No busca el norte: busca el castillo.»', 230],
-        ['Angelo', '«Si algún día no sabés dónde estoy, seguí la aguja. Voy a estar ahí.»', 200]
+        ['Angelo', '«Esta es la brújula de papá. No busca el norte: busca el castillo.»'],
+        ['Angelo', '«Si algún día no sabés dónde estoy, seguí la aguja. Voy a estar ahí.»']
       ],
       start(s) {
         s.a.x = 330; s.r.x = 230; s.snow = drift(5, 44); s.needle = -2.4; s.vn = 0.09; s.open = 0;
@@ -375,10 +375,10 @@
       title: 'La noche en que cayó el reino', biome: 'castillo', hour: 0.72,
       lines: [
         [null, 'Las campanas no paraban de sonar. El cielo del castillo era de fuego.'],
-        ['Angelo', '«¡Corré, Ruben! ¡No mires atrás!»', 150],
-        ['Ruben', '«¿Y papá? ¡Angelo, falta papá!»', 150],
-        ['Angelo', '«Papá se quedó a cerrar el paso, para que pudiéramos salir nosotros.»', 200],
-        ['Angelo', '«Algún día voy a volver a abrirlo. Y vamos a levantar todo de nuevo. Te lo prometo.»', 200]
+        ['Angelo', '«¡Corré, Ruben! ¡No mires atrás!»'],
+        ['Ruben', '«¿Y papá? ¡Angelo, falta papá!»'],
+        ['Angelo', '«Papá se quedó a cerrar el paso, para que pudiéramos salir nosotros.»'],
+        ['Angelo', '«Algún día voy a volver a abrirlo. Y vamos a levantar todo de nuevo. Te lo prometo.»']
       ],
       start(s) {
         s.a.x = 60; s.r.x = -30; s.a.speed = s.r.speed = 3.6;
@@ -431,9 +431,9 @@
       title: 'El rey Ruben', biome: 'castillo', hour: 0.2, inside: true,
       lines: [
         [null, 'Cuando nadie miraba, el rey del castillo era Ruben.'],
-        ['Ruben', '«¡Caballero Angelo! ¿Jura defender el reino?»', 160],
-        ['Angelo', '«Con ingenio, majestad, y no solo con espada.»', 170],
-        ['Angelo', '«Ahora vení, que te muestro un secreto: atrás del salón hay un paso a la torre del este.»', 260]
+        ['Ruben', '«¡Caballero Angelo! ¿Jura defender el reino?»'],
+        ['Angelo', '«Con ingenio, majestad, y no solo con espada.»'],
+        ['Angelo', '«Ahora vení, que te muestro un secreto: atrás del salón hay un paso a la torre del este.»']
       ],
       start(s) { s.r.x = 315; s.r.y = s.r.base = FLOOR - 42; s.a.x = 510; s.a.p.facing = -1; s.door = 0; },
       step(s, line, lt) {
@@ -480,10 +480,10 @@
       title: 'La cima de la torre', biome: 'castillo', hour: 0.42,
       lines: [
         [null, 'Papá los dejaba subir a la torre del este, si prometían no correr.'],
-        ['Ruben', '«¿Qué es ese humo, allá lejos?»', 150],
-        ['Angelo', '«Las canteras. De ahí salió cada piedra de este castillo.»', 160],
-        ['Angelo', '«Dicen que en el fondo vive una maestra que habla con la tierra. Un día voy a ir a buscarla.»', 200],
-        ['Ruben', '«¡Yo también! ¡El último en bajar es un escarabajo!»', 180]
+        ['Ruben', '«¿Qué es ese humo, allá lejos?»'],
+        ['Angelo', '«Las canteras. De ahí salió cada piedra de este castillo.»'],
+        ['Angelo', '«Dicen que en el fondo vive una maestra que habla con la tierra. Un día voy a ir a buscarla.»'],
+        ['Ruben', '«¡Yo también! ¡El último en bajar es un escarabajo!»']
       ],
       start(s) { s.a.x = 390; s.r.x = 260; s.puffs = 0; },
       step(s, line, lt) {
@@ -514,10 +514,10 @@
       title: 'Una tarde en las canteras', biome: 'montana', hour: 0.18,
       lines: [
         [null, 'Ruben había tardado toda la tarde en armar un castillo de piedritas.'],
-        ['Angelo', '«¡Mirá qué fuerte me sale el vien...! Uy.»', 170],
-        ['Ruben', '«¡Lo rompiste todo!»', 130],
-        ['Angelo', '«Se cae y se levanta de nuevo, Ruben. Así se hace un reino.»', 220],
-        ['Angelo', '«A mí la tierra no me escucha: soy puro apuro. A vos, un día, sí te va a escuchar.»', 180]
+        ['Angelo', '«¡Mirá qué fuerte me sale el vien...! Uy.»'],
+        ['Ruben', '«¡Lo rompiste todo!»'],
+        ['Angelo', '«Se cae y se levanta de nuevo, Ruben. Así se hace un reino.»'],
+        ['Angelo', '«A mí la tierra no me escucha: soy puro apuro. A vos, un día, sí te va a escuchar.»']
       ],
       start(s) {
         s.a.x = 250; s.r.x = 640; s.r.p.facing = -1; s.r.kneel = s.r.k = 1;
@@ -564,9 +564,9 @@
       title: 'La noche en que Angelo se fue', biome: 'pradera', hour: 0.95,
       lines: [
         [null, 'Ruben siempre creyó que esa noche la había soñado.'],
-        ['Angelo', '«Dormí, Ruben. Voy a buscar lo que nos falta: el viento, el agua, la tierra... y el fuego.»', 220],
-        ['Angelo', '«Te dejo una carta en cada lugar. Si algún día te olvidás de mí, ellas te van a hacer acordar.»', 230],
-        [null, 'El farol se alejó hacia la montaña que humea. Ruben ya recuerda esa noche. La cara de Angelo, todavía no.', 260]
+        ['Angelo', '«Dormí, Ruben. Voy a buscar lo que nos falta: el viento, el agua, la tierra... y el fuego.»'],
+        ['Angelo', '«Te dejo una carta en cada lugar. Si algún día te olvidás de mí, ellas te van a hacer acordar.»'],
+        [null, 'El farol se alejó hacia la montaña que humea. Ruben ya recuerda esa noche. La cara de Angelo, todavía no.']
       ],
       start(s) {
         s.r.x = 270; s.r.lie = 1; s.r.p.asleep = true;
@@ -612,11 +612,11 @@
     terron: {
       title: 'Guerra de barro', biome: 'bosque', hour: 0.15,
       lines: [
-        [null, 'Una siesta en el barrizal. Ruben había perdido la guerra de barro, y el barro ya se le había secado.', 170],
-        ['Ruben', '«¡No sale! ¡Soplá más fuerte!»', 170],
-        ['Angelo', '«Así, seco, no se mueve. Al barro primero hay que ablandarlo.»', 210],
-        ['Angelo', '«Y ahora sí...»', 170],
-        ['Ruben', '«¡Otra vez! ¡Otra vez!»', 170]
+        [null, 'Una siesta en el barrizal. Ruben había perdido la guerra de barro, y el barro ya se le había secado.'],
+        ['Ruben', '«¡No sale! ¡Soplá más fuerte!»'],
+        ['Angelo', '«Así, seco, no se mueve. Al barro primero hay que ablandarlo.»'],
+        ['Angelo', '«Y ahora sí...»'],
+        ['Ruben', '«¡Otra vez! ¡Otra vez!»']
       ],
       start(s) {
         s.a.x = 330; s.r.x = 560; s.r.p.facing = -1;

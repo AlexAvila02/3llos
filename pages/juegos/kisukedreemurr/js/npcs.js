@@ -4,7 +4,8 @@
  * Una sala declara sus NPC con `npcs: [{ id, name, x, y, facing, lines: [...], farewell }]`
  * (x = centro, y = altura de los pies). Al acercarse aparece una burbuja con la tecla de
  * Interactuar; cada pulsación muestra la siguiente línea en el cuadro de diálogo de siempre.
- * Al terminar repite la despedida. Alejarse cierra el diálogo (como las notas de Angelo).
+ * Al terminar dice la despedida, y el toque siguiente cierra. Alejarse también cierra; si quedaba
+ * una línea a medio leer, al volver a hablarle la repite.
  *
  * Dibujos: Maestro del Agua (look: 'water-master', enseña con teaches: 'water') y el
  * viejo pastor (por defecto). Otro archivo puede sumar un dibujo con
@@ -23,7 +24,7 @@
   const OUT = '#3a2416';
   const TALK_DIST_X = 52;
   const TALK_DIST_Y = 56;
-  const state = { near: null, talkT: 0, t: 0 };
+  const state = { near: null, talkT: 0, t: 0, more: false };   // more: el toque siguiente trae algo más
   // Reacciones al agua y al viento (npc-reactions.js escribe npc.fx; sin él, en reposo)
   const NO_FX = {
     wind: 0, flut: 0, squint: 0, startle: 0, wet: 0, phase: '', eyes: '',
@@ -44,6 +45,9 @@
     for (const n of list) {
       if (Math.abs(px - n.x) < TALK_DIST_X && Math.abs(py - (n.y - 22)) < TALK_DIST_Y) return n;
     }
+    // Con quien ya se está hablando, un paso no corta la charla: hay que alejarse de verdad
+    const n = g.activeNote;
+    if (n && list.includes(n) && g.constructor.stillReading(px - n.x, py - (n.y - 22))) return n;
     return null;
   }
 
@@ -70,8 +74,13 @@
 
   function talk(g, n) {
     // Recién enseñó un poder: el toque siguiente muestra su tarjeta, no la despedida
-    if (g.activeNote === n && window.ElementCard && window.ElementCard.takeOver(g)) return;
+    const open = g.activeNote === n;
+    if (open && window.ElementCard && window.ElementCard.takeOver(g)) return;
+    // Ya dijo todo: el toque cierra
+    if (open && !state.more) { g.activeNote = null; g.hideDialog(); return; }
     if (n.lineIdx === undefined) n.lineIdx = 0;
+    // Ruben se fue en medio de la charla: retoma la línea que quedó sin pasar
+    if (!open && n.lineIdx > 0 && n.lineIdx < n.lines.length) n.lineIdx--;
     // Vendedor (shop: true): después de sus líneas abre la tienda (js/master-shop.js)
     if (sells(n)) { window.MasterShop.open(g); return; }
     // Si ya enseñó su habilidad (de otra partida guardada), salta directo a la despedida
@@ -85,20 +94,23 @@
     if (blocked) {
       g.activeNote = n;
       g.showDialog(n.name, blocked, true);
+      state.more = false;
       state.talkT = 70;
       return;
     }
+    // Tras sus líneas, la despedida (los maestros ya no suben estadísticas: solo los objetos)
+    const bye = () => (T && T.farewellText && T.farewellText(g, n)) || farewellText(n, g.world.getCurrentRoom());
     let text;
     if (n.lineIdx < n.lines.length) {
       text = n.lines[n.lineIdx];
       n.lineIdx++;
-      if (n.lineIdx < n.lines.length) text += '  ▸';
+      state.more = n.lineIdx < n.lines.length || sells(n) || !!n.teaches || bye() !== text;
     } else {
-      // Tras sus líneas, la despedida (los maestros ya no suben estadísticas: solo los objetos)
-      text = (T && T.farewellText && T.farewellText(g, n)) || farewellText(n, g.world.getCurrentRoom());
+      text = bye();
+      state.more = false;
     }
     g.activeNote = n;
-    g.showDialog(n.name, text, true);
+    g.showDialog(n.name, text, true, state.more);
     state.talkT = 70; // cuadros moviendo la boca
     // Al terminar sus líneas, el maestro enseña su habilidad
     if (n.lineIdx >= n.lines.length && n.teaches === 'water' && window.WaterControl) {
@@ -505,12 +517,12 @@
 
   function install(g) {
     const H = window.GameHooks;
-    // Interactuar junto a un NPC: habla (si está ocupado, no hace nada)
+    // Interactuar junto a un NPC: habla
     H.onAction.push((game, action) => {
       if (action !== 'interact' || !state.near) return false;
-      if (state.near.busy) return true;
-      // Con el texto escribiéndose, el primer toque lo completa (lo hace main.js)
-      if (game.dialogTyping && !game.dialogBox.classList.contains('hidden')) return false;
+      if (state.near.busy) return false;   // en una escena: el toque es de ella (water-quest.js)
+      // Con el texto escribiéndose, el primer toque lo completa
+      if (!game.dialogBox.classList.contains('hidden') && !game.passDialog()) return true;
       talk(game, state.near);
       return true;
     });

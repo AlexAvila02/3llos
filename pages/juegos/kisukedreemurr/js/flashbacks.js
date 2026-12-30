@@ -3,14 +3,13 @@
  *
  * La primera vez que Ruben lee una carta (`letter: 'id'` en room.tablets) empieza a leerse y, a
  * las pocas palabras, la pantalla se oscurece y entra un recuerdo de cuando era chico con
- * Angelo. Al terminar vuelve la carta, ahora completa. Con la primera ('viento') Ruben recuerda
- * cómo se usa el viento: recién al volver queda leída, y eso es lo que desbloquea el poder
- * (journal.js anota '1:0' → wind-pull.js) y abre su tarjeta (element-card.js). En esa carta el
- * juego sigue en pausa hasta pasarla: de la carta se va directo a la tarjeta, sin poder moverse
- * en el medio.
+ * Angelo. Al terminar vuelve la carta, ahora completa, y espera a que la pasen: recién ahí queda
+ * leída. Con la primera ('viento') Ruben recuerda cómo se usa el viento: leerla desbloquea el
+ * poder (journal.js anota '1:0' → wind-pull.js) y abre su tarjeta (element-card.js) sin poder
+ * moverse en el medio.
  *
- * El juego queda en pausa mientras dura. Interactuar, saltar, Intro, clic, un toque o A/B/X/Y del
- * mando pasan la línea; Esc o Start saltan el recuerdo. En multijugador no se puede pausar a los demás: la carta se lee
+ * El juego queda en pausa mientras dura. Las líneas NO pasan solas: Interactuar, saltar, Intro,
+ * clic, un toque o A/B/X/Y del mando pasan la línea; Esc o Start saltan el recuerdo. En multijugador no se puede pausar a los demás: la carta se lee
  * sin recuerdo (notes.js), que queda pendiente para cuando se juegue solo.
  *
  * Las escenas (dibujo, actores y textos) están en flashback-scenes.js.
@@ -26,18 +25,17 @@
   const W = 960, H = 540;
   const BAR_TOP = 42, BAR_BOTTOM = 84;      // franjas negras de cine; abajo va el texto
   // Carta: cuándo empieza a oscurecer, cuándo se apaga del todo, se va el texto y entra la escena
-  const DARK_FROM = 90, DARK_TO = 215, TEXT_OUT = 205, SCENE_AT = 245;
+  const DARK_FROM = 130, DARK_TO = 255, TEXT_OUT = 245, SCENE_AT = 285;
   const FADE_IN = 45, FADE_OUT = 50, BACK = 45;
   const FIRST_WORDS = 70;                   // letras de la carta que se llegan a leer
   const BLACK = '#120b07';
 
   const clamp = (v) => Math.max(0, Math.min(1, v));
-  const readFrames = (text) => 80 + text.length * 1.5;
 
   const marker = { __flashback: true };     // g.activeNote mientras dura
   // phase: null · 'read' (la carta se oscurece) · 'scene' · 'out' (se apaga) · 'back' (vuelve el mundo)
-  // Si la carta enseña un poder, además: 'letter' (en pausa hasta pasarla) · 'card' (un cuadro de
-  // juego, sin teclas, para que wind-pull.js y el Diario la anoten antes de abrir la tarjeta)
+  // · 'letter' (la carta entera, en pausa hasta pasarla) · 'card' (un cuadro de juego, sin teclas,
+  // para que wind-pull.js y el Diario la anoten antes de cerrarla o de abrir la tarjeta)
   const st = { phase: null, t: 0, tab: null, done: null, scene: null, line: -1, lt: 0, dark: 0, afterCard: null };
   let seen = window.Progress.read('cartas') || {};
 
@@ -81,7 +79,8 @@
   function showLine(g, i) {
     st.line = i; st.lt = 0;
     const [who, text] = st.scene.lines[i];
-    g.showDialog(who || st.scene.title, text, true);
+    g.showDialog(who || st.scene.title, text, true, true);
+    g.setDialogNext(passLabel(g));
   }
 
   function nextLine(g) {
@@ -102,20 +101,10 @@
     g.finishTyping();
   }
 
-  // ¿Al terminar esta carta se abre la tarjeta de un poder nuevo?
-  function teaches(tab) {
-    const C = window.ElementCard, wind = window.WindPull;
-    return tab.style === 'aire' && !!C && C.announces() && !!wind && !wind.isUnlocked();
-  }
-
-  const hintEl = () => document.querySelector('#dialog-box .dialog-hint');
-  let hintText = null;                      // el aviso original del cuadro, para devolverlo
-
-  // ¿Se está jugando con mando? Manda lo último que se tocó (tecla, ratón o mando)
-  let keyT = -1e9;
-  function usingPad() {
-    const A = window.Aim;
-    return !!(A && A.usingPad && A.usingPad() && A.padTime() > keyT);
+  // Acá pasa el texto casi cualquier botón: se muestra el más a mano
+  function passLabel(g) {
+    const TC = window.TouchControls;
+    return TC && TC.active() ? 'Tocá' : g.usingPad() ? 'A' : g.passKey();
   }
 
   // A, B y Start llegan por togglePause (main.js, en pausa). X e Y no: se leen acá
@@ -133,22 +122,11 @@
 
   function holdLetter(g) {
     st.phase = 'letter'; st.t = 0;
-    const el = hintEl(), TC = window.TouchControls;
-    if (!el) return;
-    if (hintText === null) hintText = el.textContent;
-    el.textContent = TC && TC.active() ? '[Tocá para seguir]' : usingPad() ? '[A para seguir]' : '[Intro para seguir]';
-    g.dialogBox.classList.remove('auto');   // con 'auto' el aviso no se ve
-  }
-
-  function restoreHint(g) {
-    if (hintText === null) return;
-    hintEl().textContent = hintText;
-    hintText = null;
-    g.dialogBox.classList.add('auto');
+    g.setDialogNext(passLabel(g));
   }
 
   function close(g) {
-    restoreHint(g);
+    g.setDialogNext('');
     st.phase = null; st.dark = 0; st.scene = null;
     g.keys = {};
     g.isPaused = false;
@@ -156,21 +134,22 @@
   }
 
   function finish(g) {
-    const { tab, done } = st;
-    const card = teaches(tab);
+    const tab = st.tab;
     seen[tab.letter] = true;
     window.Progress.write('cartas', seen);
     close(g);
     g.activeNote = tab;      // el Diario la anota como leída
-    if (card) st.phase = 'card';
-    else if (done) done();
+    st.phase = 'card';
   }
 
-  // Ya quedó anotada: la tarjeta reemplaza a la carta. El aviso de guardado espera a que se cierre
-  function openCard(g) {
+  // Ya quedó anotada: se cierra o, si enseñó un poder, la reemplaza su tarjeta. En ese caso el
+  // aviso de guardado espera a que se cierre la tarjeta
+  function closeLetter(g) {
     st.phase = null;
-    if (window.ElementCard.takeOver(g)) st.afterCard = st.done;
-    else if (st.done) st.done();
+    if (window.ElementCard && window.ElementCard.takeOver(g)) { st.afterCard = st.done; return; }
+    g.activeNote = null;
+    g.hideDialog();
+    if (st.done) st.done();
   }
 
   // Se corta sin terminar (cambio de sala forzado, partida nueva): el recuerdo queda sin ver
@@ -186,7 +165,7 @@
   function advance() {
     const g = window.gameInstance;
     if (st.phase === 'read') { if (st.t > 20) st.t = Math.max(st.t, DARK_FROM); }
-    else if (st.phase === 'scene' && st.line >= 0) { if (g.dialogTyping) g.finishTyping(); else nextLine(g); }
+    else if (st.phase === 'scene' && st.line >= 0) { if (g.passDialog()) nextLine(g); }
     // Termina en el próximo cuadro: así el clic que la pasa no es también un espadazo
     else if (st.phase === 'letter') st.t = Infinity;
   }
@@ -210,19 +189,17 @@
     } else if (st.phase === 'scene') {
       st.dark = 1 - clamp(st.t / FADE_IN);
       if (st.line < 0) { if (st.t >= FADE_IN) showLine(g, 0); } else {
-        st.lt++;
-        const [, text, min] = st.scene.lines[st.line];
-        if (!g.dialogTyping && st.lt >= Math.max(readFrames(text), min || 0)) nextLine(g);
+        st.lt++;   // la línea espera: la pasa el jugador (advance)
       }
-      if (st.scene) st.scene.step(Math.max(0, st.line), st.lt);
+      st.scene.step(Math.max(0, st.line), st.lt);
     } else if (st.phase === 'out') {
       st.dark = clamp(st.t / FADE_OUT);
       if (st.scene) st.scene.step(st.scene.lines.length - 1, 9999);
       if (st.t >= FADE_OUT) comeBack(g);
     } else if (st.phase === 'back') {
       st.dark = 1 - clamp(st.t / BACK);
-      if (st.t >= BACK) { if (teaches(st.tab)) holdLetter(g); else finish(g); }
-    } else if (st.t >= 2 * readFrames(st.tab.text)) finish(g);   // aparece entera de golpe: más tiempo que una línea
+      if (st.t >= BACK) holdLetter(g);
+    } else if (st.t === Infinity) finish(g);   // 'letter': la pasaron
   }
 
   // En pixel art la oscuridad baja de a escalones, como el fundido de una consola vieja
@@ -250,7 +227,7 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#b58952';
-      ctx.fillText(usingPad() ? 'A: seguir  ·  Start: saltar' : 'Esc: saltar', W - 24, BAR_TOP / 2);
+      ctx.fillText(window.gameInstance.usingPad() ? 'A: seguir  ·  Start: saltar' : 'Esc: saltar', W - 24, BAR_TOP / 2);
       ctx.restore();
     }
   }
@@ -269,7 +246,7 @@
     });
     H2.onAfterUpdate.push((g, running) => {
       if (!running || st.phase !== 'card' || g.hitStopFrames > 0) return;
-      try { openCard(g); } catch (e) { console.error('[Flashback]', e); st.phase = null; }
+      try { closeLetter(g); } catch (e) { console.error('[Flashback]', e); st.phase = null; }
     });
     H2.onFreezeInput.push(() => st.phase === 'card');
     H2.onRenderScene.push((g, ctx) => {
@@ -291,8 +268,9 @@
     H2.onRestartGame.push((g) => { abort(g); seen = {}; });
 
     window.addEventListener('keydown', (e) => {
-      keyT = performance.now();
-      if (!st.phase || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(e.code)) return;
+      if (!st.phase || e.ctrlKey || e.metaKey || e.altKey) return;
+      const cm = window.gameInstance.controlsManager;
+      if (!KEYS.includes(e.code) && cm.getActionForKey(e.code) !== 'interact') return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.repeat) return;
       if (e.code === 'Escape') skip(); else advance();

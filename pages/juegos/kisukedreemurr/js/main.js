@@ -73,8 +73,9 @@ class Game {
     this.irisOpen = 0;                    // transición circular de apertura (1 -> 0)
     this.IRIS_FRAMES = 34;
     this.damageFlash = 0;                 // viñeta roja al recibir daño
-    this.typeInterval = null;             // efecto máquina de escribir en las notas
-    this.dialogTyping = false;
+    this.dialogTyping = false;            // el texto del cuadro se está escribiendo (stepDialog)
+    this.dialogHold = 0;                  // cuadros en que un toque todavía no pasa el texto
+    this.keyAt = -1e9;                    // última tecla apretada (ver usingPad)
 
     this.init();
   }
@@ -97,6 +98,9 @@ class Game {
   //  onRenderWorld(game, ctx, cam) · onRenderHUD   dibujo
   //  onRenderScene(game, ctx) → true               dibuja una escena en lugar del mundo (flashbacks.js)
   //  onAfterRender(game, ctx)                      cuadro terminado (js/pixel-art.js lo convierte)
+  // Velocidad de los textos: 45 letras por segundo
+  static get LETTERS_PER_FRAME() { return 0.75; }
+
   static get NO_KEYS() { return Game._noKeys || (Game._noKeys = Object.freeze({})); }
 
   static get HOOK_NAMES() {
@@ -300,6 +304,7 @@ class Game {
   }
 
   setupInputs() {
+    window.addEventListener('keydown', () => { this.keyAt = performance.now(); }, true);
     window.addEventListener('keydown', (e) => {
       // Si el gestor de controles está esperando una tecla para reasignar, no procesar el juego
       if (this.controlsManager && this.controlsManager.isListening()) {
@@ -636,6 +641,9 @@ class Game {
       for (const tab of room.tablets || []) {
         if (Math.abs(px - (tab.x + 11)) < 38 && Math.abs(py - (tab.y + 17)) < 46) { near = tab; break; }
       }
+      // La que se está leyendo no se cierra por dar un paso: hay que alejarse de verdad
+      const open = this.activeNote;
+      if (!near && open && (room.tablets || []).includes(open) && Game.stillReading(px - (open.x + 11), py - (open.y + 17))) near = open;
     }
 
     if (near) {
@@ -662,8 +670,10 @@ class Game {
     }
   }
 
+  // ¿Sigue a distancia de leer lo que ya abrió? (cartas, carteles y vecinos)
+  static stillReading(dx, dy) { return Math.abs(dx) < 120 && Math.abs(dy) < 90; }
+
   hideDialog() {
-    if (this.typeInterval) clearInterval(this.typeInterval);
     this.dialogTyping = false;
     this.dialogBox.classList.add('hidden');
   }
@@ -784,17 +794,19 @@ class Game {
     this.updateHUD();
   }
 
-  showDialog(speaker, text, auto = false) {
+  // next: hay algo más para leer. Al terminar de escribirse aparece el botón con ▼ y el texto
+  // ESPERA: ningún diálogo pasa solo, siempre lo pasa el jugador (ver passDialog)
+  showDialog(speaker, text, auto = false, next = false) {
     if (window.TouchControls) text = window.TouchControls.text(text);   // teclas → botones en pantalla
     this.dialogSpeaker.textContent = speaker;
     this.dialogBox.classList.remove('hidden', 'typed');
     this.dialogBox.classList.toggle('auto', !!auto);
+    this.setDialogNext(next ? this.passKey() : '');
     this.retriggerClass(this.dialogBox, 'dialog-pop');
     window.soundManager.playPickup();
 
     // Efecto máquina de escribir: el texto restante queda invisible para que
     // el cuadro tenga su tamaño final desde el principio (sin saltos de diseño).
-    if (this.typeInterval) clearInterval(this.typeInterval);
     this.dialogFullText = text;
     this.dialogText.innerHTML = '';
     const shown = document.createElement('span');
@@ -803,20 +815,57 @@ class Game {
     ghost.textContent = text;
     this.dialogText.append(shown, ghost);
     this.dialogTyping = true;
-    let i = 0;
-    this.typeInterval = setInterval(() => {
-      i = Math.min(text.length, i + 2);
-      shown.textContent = text.slice(0, i);
-      ghost.textContent = text.slice(i);
-      if (i >= text.length) this.finishTyping();
-    }, 24);
+    this.dialogHold = 0;
+    this.dialogType = { shown, ghost, at: 0, wait: 0 };
+  }
+
+  // Escribe el texto a ritmo parejo (un paso por cuadro de lógica, también en pausa), con un
+  // respiro en las comas y otro más largo en los puntos
+  stepDialog() {
+    if (this.dialogHold > 0) this.dialogHold--;
+    if (!this.dialogTyping) return;
+    const d = this.dialogType, text = this.dialogFullText;
+    if (d.wait > 0) { d.wait--; return; }
+    const from = Math.floor(d.at);
+    d.at = Math.min(text.length, d.at + Game.LETTERS_PER_FRAME);
+    const i = Math.floor(d.at);
+    if (i === from) return;
+    d.shown.textContent = text.slice(0, i);
+    d.ghost.textContent = text.slice(i);
+    if (i >= text.length) { this.finishTyping(); this.dialogHold = 16; return; }
+    if (text[i] === ' ') d.wait = /[.!?…:]/.test(text[i - 1]) ? 12 : /[,;]/.test(text[i - 1]) ? 5 : 0;
+  }
+
+  // Un toque sobre el texto abierto: si se está escribiendo, lo completa. Devuelve true solo si
+  // ya se puede pasar a lo siguiente. Recién completado espera un instante: así el toque que
+  // llega justo cuando termina de escribirse no se saltea la línea
+  passDialog() {
+    if (this.dialogTyping) { this.finishTyping(); return false; }
+    return this.dialogHold <= 0;
+  }
+
+  // El botón con ▼ que avisa que el texto sigue ('' = no se muestra)
+  setDialogNext(label) {
+    this.dialogBox.classList.toggle('next', !!label);
+    if (label) this.dialogBox.querySelector('.dialog-hint').textContent = label;
+  }
+
+  // ¿Se está jugando con mando? Manda lo último que se tocó (tecla, ratón o mando)
+  usingPad() {
+    const A = window.Aim;
+    return !!(A && A.usingPad && A.usingPad() && A.padTime() > this.keyAt);
+  }
+
+  // Nombre del botón de Interactuar en lo que se está usando (tecla, mando o pantalla táctil)
+  passKey() {
+    const cm = this.controlsManager;
+    return (this.usingPad() && cm.getPadDisplay('interact')) || cm.getPrimaryDisplayKey('interact');
   }
 
   // Completa el texto de la nota de inmediato
   finishTyping() {
-    if (this.typeInterval) clearInterval(this.typeInterval);
-    this.typeInterval = null;
     this.dialogTyping = false;
+    this.dialogHold = 8;
     this.dialogText.textContent = this.dialogFullText || this.dialogText.textContent;
     this.dialogBox.classList.add('typed');
   }
@@ -946,6 +995,7 @@ class Game {
   // lógica del juego solo si está corriendo
   update(dt) {
     const running = this.isPlaying && !this.isPaused;
+    this.stepDialog();
     this.runHooks('onBeforeUpdate', running);
     if (running) this.updateCore(dt);
     this.runHooks('onAfterUpdate', running);

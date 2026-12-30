@@ -162,7 +162,15 @@
   function showPotLine(g, q, n) {
     cs.name = n ? n.name : 'Maestro';
     g.activeNote = cs;
-    g.showDialog(cs.name, POT_LINES[q.line], true);
+    g.showDialog(cs.name, POT_LINES[q.line], true, q.line < POT_LINES.length - 1);
+  }
+  function nextPotLine(g, q, n) { q.line++; q.lineT = 0; showPotLine(g, q, n); }
+  // Interactuar pasa la frase (el maestro está ocupado: no hace otra cosa). true = lo consumió
+  function potAction(g, room) {
+    if (!questActive(room)) return false;
+    const q = room.potQuest;
+    if (g.activeNote === cs && q.line < POT_LINES.length - 1 && g.passDialog()) nextPotLine(g, q, waterMaster(room));
+    return true;
   }
   function endPotDialog(g) {
     if (g.activeNote === cs) { g.activeNote = null; g.hideDialog(); }
@@ -205,13 +213,15 @@
     // Hablando (y regando): si el texto se perdió (volvió a la sala), se muestra otra vez
     if (g.activeNote !== cs && q.phase !== 'finished') showPotLine(g, q, n);
     q.lineT++;
-    if (q.line === 0 && q.lineT > 460) { q.line = 1; q.lineT = 0; showPotLine(g, q, n); }
+    // La frase la pasa Ruben; si ya regó las tres macetas y no la pasó, sigue la escena (con
+    // tiempo de sobra para leerla)
+    if (q.line === 0 && q.lineT > 600 && q.pots.every(p => p.filled)) nextPotLine(g, q, n);
     for (const p of q.pots) {
       if (p.landT > 0) p.landT--;
       if (p.filled) { p.fill = Math.min(1, p.fill + 0.05); p.sprout = Math.min(1, p.sprout + 0.02); }
       if (q.phase === 'bloom') p.bloom = Math.min(1, p.bloom + 0.025);
     }
-    if (q.phase === 'talk' && q.pots.every(p => p.filled) && q.line === 1 && q.lineT > 150) {
+    if (q.phase === 'talk' && q.pots.every(p => p.filled) && q.line === 1 && q.lineT > 300) {
       q.phase = 'bloom'; q.doneT = 0;
       if (window.soundManager && window.soundManager.playUnlockAbility) window.soundManager.playUnlockAbility();
       for (const p of q.pots) burst(p.x, p.y - 30, 10, 2.4);
@@ -330,8 +340,7 @@
     H.onAfterUpdate.push((game, running) => {
       if (running) bellsStep(game.world.getCurrentRoom());
     });
-    // Durante la escena el maestro está ocupado: Interactuar no hace nada
-    H.onAction.push((game, action) => action === 'interact' && questActive(game.world.getCurrentRoom()));
+    H.onAction.push((game, action) => action === 'interact' && potAction(game, game.world.getCurrentRoom()));
     // El texto de la escena de las macetas no se cierra por distancia
     H.onKeepDialog.push((game) => game.activeNote === cs);
     H.onBeforeRoomLoad.push((game) => {

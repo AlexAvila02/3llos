@@ -7,7 +7,7 @@
  *
  * Cuando un poder pasa a estar aprendido y su recuerdo todavía no se vio, se espera a que se
  * cierre el texto abierto (la carta, el maestro) y se muestra el recuerdo: viñeta sepia en la
- * pantalla y dos líneas CORTAS en el cuadro de diálogo, que avanzan solas (o con Interactuar).
+ * pantalla y dos líneas CORTAS en el cuadro de diálogo, que se pasan con Interactuar.
  * NO bloquea el juego (Ruben se sigue moviendo, igual que en la escena de las macetas).
  *
  * El recuerdo del viento es el flashback de la primera carta (flashbacks.js).
@@ -21,8 +21,6 @@
   'use strict';
 
   const CHECK_EVERY = 30;      // cada cuántos cuadros se mira si hay un poder recién aprendido
-  // Lo que queda cada línea en pantalla una vez escrita: según su largo (unos 3,5 s)
-  const lineFrames = (text) => 80 + text.length * 1.5;
 
   const MEMORIES = [
     {
@@ -55,16 +53,15 @@
   ];
 
   const cs = { __memory: true };   // marcador de g.activeNote mientras se muestra un recuerdo
-  const st = { cur: null, line: 0, t: 0, fade: 0, checkT: 0, grad: null, gradW: 0, gradH: 0 };
+  const st = { cur: null, line: 0, fade: 0, checkT: 0, grad: null, gradW: 0, gradH: 0 };
   let seen = window.Progress.read('recuerdos') || {};
 
   function persist() { window.Progress.write('recuerdos', seen); }
 
   function showLine(g) {
     g.activeNote = cs;
-    g.showDialog(st.cur.title, st.cur.lines[st.line], true);
+    g.showDialog(st.cur.title, st.cur.lines[st.line], true, true);
     if (g.dialogText) g.dialogText.style.fontStyle = 'italic';
-    st.t = 0;
   }
 
   function chime() {
@@ -114,11 +111,7 @@
       // (cambio de sala), la línea vuelve a mostrarse.
       if (g.dialogText) g.dialogText.style.fontStyle = '';
       if (!g.activeNote && !g.player.dead) showLine(g);
-      return;
     }
-    if (g.dialogTyping) return;
-    if (++st.t < lineFrames(st.cur.lines[st.line])) return;
-    next(g);
   }
 
   function next(g) {
@@ -172,11 +165,11 @@
         try { step(g); } catch (e) { console.error('[Recuerdos]', e); }
       });
       H.onKeepDialog.push((g) => g.activeNote === cs);
-      // Interactuar pasa la línea (el primer toque completa el texto: main.js). Un vecino al lado manda
+      // Interactuar pasa la línea (el primer toque completa el texto). Un vecino al lado manda
       H.onAction.push((g, action) => {
-        if (action !== 'interact' || g.activeNote !== cs || g.dialogTyping) return false;
+        if (action !== 'interact' || g.activeNote !== cs) return false;
         if (window.NPCs && window.NPCs.getNear()) return false;
-        next(g);
+        if (g.passDialog()) next(g);
         return true;
       });
       H.onRestartGame.push((g) => {

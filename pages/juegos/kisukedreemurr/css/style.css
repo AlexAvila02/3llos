@@ -1215,6 +1215,18 @@ body {
 
 /* Notas automáticas (se muestran al pasar por encima): sin "presiona para cerrar" */
 .dialog-box.auto .dialog-hint { display: none; }
+/* El texto sigue: botón con ▼ en la esquina, en el renglón del nombre (no agranda el cuadro) */
+.dialog-box.next .dialog-speaker { padding: 0 58px; }
+.dialog-box.next .dialog-hint {
+  display: block;
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff2d0;
+}
 .dialog-box { pointer-events: none; }
 
 /* ---------- HUD: barra de vida (20 puntos) ---------- */

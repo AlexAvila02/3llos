@@ -728,14 +728,9 @@ class ControlsManager {
   }
 
   /**
-   * Actualiza la pista del cuadro de diálogo con las teclas asignadas
+   * Actualiza las teclas que se muestran en pantalla
    */
   updateControlsGuideUI() {
-    // Actualizar pista en el diálogo de notas
-    const dialogHint = document.querySelector('.dialog-hint');
-    if (dialogHint) {
-      dialogHint.textContent = '[Acercate para interactuar · Alejate para cerrar]';
-    }
     // Tecla del Diario en el HUD (cambia si I o Tab se asignan a otra acción)
     const journal = this.game && this.game.journal;
     if (journal && journal.refreshHud) journal.refreshHud();

@@ -34,14 +34,16 @@
     for (const tab of room.tablets) {
       if (Math.abs(px - (tab.x + 11)) < 38 && Math.abs(py - (tab.y + 17)) < 46) return tab;
     }
+    // La que ya está abierta se puede cerrar (o completar) desde un poco más lejos
+    const open = g.activeNote;
+    if (open && room.tablets.includes(open) && g.constructor.stillReading(px - (open.x + 11), py - (open.y + 17))) return open;
     return null;
   }
 
   function readNote(g, tab) {
     if (g.activeNote === tab) {
       // Ya abierta: un toque completa el texto que se está escribiendo; el siguiente la cierra
-      if (g.dialogTyping && g.finishTyping) g.finishTyping();
-      else { g.activeNote = null; g.hideDialog(); }
+      if (g.passDialog()) { g.activeNote = null; g.hideDialog(); }
       return;
     }
     if (tab.letter) {
