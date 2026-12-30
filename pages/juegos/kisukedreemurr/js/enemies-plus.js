@@ -899,7 +899,7 @@ window.ScorpionEnemy = ScorpionEnemy;
       if (!hintShown && g.showNotification) {
         hintShown = true;
         const k = (g.controlsManager && g.controlsManager.getPrimaryDisplayKey && g.controlsManager.getPrimaryDisplayKey('potion')) || 'R';
-        g.showNotification(`¡Veneno! Una poción (${k}) lo cura`);
+        g.showNotification(`¡Veneno! Una poción de cura (${k}) lo quita`);
       }
     }
   }
@@ -921,7 +921,7 @@ window.ScorpionEnemy = ScorpionEnemy;
     const p = game.player;
     if (!p) return;
     if (p._poison > 0) {
-      // Morir o beber una poción lo cura
+      // Morir o beber una poción de cura lo quita
       if (p.dead || p.hp <= 0 || (window.Potions && window.Potions.activeEffects() > 0)) {
         if (!p.dead && window.particleSystem) window.particleSystem.createDoubleJumpSparks(p.x + p.width / 2, p.y + p.height / 2);
         cure(p);

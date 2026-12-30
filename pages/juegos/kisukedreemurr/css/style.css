@@ -1300,12 +1300,7 @@ body {
 }
 
 /* ---------- HUD: casillero de pociones ---------- */
-#potion-indicator .slot-icon { color: #9cf0a4; }
-#potion-indicator.is-active {
-  border-color: #7fe08a;
-  box-shadow: 0 2px 0 #2b1a10, 0 0 12px rgba(127, 224, 138, 0.5);
-}
-#potion-indicator.is-empty { opacity: 0.55; }
+/* Colores y estado del casillero: css/potions.css */
 .slot-key {
   font-size: 10px;
   padding: 0 4px;

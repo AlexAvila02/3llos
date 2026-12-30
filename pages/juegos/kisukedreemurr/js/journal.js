@@ -627,12 +627,13 @@
       const p = this.game.player, b = this.base;
       p.maxHp = b.maxHp;
       p.hp = Math.min(p.hp, p.maxHp);
-      p.speed = b.speed * this.statMult('move');
+      const boost = window.Potions ? window.Potions.boost() : { atk: 1, move: 1 };   // energizante
+      p.speed = b.speed * this.statMult('move') * boost.move;
       p.jumpForce = b.jumpForce;
       // Estadísticas de combate: player.js las lee de player.mods
       if (p.mods) {
         p.mods.attackDamage = this.statMult('dmg');
-        p.mods.attackCooldown = this.attackCooldown();
+        p.mods.attackCooldown = Math.max(6, Math.round(this.attackCooldown() / boost.atk));
         p.mods.blockChance = this.blockChance();
         p.mods.attackRange = this.statMult('rng');
       }

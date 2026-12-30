@@ -7,11 +7,12 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Ruben: En Busca de Angelo - Metroidvania 2D</title>
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
   <link rel="stylesheet" href="css/journal.css?v=5">
   <link rel="stylesheet" href="css/ui-icons.css?v=3">
   <link rel="stylesheet" href="css/world-map.css?v=2">
-  <link rel="stylesheet" href="css/master-shop.css?v=1">
+  <link rel="stylesheet" href="css/master-shop.css?v=2">
+  <link rel="stylesheet" href="css/potions.css?v=1">
   <link rel="stylesheet" href="css/multiplayer.css?v=1">
   <link rel="stylesheet" href="css/pixel-art.css?v=7">
   <link rel="stylesheet" href="css/touch-controls.css?v=1">
@@ -36,8 +37,8 @@
           <div id="health-bar" class="health-bar" title="Salud de Ruben">
             <!-- Generado dinámicamente -->
           </div>
-          <!-- Pociones de regeneración (js/potions.js) -->
-          <div id="potion-indicator" class="item-slot potion-slot" title="Pociones de regeneración (+1 de vida cada 7 s durante 1 min)">
+          <!-- Poción elegida (js/potions.js) -->
+          <div id="potion-indicator" class="item-slot potion-slot">
             <span class="slot-icon ui-icon" data-icon="potion"></span>
             <span id="potion-count" class="slot-text">5</span>
             <span id="potion-key" class="slot-key">R</span>
@@ -97,6 +98,8 @@
           <div id="pause-main" class="pause-view">
             <h2 class="modal-title">PAUSA</h2>
             <p class="modal-subtitle">EL REINO AGUARDA</p>
+            <!-- Elegir qué poción bebe la tecla rápida (js/potions.js) -->
+            <div id="pause-potions"></div>
             <div class="pause-actions">
               <button id="btn-pause-resume" class="btn-start"><span class="ui-icon" data-icon="play"></span>CONTINUAR</button>
               <button id="btn-pause-options" class="btn-secondary"><span class="ui-icon" data-icon="gear"></span>OPCIONES</button>
@@ -168,16 +171,16 @@
 
   <!-- Scripts de la arquitectura modular sin dependencias externas -->
   <script src="js/progress.js?v=4"></script>
-  <script src="js/ui-icons.js?v=13"></script>
+  <script src="js/ui-icons.js?v=14"></script>
   <script src="js/audio.js?v=5"></script>
   <script src="js/particles.js?v=3"></script>
   <script src="js/code-art-engine.js?v=14"></script>
   <script src="js/terrain-art.js?v=6"></script>
   <script src="js/enemies.js?v=7"></script>
-  <script src="js/enemies-plus.js?v=4"></script>
+  <script src="js/enemies-plus.js?v=5"></script>
   <script src="js/boss-terron.js?v=2"></script>
-  <script src="js/controls.js?v=19"></script>
-  <script src="js/player.js?v=19"></script>
+  <script src="js/controls.js?v=20"></script>
+  <script src="js/player.js?v=20"></script>
   <script src="js/world.js?v=20"></script>
   <script src="js/menu-nav.js?v=10"></script>
   <!-- Expansión (Claude): fondo continuo entre secciones, salas 4-10 y Diario de Ruben -->
@@ -189,7 +192,7 @@
   <script src="js/levels-viento.js?v=2"></script>
   <script src="js/abyss.js?v=7"></script>
   <script src="js/gear-stage.js?v=1"></script>
-  <script src="js/journal.js?v=21"></script>
+  <script src="js/journal.js?v=22"></script>
   <script src="js/world-map.js?v=8"></script>
   <script src="js/animation-registry.js?v=5"></script>
   <!-- Compartidos (Claude): apuntado ratón/stick y sonidos sintetizados -->
@@ -198,7 +201,7 @@
   <script src="js/sunset-theme.js?v=5"></script>
   <!-- Energía elemental (Claude): barra azul compartida por Aire y Agua; va antes de los poderes -->
   <script src="js/stamina.js?v=7"></script>
-  <script src="js/potions.js?v=4"></script>
+  <script src="js/potions.js?v=5"></script>
   <script src="js/coins.js?v=4"></script>
   <script src="js/wind-pull.js?v=17"></script>
   <!-- Ambientes, decorados, NPC y notas (Claude) -->
@@ -214,7 +217,7 @@
   <script src="js/water-quest.js?v=5"></script>
   <script src="js/water-power.js?v=14"></script>
   <script src="js/earth-power.js?v=4"></script>
-  <script src="js/master-shop.js?v=1"></script>
+  <script src="js/master-shop.js?v=2"></script>
   <script src="js/wind-glide.js?v=1"></script>
   <script src="js/memories.js?v=8"></script>
   <script src="js/power-demos.js?v=2"></script>
@@ -222,7 +225,7 @@
   <script src="js/flashback-scenes.js?v=5"></script>
   <script src="js/flashbacks.js?v=4"></script>
   <!-- Partida guardada (CONTINUAR): hooks onInit/onRoomLoad/onAfterUpdate, antes de main.js -->
-  <script src="js/save-game.js?v=8"></script>
+  <script src="js/save-game.js?v=9"></script>
   <script src="js/room-shortcuts.js?v=3"></script>
   <!-- Multijugador cooperativo (Claude): hasta 4 jugadores, el anfitrión hace de servidor (PeerJS/WebRTC) -->
   <script src="js/multiplayer.js?v=16"></script>
@@ -235,7 +238,7 @@
   <script src="js/my-music.js?v=2"></script>
   <script src="js/volume.js?v=1"></script>
   <!-- Controles táctiles (Claude): stick y botones en pantalla para celulares y tabletas -->
-  <script src="js/touch-controls.js?v=1"></script>
+  <script src="js/touch-controls.js?v=2"></script>
   <script src="js/main.js?v=28"></script>
 </body>
 </html>

@@ -1,22 +1,18 @@
 /* Tienda del Maestro Arroyo (Claude, js/master-shop.js) */
 #shop-modal { z-index: 110; background: rgba(14, 9, 6, 0.6); }
 #shop-modal .ui-icon { width: 18px; height: 18px; color: #ffd76a; vertical-align: middle; }
-#shop-modal .shop-potion { color: #9cf0a4; }
-.shop-card { width: 420px; }
-.shop-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  margin-top: 18px;
-  text-align: left;
-}
-#shop-modal .shop-item > .shop-potion { width: 42px; height: 42px; flex: none; }
-.shop-desc { flex: 1 1 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #d9c3a0; }
-.shop-desc b { font-size: 17px; color: #f7ebd2; }
-.shop-price { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; color: #ffd76a; }
-.shop-have { display: flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 15px; color: #d9c3a0; }
-.shop-have b { color: #f7ebd2; margin-right: 8px; }
+#shop-modal .pause-card { width: 440px; padding: 20px 24px 18px; }
+.shop-list { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 12px; }
+#shop-modal .shop-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 14px; text-align: left; letter-spacing: 0; font-family: 'Outfit', sans-serif; font-weight: 400; }
+#shop-modal .shop-potion { width: 34px; height: 34px; flex: none; }
+.shop-desc { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; line-height: 1.2; color: #d9c3a0; }
+.shop-desc b { font-size: 16px; color: #f7ebd2; }
+.shop-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.shop-price { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; color: #ffd76a; }
+.shop-item.is-dear .shop-price { color: #ff9a78; }
+.shop-own { font-size: 12px; color: #bfa07d; }
+.shop-have { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 15px; color: #d9c3a0; }
+.shop-have b { color: #f7ebd2; }
 .shop-msg { height: 18px; margin-top: 8px; font-size: 14px; color: #9cf0a4; }
 .shop-msg.is-bad { color: #ff9a78; }
-#shop-modal .pause-actions { margin: 10px 0 0; }
+#shop-modal .pause-actions { margin: 6px 0 0; }

@@ -72,7 +72,7 @@ class ControlsManager {
       },
       {
         id: 'potion',
-        name: 'Beber Poción de Regeneración',
+        name: 'Beber la poción elegida (se elige en la pausa)',
         icon: (window.UIIcons ? UIIcons.svg('potion') : ''),
         defaultKeys: ['KeyR', 'KeyH']
       },
@@ -670,7 +670,7 @@ class ControlsManager {
       ['jump', 'Saltar', null, null, 'jump'],
       ['sword', 'Golpear (Ataque)', 'Clic Izquierdo', null, 'attack'],
       ['grab', 'Agarrar / Lanzar Objeto', 'Clic Derecho', null, 'grab'],
-      ['potion', 'Beber Poción de Regeneración', null, null, 'potion'],
+      ['potion', 'Beber la poción elegida', null, null, 'potion'],
       ['scroll', 'Interactuar / Hablar / Abrir', null, null, 'interact'],
       ['scroll', 'Leer carta de Angelo (guarda)', 'Arriba (↑ / W)', 'Stick / Cruceta arriba'],
       ['wind', 'Jalar / Soplar el Aire', null, 'Abajo/Arriba + L2'],

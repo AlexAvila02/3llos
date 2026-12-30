@@ -35,7 +35,7 @@
     { id: 'attack', icon: 'sword', text: 'ATACAR', kind: 'tap', pos: [2.05, 0.25, 1.3] },
     { id: 'grab', icon: 'grab', text: 'AGARRAR', kind: 'tap', pos: [0.4, 2.05, 1.1] },
     { id: 'interact', icon: 'scroll', text: 'USAR', kind: 'tap', pos: [1.75, 1.92, 1.05] },
-    { id: 'potion', icon: 'potion', text: 'POCIÓN', kind: 'tap', pos: [0.45, 3.35, 1], show: () => !window.Potions || window.Potions.count > 0 },
+    { id: 'potion', icon: 'potion', text: 'POCIÓN', kind: 'tap', pos: [0.45, 3.35, 1], show: () => !window.Potions || window.Potions.total > 0 },
     { id: 'push', icon: 'push', text: 'SOPLAR', kind: 'hold', pos: [1.65, 3.12, 1], show: () => has('WindPull', 'isUnlocked') },
     { id: 'pull', icon: 'pull', text: 'ATRAER', kind: 'hold', pos: [2.85, 2.75, 1], show: () => has('WindPull', 'isUnlocked') },
     { id: 'water', icon: 'water', text: 'AGUA', kind: 'hold', pos: [2.95, 1.6, 1], show: () => has('WaterControl', 'isLearned') },

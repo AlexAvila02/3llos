@@ -62,7 +62,7 @@ class Player {
     // Mecánica de Ataque (Espada)
     this.isAttacking = false;
     this.attackTimer = 0;
-    this.attackDuration = 12;
+    this.attackDuration = Player.SWING_FRAMES;
     this.attackCooldown = 0;
     this.attackBox = { x: 0, y: 0, w: 51, h: 46 };
 
@@ -205,6 +205,8 @@ class Player {
     const dirX = this.facing * Math.cos(this.attackAim);
     const dirY = Math.sin(this.attackAim);
     this.isAttacking = true;
+    // Con el energizante (js/potions.js) el tajo mismo es más corto: si no, frenaría al siguiente
+    this.attackDuration = Math.min(Player.SWING_FRAMES, this.mods.attackCooldown);
     this.attackTimer = this.attackDuration;
     this.attackCooldown = this.mods.attackCooldown;
     // Cada tajo alterna el sentido (combo) y da un pequeño impulso visual
@@ -1360,4 +1362,5 @@ class Player {
 }
 
 // Cuadros en que el tajo puede golpear (el del botón incluido; el tajo dura 12)
+Player.SWING_FRAMES = 12;
 Player.SWING_ACTIVE_FRAMES = 6;

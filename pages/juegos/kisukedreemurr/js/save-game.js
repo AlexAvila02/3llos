@@ -59,7 +59,7 @@
       x: Math.round(sp.x),
       y: Math.round(sp.y),
       keys: p.keys | 0,
-      potions: window.Potions ? window.Potions.count : undefined,
+      potions: window.Potions ? window.Potions.save() : undefined,
       visited: Array.from(game.visitedRooms || [w.currentRoomIndex]),
       rooms
     };

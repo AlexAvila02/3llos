@@ -6,19 +6,19 @@
  *    cuando florecen las tres macetas (room.potQuest.phase === 'finished', que ya guarda
  *    save-game.js). Con Interactuar se entra. Antes, avisa que está cerrada.
  *  - SALA 25: el interior. Se sale caminando hacia la izquierda. No figura en el mapa.
- *  - TIENDA: Arroyo (NPC con `shop: true`, ver npcs.js) vende pociones por monedas (coins.js).
+ *  - TIENDA: Arroyo (NPC con `shop: true`, ver npcs.js) vende las pociones de Potions.TYPES
+ *    (precio incluido, js/potions.js) por monedas (coins.js).
  *
  * El interior se pinta encima del paisaje (capa world, orden 47); el mostrador va delante del
  * maestro (orden 51). La ventana usa el teclado y el mando de MenuNavigator.
  * Hooks: onInit · onAction · onBeforeUpdate · onRoomLoad · onBeforeTogglePause · onRenderWorld.
  *
- * API: window.MasterShop = { open(g), close(), isOpen(), PRICE }
+ * API: window.MasterShop = { open(g), close(), isOpen() }
  */
 (function () {
   'use strict';
 
   const LAGOON = 12, HOME = 25;
-  const PRICE = 45;              // unas tres peleas (cada enemigo da 12-21 monedas)
   const DOOR_DX = 36;            // centro de la puerta respecto del centro de la casa (master-home.js)
   const OUT = '#3a2416';
   const TAU = Math.PI * 2;
@@ -44,7 +44,7 @@
         shop: true,
         name: 'Maestro Arroyo',
         x: 640, y: FLOOR - 15, facing: -1,   // sobre una tarima, para asomar tras el mostrador
-        lines: ['Pasa, pasa. El agua siempre llega antes que los pies. Mis pociones curan de a poco, como la lluvia.']
+        lines: ['Pasa, pasa. El agua siempre llega antes que los pies. Tengo pociones que curan como la lluvia, y una que despierta hasta a las piedras.']
       }
     ],
     exits: [
@@ -213,34 +213,36 @@
   }
 
   // ------------------------------------------------------------------ ventana de la tienda
-  let modal = null, elCoins = null, elPotions = null, elMsg = null;
+  let modal = null, elCoins = null, elMsg = null;
 
+  // Cada poción (Potions.TYPES) es un botón: elegirlo compra una
   function build() {
     modal = document.createElement('div');
     modal.id = 'shop-modal';
     modal.className = 'modal-overlay hidden';
+    const P = window.Potions;
+    const item = (id) => {
+      const ty = P.TYPES[id];
+      return `<button class="btn-secondary shop-item" type="button" data-potion="${id}">` +
+        `<span class="ui-icon shop-potion" data-icon="${ty.icon}" style="color:${ty.color}"></span>` +
+        `<span class="shop-desc"><b>${ty.name}</b><span>${ty.desc}</span></span>` +
+        `<span class="shop-side"><span class="shop-price"><span class="ui-icon" data-icon="coin"></span>${ty.price}</span>` +
+        '<span class="shop-own"></span></span></button>';
+    };
     modal.innerHTML =
       '<div class="modal-card pause-card shop-card">' +
       '  <h2 class="modal-title">POCIONES DE ARROYO</h2>' +
-      '  <div class="shop-item">' +
-      '    <span class="ui-icon shop-potion" data-icon="potion"></span>' +
-      '    <div class="shop-desc"><b>Poción de cura</b><span>+1 de vida cada 7 s, durante 1 min</span></div>' +
-      `    <div class="shop-price"><span class="ui-icon" data-icon="coin"></span>${PRICE}</div>` +
-      '  </div>' +
-      '  <div class="shop-have">Tenés <span class="ui-icon" data-icon="coin"></span><b id="shop-coins"></b>' +
-      '    <span class="ui-icon shop-potion" data-icon="potion"></span><b id="shop-potions"></b></div>' +
+      '  <div class="shop-have">Tenés <span class="ui-icon" data-icon="coin"></span><b id="shop-coins"></b></div>' +
+      `  <div class="shop-list">${P.ids.map(item).join('')}</div>` +
       '  <div id="shop-msg" class="shop-msg"></div>' +
-      '  <div class="pause-actions">' +
-      '    <button id="shop-buy" class="btn-start" type="button">COMPRAR</button>' +
-      '    <button id="shop-exit" class="btn-secondary" type="button">SALIR</button>' +
-      '  </div>' +
+      '  <div class="pause-actions"><button id="shop-exit" class="btn-start" type="button">SALIR</button></div>' +
       '</div>';
     document.getElementById('hud-overlay').appendChild(modal);
     if (window.UIIcons) window.UIIcons.fill(modal);
     elCoins = modal.querySelector('#shop-coins');
-    elPotions = modal.querySelector('#shop-potions');
     elMsg = modal.querySelector('#shop-msg');
-    modal.querySelector('#shop-buy').addEventListener('click', buy);
+    modal.querySelectorAll('.shop-item').forEach((b) => b.addEventListener('click', () => buy(b.dataset.potion)));
+    modal.querySelector('.shop-item').id = 'shop-first';
     modal.querySelector('#shop-exit').addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
   }
@@ -249,7 +251,10 @@
 
   function refresh(msg, bad) {
     elCoins.textContent = window.Coins.total;
-    elPotions.textContent = window.Potions.count;
+    modal.querySelectorAll('.shop-item').forEach((b) => {
+      b.querySelector('.shop-own').textContent = `Tenés ${window.Potions.get(b.dataset.potion)}`;
+      b.classList.toggle('is-dear', window.Coins.total < window.Potions.TYPES[b.dataset.potion].price);
+    });
     elMsg.textContent = msg;
     elMsg.classList.toggle('is-bad', !!bad);
   }
@@ -274,24 +279,25 @@
     g.isPaused = false;
   }
 
-  function buy() {
+  function buy(id) {
     if (!isOpen()) return;
-    if (!window.Coins.spend(PRICE)) {
-      const left = PRICE - window.Coins.total;
+    const price = window.Potions.TYPES[id].price;
+    if (!window.Coins.spend(price)) {
+      const left = price - window.Coins.total;
       refresh(left === 1 ? 'Te falta 1 moneda' : `Te faltan ${left} monedas`, true);
       return;
     }
-    window.Potions.add(1);
+    window.Potions.add(1, id);
     // Las monedas ya quedaron guardadas: guardar también la poción
     if (window.SaveGame) window.SaveGame.saveNow();
     if (window.soundManager && window.soundManager.playPickup) window.soundManager.playPickup();
-    refresh('¡Que te haga bien!');
+    refresh(id === 'energia' ? '¡Despacio con ese, que patea!' : '¡Que te haga bien!');
   }
 
   // Teclado y mando: la ventana se suma a los menús de MenuNavigator (igual que el mapa)
   function setupNav(nav) {
     if (!nav) return;
-    nav.defaults['shop-modal'] = 'shop-buy';
+    nav.defaults['shop-modal'] = 'shop-first';
     const active = nav.getActiveMenu.bind(nav);
     nav.getActiveMenu = () => (isOpen() ? modal : active());
     const pad = nav.handlePad.bind(nav);
@@ -331,7 +337,7 @@
     AR.registerLayer('world', 'arroyo-counter', { order: 51, after: layer(drawCounter) });
   }
 
-  window.MasterShop = { open, close, isOpen, PRICE };
+  window.MasterShop = { open, close, isOpen };
   window.GameHooks = window.GameHooks || {};
   (window.GameHooks.onInit = window.GameHooks.onInit || []).push((game) => {
     try { install(game); } catch (e) { console.error('[Casa de Arroyo] no se pudo iniciar:', e); }
