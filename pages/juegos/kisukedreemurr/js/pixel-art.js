@@ -3,7 +3,8 @@
  *
  * Convierte el dibujo del juego (que sigue siendo el mismo arte por código) en pixel art
  * de verdad, no en un simple "pixelado":
- *   1. Cuadrícula de 320×180: cada píxel del juego mide 3×3 del canvas de 960×540.
+ *   1. Cuadrícula de 480×270: cada píxel del juego mide 2×2 del canvas de 960×540 (CELL). Con
+ *      3×3 las caras, manos y objetos chicos se empastaban y no se entendían.
  *   2. Contornos: si en un bloque hay dos tonos (tinta y relleno) se elige uno de los dos,
  *      nunca el promedio, así la línea de tinta queda nítida y no se ensucia.
  *   3. Un solo tratamiento de color (grade) y una paleta fija (PALETTE) para todo el juego.
@@ -28,7 +29,7 @@
 (function () {
   'use strict';
 
-  const CELL = 3;
+  const CELL = 2;
   const KEY = 'ruben_estilo_v1';
   const LUT_N = 40;       // pasos por canal de la tabla de colores
   const LUT_G = 1.4;      // más pasos en las sombras (noche, grutas), donde el ojo distingue más
@@ -191,16 +192,15 @@
     }`;
 
   // Segundo paso: agranda la imagen de una celda por píxel al tamaño exacto de la pantalla.
-  // Todos los píxeles del juego quedan iguales también con medidas que no son múltiplo justo.
+  // Cada píxel de la pantalla toma UNA celda, sin mezclar vecinas: mezclarlas dejaba un borde
+  // borroso en todo el juego cuando la ventana no era múltiplo justo de la cuadrícula.
   const FS_UP = `
     precision highp float;
     varying vec2 v;
     uniform sampler2D img;
-    uniform vec2 grid, outSize;
+    uniform vec2 grid;
     void main() {
-      vec2 p = vec2(v.x, 1.0 - v.y) * grid, k = max(outSize / grid, 1.0);
-      vec2 f = fract(p) - 0.5, r = 0.5 - 0.5 / k;
-      gl_FragColor = vec4(texture2D(img, (floor(p) + (f - clamp(f, -r, r)) * k + 0.5) / grid).rgb, 1.0);
+      gl_FragColor = vec4(texture2D(img, (floor(vec2(v.x, 1.0 - v.y) * grid) + 0.5) / grid).rgb, 1.0);
     }`;
 
   let game = null, view = null, gl = null, U = null, tex = null, view2d = null;
@@ -245,8 +245,6 @@
     gl.uniform1i(U.src, 0); gl.uniform1i(U.la, 1); gl.uniform1i(U.lb, 2);
     // Imagen intermedia: una celda del juego = un píxel
     const cells = mk(3), w = game.canvas.width / CELL, h = game.canvas.height / CELL;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     const fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -254,7 +252,7 @@
     const pu = link(FS_UP);
     gl.uniform1i(gl.getUniformLocation(pu, 'img'), 3);
     gl.uniform2f(gl.getUniformLocation(pu, 'grid'), w, h);
-    up = { pr, pu, fb, w, h, out: gl.getUniformLocation(pu, 'outSize') };
+    up = { pr, pu, fb, w, h };
     return true;
   }
 
@@ -293,7 +291,6 @@
       gl.useProgram(up.pu);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, view.width, view.height);
-      gl.uniform2f(up.out, view.width, view.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else {
       const w = cv.width / CELL, h = cv.height / CELL;
@@ -343,7 +340,7 @@
   }
 
   let tmp = null;
-  // celda por defecto: 3 píxeles CSS, igual que en el juego
+  // celda por defecto: CELL píxeles CSS, igual que en el juego
   function pixelate(cv, cell = Math.max(1, Math.round(CELL * Math.min(3, window.devicePixelRatio || 1)))) {
     if (!PA.enabled || !lutA) return;
     try {
@@ -452,14 +449,14 @@
 
   let kind = new Uint8Array(0); // 0 vacío · 1 relleno · 2 tinta
   function toSprite(src, W, w, h) {
-    const img = new ImageData(w, h), out = img.data, N = CELL * CELL;
+    const img = new ImageData(w, h), out = img.data, N = CELL * CELL, LAST = CELL - 1, MID = CELL >> 1;
     if (kind.length < w * h) kind = new Uint8Array(w * h);
     kind.fill(0, 0, w * h);
     const px32 = new Uint32Array(src.buffer, src.byteOffset, W * h * CELL);
     let y0 = h, y1 = -1, x0 = w, x1 = -1; // solo se repasa la parte con dibujo
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const at = y * CELL * W + x * CELL;
-      if (!px32[at + W + 1] && !px32[at] && !px32[at + 2] && !px32[at + 2 * W] && !px32[at + 2 * W + 2]) continue;
+      if (!px32[at] && !px32[at + LAST] && !px32[at + LAST * W] && !px32[at + LAST * W + LAST] && !px32[at + MID * W + MID]) continue;
       if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x;
       let al = 0, ink = 0, mn = 999, mx = -1;
       for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
@@ -474,7 +471,7 @@
       }
       if (al < 9 * N) continue;
       const c = y * w + x, q = c * 4, solid = al >= 128 * N;
-      const dark = ink >= 4, mid = mx - mn > 26 ? (mn + mx) / 2 : 999;
+      const dark = ink >= N * 0.44, mid = mx - mn > 26 ? (mn + mx) / 2 : 999;
       let r = 0, g = 0, b = 0, n = 0, R = 0, Gg = 0, B = 0, m = 0;
       for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
         const o = ((y * CELL + j) * W + x * CELL + i) * 4, a = src[o + 3];
@@ -517,7 +514,7 @@
   function terrain(cv) {
     const w = Math.floor(cv.width / CELL), h = Math.floor(cv.height / CELL), W = cv.width;
     const src = cv.getContext('2d').getImageData(0, 0, W, cv.height).data;
-    const img = new ImageData(w, h), out = img.data, full = new Uint8Array(w * h);
+    const img = new ImageData(w, h), out = img.data, full = new Uint8Array(w * h), DROP = Math.round(12 / CELL); // largo de la sombra caída
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let n = 0, mn = 999, mx = -1;
       const px = [];
@@ -529,7 +526,7 @@
         if (l < mn) mn = l;
         if (l > mx) mx = l;
       }
-      if (n < 5) continue;
+      if (n < CELL * CELL / 2) continue;
       // Dos tonos en la celda: gana la mayoría, nunca la mezcla
       const mid = mx - mn > 25 ? (mn + mx) / 2 : 999, s = [0, 0, 0, 0], t = [0, 0, 0, 0];
       for (let k = 0; k < px.length; k += 2) { const q = px[k + 1] <= mid ? s : t, o = px[k]; q[0] += src[o]; q[1] += src[o + 1]; q[2] += src[o + 2]; q[3]++; }
@@ -545,7 +542,7 @@
         else if (!F(x, y + 1)) { out[q] *= 0.6; out[q + 1] *= 0.55; out[q + 2] *= 0.66; }
       } else if (F(x - 1, y) || F(x + 1, y) || F(x, y - 1) || F(x, y + 1)) {
         out[q] = INK[0]; out[q + 1] = INK[1]; out[q + 2] = INK[2]; out[q + 3] = 255;
-      } else if (F(x - 1, y - 3) || F(x - 1, y - 4)) {
+      } else if (F(x - 1, y - 3) || F(x - 1, y - DROP)) {
         out[q] = 20; out[q + 1] = 20; out[q + 2] = 80; out[q + 3] = 128; // violeta: con marrón salía verdosa o celeste según el fondo
       }
     }
@@ -570,11 +567,11 @@
   // Ojos de bichos y vecinos. Devuelve false si el estilo no es pixel art (se dibujan en vector).
   // f = hacia dónde mira (la pupila va de ese lado, también si el dibujo está espejado)
   const EYES = { K: '#2b1712', W: '#fffaf0' };
-  const LOOKS = { side: ['WK', 'WK'], pair: ['W.W', 'K.K'], dot: ['K', 'K'], shut: ['K'], wide: ['W', 'K'] };
+  const LOOKS = { side: ['WWK', 'WKK', 'WKK'], pair: ['WW.WW', 'WK.KW', 'WK.KW'], dot: ['K', 'K', 'K'], shut: ['KK'], wide: ['WW', 'WK', 'WW'] };
   function eyes(ctx, x, y, look, f = 1) {
     if (!PA.enabled) return false;
     let rows = LOOKS[look];
-    if (look === 'side' && f * ctx.getTransform().a < 0) rows = ['KW', 'KW'];
+    if (look === 'side' && f * ctx.getTransform().a < 0) rows = rows.map((r) => [...r].reverse().join(''));
     stamp(ctx, x, y, rows, EYES);
     return true;
   }
@@ -607,31 +604,23 @@
     '#': '.X.X.|.X.X.|XXXXX|.X.X.|XXXXX|.X.X.|.X.X.', '=': '||XXX||XXX', '↑': '..X..|.XXX.|X.X.X|..X..|..X..|..X..|..X..', '↓': '..X..|..X..|..X..|..X..|X.X.X|.XXX.|..X..',
     '←': '|..X...|.X....|XXXXXX|.X....|..X...', '→': '|...X..|....X.|XXXXXX|....X.|...X..'
   };
-  // Letra chica (3×5) para carteles angostos escritos en mayúsculas
-  const S = {
-    A: '.X.|X.X|XXX|X.X|X.X', B: 'XX.|X.X|XX.|X.X|XX.', C: '.XX|X..|X..|X..|.XX', D: 'XX.|X.X|X.X|X.X|XX.', E: 'XXX|X..|XX.|X..|XXX', F: 'XXX|X..|XX.|X..|X..',
-    G: '.XX|X..|X.X|X.X|.XX', H: 'X.X|X.X|XXX|X.X|X.X', I: 'X|X|X|X|X', J: '..X|..X|..X|X.X|.X.', K: 'X.X|X.X|XX.|X.X|X.X', L: 'X..|X..|X..|X..|XXX', M: 'X...X|XX.XX|X.X.X|X...X|X...X',
-    N: 'X..X|XX.X|X.XX|X..X|X..X', O: 'XXX|X.X|X.X|X.X|XXX', P: 'XXX|X.X|XXX|X..|X..', Q: 'XXX|X.X|X.X|XXX|..X', R: 'XX.|X.X|XX.|X.X|X.X', S: '.XX|X..|.X.|..X|XX.', T: 'XXX|.X.|.X.|.X.|.X.',
-    U: 'X.X|X.X|X.X|X.X|XXX', V: 'X.X|X.X|X.X|X.X|.X.', W: 'X...X|X...X|X.X.X|XX.XX|X...X', X: 'X.X|X.X|.X.|X.X|X.X', Y: 'X.X|X.X|.X.|.X.|.X.', Z: 'XXX|..X|.X.|X..|XXX', Ñ: null
-  };
   const ACC = { '\u0301': [[2, 0], [1, 1]], '\u0300': [[1, 0], [2, 1]], '\u0308': [[0, 1], [2, 1]], '\u0303': [[1, 0], [3, 0], [0, 1], [2, 1]] };
 
   const glyphs = new Map();
-  function glyph(ch, small) {
-    const k = (small ? 's' : 'n') + ch;
-    if (glyphs.has(k)) return glyphs.get(k);
+  function glyph(ch) {
+    if (glyphs.has(ch)) return glyphs.get(ch);
     const parts = ch.normalize('NFD');
-    const def = (small ? S : G)[parts[0]];
+    const def = G[parts[0]];
     let out = null;
     if (def && (parts.length === 1 || (parts.length === 2 && ACC[parts[1]]))) {
       const px = [], rows = def.split('|');
       let w = 0;
-      const lower = !small && parts[0] !== parts[0].toUpperCase();
+      const lower = parts[0] !== parts[0].toUpperCase();
       rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === 'X' && !(parts.length > 1 && parts[0] === 'i' && y === 0)) px.push([x, y]); w = Math.max(w, row.length); });
       if (parts.length > 1) for (const [ax, ay] of ACC[parts[1]]) px.push([ax - (w < 3 ? 1 : 0), ay - (lower ? 1 : 3)]);
       out = { px, w };
     }
-    glyphs.set(k, out);
+    glyphs.set(ch, out);
     return out;
   }
 
@@ -640,18 +629,17 @@
     const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font);
     const size = m ? parseFloat(m[1]) : 12;
     text = String(text);
-    const small = size <= 12 && text.length > 3 && /^[A-Z]+$/.test(text);
     const scale = CELL * Math.max(1, Math.round((size * 0.74) / 14));
     const list = [];
     let x = 0;
     for (const ch of text.normalize('NFC')) {
       if (ch === ' ') { x += 3; continue; }
-      const g = glyph(ch, small);
+      const g = glyph(ch);
       if (!g) return null;
       list.push([g, x]);
       x += g.w + 1;
     }
-    return { list, width: Math.max(0, x - 1) * scale, scale, h: small ? 5 : 7 };
+    return { list, width: Math.max(0, x - 1) * scale, scale, h: 7 };
   }
 
   function drawText(ctx, text, x, y, outline) {

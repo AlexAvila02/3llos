@@ -846,6 +846,9 @@
     return PA ? PA.snap(v) : v;
   }
 
+  // Tamaño de esa cuadrícula
+  const cellSize = () => (typeof window !== 'undefined' && window.PixelArt ? window.PixelArt.CELL : 1);
+
   // Altura de una cordillera con un valle abierto alrededor del río
   function ridgeY(x, layer, valleyX) {
     const n = fbm1D((x + layer.offset) * layer.freq, 4, 0.5, layer.seed);
@@ -870,8 +873,8 @@
   // Cielo del pixel art en franjas de un color liso. Cada franja es un tono de la paleta; las
   // de pocas filas (que se veían como rayas sueltas) o de un tono ajeno a sus dos vecinas se suman
   // a la de al lado. stops: [pos, rgb]. Devuelve las franjas: { y, h, c }
-  const SKY_ROW = 3, SKY_MIN = 5; // alto de una fila (px) y filas mínimas por franja
   function fillBands(ctx, y1, width, stops, tone) {
+    const SKY_ROW = cellSize(), SKY_MIN = Math.round(15 / SKY_ROW); // alto de una fila (px) y filas mínimas por franja
     const runs = [];
     let i = 0;
     for (let y = 0; y < y1; y += SKY_ROW) {
@@ -909,23 +912,25 @@
   // Formas del fondo en celdas enteras. Un borde suavizado entre dos planos de tono parecido cae
   // en un tercer tono de la paleta y deja una línea de puntitos.
   function cellEllipse(ctx, cx, cy, rx, ry) {
-    for (let y = snapPixel(cy - ry); y < cy + ry; y += 3) {
-      const d = 1 - ((y + 1.5 - cy) / ry) ** 2;
+    const C = cellSize();
+    for (let y = snapPixel(cy - ry); y < cy + ry; y += C) {
+      const d = 1 - ((y + C / 2 - cy) / ry) ** 2;
       if (d <= 0) continue;
       const w = snapPixel(rx * Math.sqrt(d));
-      if (w > 0) ctx.fillRect(snapPixel(cx) - w, y, w * 2, 3);
+      if (w > 0) ctx.fillRect(snapPixel(cx) - w, y, w * 2, C);
     }
   }
   // Silueta de montaña o colina: pts cada 10 px, escalonada de a una celda hasta bottom
   function cellRidge(ctx, pts, width, bottom) {
     ctx.beginPath();
-    ctx.moveTo(-3, bottom);
-    for (let x = -3, i = 0; x <= width; x += 3) {
-      while (i < pts.length - 2 && pts[i + 1][0] < x + 1.5) i++;
-      const a = pts[i], b = pts[i + 1], y = snapPixel(a[1] + (b[1] - a[1]) * (x + 1.5 - a[0]) / (b[0] - a[0]));
-      ctx.lineTo(x, y); ctx.lineTo(x + 3, y);
+    const C = cellSize(), half = C / 2;
+    ctx.moveTo(-C, bottom);
+    for (let x = -C, i = 0; x <= width; x += C) {
+      while (i < pts.length - 2 && pts[i + 1][0] < x + half) i++;
+      const a = pts[i], b = pts[i + 1], y = snapPixel(a[1] + (b[1] - a[1]) * (x + half - a[0]) / (b[0] - a[0]));
+      ctx.lineTo(x, y); ctx.lineTo(x + C, y);
     }
-    ctx.lineTo(width + 3, bottom);
+    ctx.lineTo(width + C, bottom);
     ctx.closePath();
     ctx.fill();
   }
@@ -966,7 +971,7 @@
   function renderSunsetJourney(ctx, biomeKey, camera, width, height, time, options) {
     const t = getJourneyProgress(options, time);
     const sky = skyAt(t);
-    const calm = isCalm();
+    const calm = isCalm(), C = cellSize();
     if (calm) {
       calmSky(sky, t);
     }
@@ -1023,7 +1028,7 @@
         if (a < 0.03) continue;
         ctx.fillStyle = `rgba(255, 248, 230, ${a})`;
         if (calm) { // una estrella = una celda (las más chicas aparecían y desaparecían al caminar)
-          if (s.r > 1.2) ctx.fillRect(snapPixel(sx), snapPixel(s.y), 3, 3);
+          if (s.r > 1.2) ctx.fillRect(snapPixel(sx), snapPixel(s.y), C, C);
           continue;
         }
         if (s.r > 1.5) {
@@ -1197,10 +1202,10 @@
           const bx = fx + rank * flock.span * sc;
           const by = fy + side * rank * (flock.span * 0.42 * sc);
           const flap = Math.sin(time * 0.009 + b * 1.1 + flock.seed) * 3.2 * sc;
-          if (calm) { // tres celdas en V: alas arriba o abajo
-            const X = snapPixel(bx), Y = snapPixel(by), w = flap > 0 ? -3 : 3;
+          if (calm) { // cinco celdas: alas arriba o abajo
+            const X = snapPixel(bx), Y = snapPixel(by), w = flap > 0 ? -C : C;
             ctx.fillStyle = ctx.strokeStyle;
-            ctx.fillRect(X, Y, 3, 3); ctx.fillRect(X - 3, Y + w, 3, 3); ctx.fillRect(X + 3, Y + w, 3, 3);
+            ctx.fillRect(X, Y, C, C); ctx.fillRect(X - C * 2, Y + w, C * 2, C); ctx.fillRect(X + C, Y + w, C * 2, C);
             continue;
           }
           ctx.beginPath();
@@ -1329,9 +1334,9 @@
     wg.addColorStop(0.45, rgba(sky.mid));
     wg.addColorStop(1, rgba(mixRgb(sky.top, NIGHT_INK, 0.3)));
     ctx.fillStyle = calm ? rgba(land.water) : wg;
-    if (calm) for (let y = groundTop; y < height; y += 3) {
+    if (calm) for (let y = groundTop; y < height; y += C) {
       const r = riverAt(y), x = snapPixel(r.cx - r.w * 0.5);
-      ctx.fillRect(x, y, Math.max(3, snapPixel(r.cx + r.w * 0.5) - x), 3);
+      ctx.fillRect(x, y, Math.max(C, snapPixel(r.cx + r.w * 0.5) - x), C);
     } else ctx.fill();
     if (!calm) ctx.clip(); // recortar es lento en la placa: en calma cada reflejo se acorta al ancho del río
 
@@ -1347,7 +1352,7 @@
       ctx.fillStyle = rgba(refl.c, refl.a * (0.25 + shimmer * 0.55) * (1 - r.f * 0.5));
       if (calm) {
         const x0 = Math.max(rx + off - len * 0.5, r.cx - r.w * 0.5), x1 = Math.min(rx + off + len * 0.5, r.cx + r.w * 0.5);
-        if (x1 > x0) ctx.fillRect(snapPixel(x0), snapPixel(y), snapPixel(x1 - x0), 3);
+        if (x1 > x0) ctx.fillRect(snapPixel(x0), snapPixel(y), snapPixel(x1 - x0), C);
       } else ctx.fillRect(rx + off - len * 0.5, y, len, 1 + r.f * 1.5);
     }
 
@@ -1446,13 +1451,13 @@
         if (gy > hp.base - 10) continue; // no plantar en el cauce del valle (invariante en mundo)
         const th = ((dense ? 40 : 26) + hash * 26) * hp.treeScale;
         const windSway = Math.sin(time * 0.0018 + i * 0.7) * (1.0 * hp.treeScale);
-        if (calm) { // pino o árbol redondo con tronco de una celda (más fino, la copa quedaba flotando)
+        if (calm) { // pino o árbol redondo con tronco de dos celdas (más fino, la copa queda flotando)
           const X = snapPixel(sx), Y = snapPixel(gy);
           if (dense || hash > 0.7) {
-            for (let y = 0; y < th; y += 3) { const w = snapPixel((th - y) * 0.28); ctx.fillRect(X - w, Y - y, w * 2 + 3, 3); }
+            for (let y = 0; y < th; y += C) { const w = snapPixel((th - y) * 0.28); ctx.fillRect(X - w, Y - y, w * 2 + C, C); }
           } else {
-            ctx.fillRect(X, Y - th * 0.5, 3, th * 0.5 + 3);
-            cellEllipse(ctx, X + 1.5, gy - th * 0.62, th * 0.32, th * 0.32);
+            ctx.fillRect(X - C / 2, Y - snapPixel(th * 0.5), C * 2, snapPixel(th * 0.5) + C);
+            cellEllipse(ctx, X + C / 2, gy - th * 0.62, th * 0.32, th * 0.32);
           }
           continue;
         }
@@ -1495,7 +1500,7 @@
         const glowA = fireflyAlpha * Math.pow(pulse, 2.2);
         if (glowA < 0.05) continue;
 
-        if (calm) { ctx.fillStyle = `rgba(226, 232, 140, ${glowA})`; ctx.fillRect(snapPixel(fx), snapPixel(fy), 3, 3); continue; }
+        if (calm) { ctx.fillStyle = `rgba(226, 232, 140, ${glowA})`; ctx.fillRect(snapPixel(fx), snapPixel(fy), C, C); continue; }
         const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, ff.size * 5.5);
         fg.addColorStop(0, `rgba(255, 245, 165, ${glowA * 0.95})`);
         fg.addColorStop(0.4, `rgba(215, 240, 95, ${glowA * 0.45})`);

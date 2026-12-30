@@ -702,7 +702,7 @@
       ctx.fill();
     }
 
-    // Hojitas (dos celdas que giran) y copos (una)
+    // Hojitas que giran y copos
     const cols = BITS[biome] || BITS.pradera;
     for (const b of bits) {
       const bu = remote ? 0.03 + frac(b.rot * 0.159 - src.flow * b.sp) * 0.97 : b.u;
@@ -711,7 +711,7 @@
       const flat = Math.abs(Math.cos(b.rot * 0.5 + (remote ? src.flow * 0.1 : 0))) > 0.7;
       ctx.fillStyle = cols[b.c];
       ctx.beginPath();
-      cell(along, b.v * halfAt(bu) * 0.75 + Math.sin(t * 0.1 + b.rot) * 4, biome !== 'montana' && flat ? 2 : 1, biome !== 'montana' && !flat ? 2 : 1);
+      cell(along, b.v * halfAt(bu) * 0.75 + Math.sin(t * 0.1 + b.rot) * 4, biome !== 'montana' && flat ? 3 : 2, biome !== 'montana' && !flat ? 3 : 2);
       ctx.fill();
     }
 

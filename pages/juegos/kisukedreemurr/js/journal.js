@@ -501,12 +501,12 @@
       c.fillRect(0, 0, cv.width, cv.height);
       c.globalCompositeOperation = 'source-over';
     }
-    if (window.PixelArt) window.PixelArt.pixelate(cv, 3);
+    if (window.PixelArt) window.PixelArt.pixelate(cv, window.PixelArt.CELL);
   }
 
   function paintSplashPixel(cv, key, t) {
     paintSplash(cv, key, t);
-    if (window.PixelArt) window.PixelArt.pixelate(cv, 3);
+    if (window.PixelArt) window.PixelArt.pixelate(cv, window.PixelArt.CELL);
   }
 
   // Splash art del objeto: fondo pintado con rayos que giran, aura, sombra y el objeto

@@ -210,7 +210,7 @@
       for (let i = Math.min(due, 5); i > 0; i--) st.demo.step();
       ctx.setTransform(k, 0, 0, k, 0, 0);
       st.demo.draw(ctx);
-      if (pixel) PA.pixelate(cv, 3);
+      if (pixel) PA.pixelate(cv, PA.CELL);
       light();
     } catch (e) { st.demo = null; console.error('[Tarjeta de poder]', e); }
   }

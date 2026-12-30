@@ -910,9 +910,8 @@ class Player {
       ctx.moveTo(hx, hy);
       ctx.lineTo(hx + f * Math.cos(swordAng) * 16.5, hy + Math.sin(swordAng) * 16.5);
       ctx.stroke();
-      ctx.strokeStyle = OUT;
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      // Filete de tinta por el centro (en pixel art partía la hoja en pedacitos)
+      if (!PA) { ctx.strokeStyle = OUT; ctx.lineWidth = 1; ctx.stroke(); }
       // Guarda
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = flash ? W : '#8a5a2b';
@@ -1031,13 +1030,13 @@ class Player {
     const lookY = Math.max(-1, Math.min(1.2, this.vy * 0.15)); // mira hacia donde va
     const pantK = tired > 0.3 && !hurt && !this.dead ? 0.5 + 0.5 * brW : 0;
     if (PA) {
-      // Cara de píxeles: ojos de 1×2 (cerrados: 1×1) y boca
-      let eyes = ['K.K', 'K.K'];
-      if (this.dead || hurt) eyes = ['K.K', '...'];
-      else if (blink || this.asleep || col > 0.5 || whs > 0.4 || tired > 0.6) eyes = ['...', 'K.K'];
+      // Cara de píxeles: ojos de 1×3 (cerrados: 1×1) y boca
+      let eyes = ['K.K', 'K.K', 'K.K'];
+      if (this.dead || hurt) eyes = ['K.K', 'K.K', '...'];
+      else if (blink || this.asleep || col > 0.5 || whs > 0.4 || tired > 0.6) eyes = ['...', '...', 'K.K'];
       const open = this.isAttacking || hurt || this.dead || whp > 0.4 || wp > 0.35 || pantK > 0.55;
-      PA.stamp(ctx, ex, headY + 2.5, [eyes[0], eyes[1], open ? '.M.' : '...'], { K: '#2b1712', M: '#7a2a20' });
-      if (tired > 0.3 && !this.dead) PA.stamp(ctx, hcx - f * 9, headY - 5 + ((t * (0.7 + kn * 0.6)) % 1) * 8, ['b'], { b: '#85d7f8' });
+      PA.stamp(ctx, ex, headY + 2.5, [...eyes, open ? '.M.' : '...'], { K: '#2b1712', M: '#7a2a20' });
+      if (tired > 0.3 && !this.dead) PA.stamp(ctx, hcx - f * 9, headY - 5 + ((t * (0.7 + kn * 0.6)) % 1) * 8, ['b', 'b'], { b: '#85d7f8' });
     }
     if (!PA) {
     for (let k = -1; k <= 1; k += 2) {

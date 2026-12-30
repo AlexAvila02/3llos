@@ -28,7 +28,7 @@
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const ramp = (t, a, b) => clamp((t - a) / (b - a));
   const pixel = () => !!(window.PixelArt && window.PixelArt.enabled);
-  const snap = (v) => (pixel() ? Math.round(v / 3) * 3 : v);
+  const snap = (v) => (pixel() ? window.PixelArt.snap(v) : v);
   const kit = (fn, ...args) => { const k = window.SoundKit; if (k && k[fn]) k[fn](...args); };
 
   // ---------------- los hermanos ----------------
@@ -82,11 +82,12 @@
     else paint(c);
   }
 
-  // Sombra difusa: la figura pasa a una grilla de celdas de 3 px, sin colores; el borde se deshace
+  // Sombra difusa: la figura pasa a una grilla de celdas, sin colores; el borde se deshace
   // y sube como humo (de noche, con un borde de luna para que no se pierda). En pixel art las celdas son lisas; en el dibujo, el borde es suave.
-  const CELL = 3, SMOKE = 10;                // SMOKE = celdas de más arriba y a los lados
   let maskCv = null, mask = null, fogCv = null, fog = null, at = null;   // at = dónde quedó la sombra
   function shadow(c, X, Y, s, paint, t, night) {
+    // Q = tamaño de la celda contra una de 3 px: el humo mide lo mismo en los dos estilos
+    const CELL = pixel() ? window.PixelArt.CELL : 3, Q = CELL / 3, SMOKE = Math.round(10 / Q); // SMOKE = celdas de más arriba y a los lados
     const cols = Math.ceil(76 * s / CELL) + SMOKE * 2, rows = Math.ceil(64 * s / CELL) + SMOKE, n = cols * rows;
     if (!mask) {
       maskCv = document.createElement('canvas'); mask = maskCv.getContext('2d', { willReadFrequently: true });
@@ -97,12 +98,13 @@
     mask.setTransform(1 / CELL, 0, 0, 1 / CELL, -x0 / CELL, -y0 / CELL);
     paint(mask);
     const src = mask.getImageData(0, 0, cols, rows).data;
-    const body = new Float32Array(n), dense = new Float32Array(n);
+    let body = new Float32Array(n), dense = new Float32Array(n);
     for (let i = 0; i < n; i++) body[i] = src[i * 4 + 3] > 120 ? 1 : 0;         // 120: sin la sombra del suelo
-    const noise = (x, y) => (Math.sin(x * 0.9 + t * 0.05) + Math.sin(y * 0.7 + x * 0.45 + t * 0.09) + Math.sin(x * 0.31 - y * 0.5 - t * 0.04)) / 6 + 0.5;
+    const noise = (cx, cy, x = cx * Q, y = cy * Q) => (Math.sin(x * 0.9 + t * 0.05) + Math.sin(y * 0.7 + x * 0.45 + t * 0.09) + Math.sin(x * 0.31 - y * 0.5 - t * 0.04)) / 6 + 0.5;
     // Promedio con las vecinas: redondea la figura y borra los detalles
-    for (let y = 1; y < rows - 1; y++) {
-      for (let x = 2; x < cols - 2; x++) {
+    for (let pass = Q < 1 ? 2 : 1; pass > 0; pass--) {
+      if (dense.some((v) => v > 0)) { body = dense; dense = new Float32Array(n); }
+      for (let y = 1; y < rows - 1; y++) for (let x = 2; x < cols - 2; x++) {
         const i = y * cols + x;
         dense[i] = (body[i] * 2 + body[i - 1] + body[i + 1] + body[i - 2] + body[i + 2] + body[i - cols] + body[i + cols] + body[i - cols - 1] + body[i + cols + 1] + body[i - cols + 1] + body[i + cols - 1]) / 12;
       }
@@ -110,7 +112,7 @@
     // Humo: cada celda hereda un poco de la de abajo
     for (let y = rows - 3; y > 0; y--) {
       for (let x = 2; x < cols - 2; x++) {
-        const i = y * cols + x, up = dense[i + cols + (noise(y, x) > 0.5 ? 1 : -1)] * (0.3 + 0.65 * noise(x, y)) - 0.02;
+        const i = y * cols + x, up = dense[i + cols + (noise(y, x) > 0.5 ? 1 : -1)] * Math.pow(0.3 + 0.65 * noise(x, y), Q) - 0.02 * Q;
         if (up > dense[i]) dense[i] = up;
       }
     }
@@ -127,8 +129,8 @@
     fog.globalCompositeOperation = 'destination-over';
     fog.fillStyle = night ? 'rgba(46, 50, 76, 0.8)' : 'rgba(10, 6, 12, 0.7)';
     for (let i = 0; i < 9; i++) {
-      const k = (t * 0.006 + i * 0.37) % 1, size = k < 0.55 ? 2 : 1;
-      const px = cols / 2 + Math.sin(i * 2.4) * 10 * s / 2 + Math.sin(t * 0.03 + i) * 3, py = rows - 8 - (i % 4) * 5 - k * 30;
+      const k = (t * 0.006 + i * 0.37) % 1, size = Math.round((k < 0.55 ? 2 : 1) / Q);
+      const px = cols / 2 + (Math.sin(i * 2.4) * 10 * s / 2 + Math.sin(t * 0.03 + i) * 3) / Q, py = rows - (8 + (i % 4) * 5 + k * 30) / Q;
       fog.fillRect(Math.round(px), Math.round(py), size, size);
     }
     c.save();
@@ -169,7 +171,7 @@
     if (lw) { c.strokeStyle = INK; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); }
   }
   function box(c, fill, x, y, w, h, lw = 3) { shape(c, fill, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], lw); }
-  function dot(c, fill, x, y, n = 3) { c.fillStyle = fill; c.fillRect(snap(x), snap(y), n, n); }
+  function dot(c, fill, x, y, n = pixel() ? 4 : 3) { c.fillStyle = fill; c.fillRect(snap(x), snap(y), n, n); }
   function disc(c, fill, x, y, r) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
 
   // Luz de fuego o farol: discos lisos (los degradados se parten en franjas)

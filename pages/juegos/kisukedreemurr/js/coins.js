@@ -249,9 +249,9 @@
 
   // ------------------------------------------------------------------ dibujo
   const PX = { k: '#3a2416', w: '#fff3c4', y: '#ffcf4d', o: '#c98a2a' };
-  const FACE = ['.kkk.', 'kwyyk', 'kyyok', 'kyook', '.kkk.'];
-  const TURN = ['.k.', 'kwk', 'kyk', 'kok', '.k.'];
-  const EDGE = ['k', 'y', 'y', 'o', 'k'];
+  const FACE = ['..kkk..', '.kwyyk.', 'kwyoyyk', 'kyyoyok', 'kyyoyok', '.kyook.', '..kkk..'];
+  const TURN = ['.kkk.', 'kwyyk', 'kwyyk', 'kyyok', 'kyyok', 'kyook', '.kkk.'];
+  const EDGE = ['.k.', 'kwk', 'kyk', 'kyk', 'kyk', 'kok', '.k.'];
 
   function render(game, ctx, cam) {
     const PA = window.PixelArt, pixel = !!(PA && PA.enabled);

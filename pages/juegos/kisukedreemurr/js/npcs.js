@@ -441,13 +441,13 @@
     if (window.PixelArt && window.PixelArt.enabled) {
       // Pixel art: cartel con las esquinas mordidas, igual que los marcos de la interfaz
       const U = window.PixelArt.CELL, sn = window.PixelArt.snap;
-      const W = Math.ceil((w + 8) / U) * U, X = sn(x - W / 2), Y = sn(y - 15);
+      const W = Math.ceil((w + 8) / U) * U, H = U * 13, X = sn(x - W / 2), Y = sn(y + 18 - H);
       const box = (d, h, color) => { ctx.fillStyle = color; ctx.fillRect(X + d + U, Y + d, W - 2 * d - 2 * U, h - 2 * d); ctx.fillRect(X + d, Y + d + U, W - 2 * d, h - 2 * d - 2 * U); };
-      box(0, 33, '#1e120e'); box(U, 33, '#d1a252'); box(U * 2, 33, '#302228');
-      ctx.fillStyle = '#1e120e'; ctx.fillRect(sn(x) - U * 2, Y + 33, U * 4, U);
-      ctx.fillStyle = '#d1a252'; ctx.fillRect(sn(x) - U, Y + 30, U * 2, U * 2);
+      box(0, H, '#1e120e'); box(U, H, '#d1a252'); box(U * 2, H, '#302228');
+      ctx.fillStyle = '#1e120e'; ctx.fillRect(sn(x) - U * 2, Y + H, U * 4, U);
+      ctx.fillStyle = '#d1a252'; ctx.fillRect(sn(x) - U, Y + H - U, U * 2, U * 2);
       ctx.fillStyle = '#fff2d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(label, X + W / 2, Y + U * 2);
+      ctx.fillText(label, X + W / 2, Y + U * 3);
       ctx.restore();
       return;
     }

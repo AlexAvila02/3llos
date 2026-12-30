@@ -143,7 +143,7 @@
         this.hintEl.textContent = touching() ? 'Tocá para cerrar' : mBound ? 'R3 · Esc / B / Start para cerrar' : 'M / R3 · Esc / B / Start para cerrar';
       }
       if (window.soundManager && window.soundManager.playPickup) try { window.soundManager.playPickup(); } catch (e) { /* */ }
-      const loop = () => { this.t++; this.draw(); if (window.PixelArt) window.PixelArt.pixelate(this.canvas, 3); if (this.isOpen()) this.raf = requestAnimationFrame(loop); };
+      const loop = () => { this.t++; this.draw(); if (window.PixelArt) window.PixelArt.pixelate(this.canvas, window.PixelArt.CELL); if (this.isOpen()) this.raf = requestAnimationFrame(loop); };
       cancelAnimationFrame(this.raf);
       loop();
     }
