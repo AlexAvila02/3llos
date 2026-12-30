@@ -3,6 +3,10 @@
  *
  * - Objetos coleccionables en las salas (`room.collectibles: [{ item, x, y }]`).
  * - Menú "Diario" con tres pestañas: OBJETOS · ESTADÍSTICAS · NOTAS DE ANGELO.
+ * - OBJETOS, como la pantalla de equipo de un RPG: a la izquierda Ruben probando lo elegido
+ *   (js/gear-stage.js) con sus ranuras debajo; en el medio la mochila (BAG); a la derecha la
+ *   ficha, con lo que sube y lo que baja al equiparlo. La espada de siempre figura como un arma
+ *   más ('espada'): no se guarda, es "ninguna otra arma equipada".
  * - ESTADÍSTICAS de Ruben: daño, velocidad de ataque, defensa (probabilidad de
  *   bloquear un golpe), velocidad y alcance. A la izquierda se equipa, a la derecha se ve el resultado.
  *     · SOLO suben EQUIPANDO objetos del diario (los maestros ya no entrenan estadísticas).
@@ -29,12 +33,13 @@
   // ------------------------------------------------------------------
   // Catálogo de objetos
   // ------------------------------------------------------------------
-  // desc = UNA línea corta: en la pestaña OBJETOS manda el dibujo grande (splash art)
+  // desc = UNA línea corta: en la pestaña OBJETOS mandan el dibujo y la comparación
   const ITEMS = {
+    espada:     { name: 'Espada de Ruben', desc: 'La de siempre. Pareja en todo.', kind: 'Arma' },
     llave:      { name: 'Llave del Portón Norte', desc: 'Abrió el camino al Bosque de los Susurros.', kind: 'Objeto clave' },
     emblema:    { name: 'Emblema del Reino', desc: 'Escudos del viejo ejército de la familia.', kind: 'Reliquia', stack: true },
-    panuelo:    { name: 'Pañuelo de Angelo', desc: 'Bordado por mamá. Todavía huele a fogata.', kind: 'Recuerdo' },
-    mapa:       { name: 'Mapa Rasgado', desc: 'Marca con carbón el camino a la Montaña Gris.', kind: 'Recuerdo' },
+    panuelo:    { name: 'Pañuelo de Angelo', desc: 'Bordado por mamá. Todavía huele a fogata.', kind: 'Objeto' },
+    mapa:       { name: 'Mapa Rasgado', desc: 'Marca con carbón el camino a la Montaña Gris.', kind: 'Objeto' },
     brujula:    { name: 'Brújula de Papá', desc: 'Siempre apunta hacia el castillo.', kind: 'Recuerdo' },
     campanilla: { name: 'Campanilla de Plata', desc: 'Angelo la usaba para no perderse en la niebla.', kind: 'Recuerdo' },
     retrato:    { name: 'Retrato Familiar', desc: 'Papá, mamá, Angelo y un Ruben chiquito.', kind: 'Recuerdo' },
@@ -50,26 +55,13 @@
     cuarzo:     { name: 'Cuarzo Ahumado', desc: 'Pesado y tibio: guarda algo de la tierra.', kind: 'Amuleto' },
     farol:      { name: 'Farol del Minero', desc: 'Angelo lo dejó en la cornisa más alta de la mina.', kind: 'Recuerdo' }
   };
-  const ITEM_ORDER = ['llave', 'cuchillo', 'baston', 'emblema', 'panuelo', 'mapa', 'brujula', 'campanilla',
-    'retrato', 'catalejo', 'colmillo', 'caparazon', 'cuarzo', 'farol', 'sello'];
-  // Fondo del splash art de cada objeto: [centro claro, borde, rayos]
-  const SPLASH = {
-    llave:      ['#fff1c4', '#c98a3a', '#e9b04a'],
-    emblema:    ['#fff0bf', '#b8542f', '#f0c75a'],
-    panuelo:    ['#ffe1d6', '#9c3a33', '#e07a6e'],
-    mapa:       ['#fbf0d4', '#8c6a3a', '#d8b57a'],
-    brujula:    ['#fff0cf', '#6e4a2a', '#d9a634'],
-    campanilla: ['#e8f1fb', '#3b5a88', '#9fbde0'],
-    retrato:    ['#f7e0e4', '#6e3746', '#d9a634'],
-    sello:      ['#ffe6c4', '#7d1f1d', '#e07a6e'],
-    cuchillo:   ['#eef5f7', '#4a5b6e', '#b9c9d4'],
-    baston:     ['#e6f7ea', '#2f5a45', '#8fd3a8'],
-    colmillo:   ['#f6f0e4', '#5a4636', '#d8c7a8'],
-    caparazon:  ['#eaf2e0', '#3d5a2f', '#a7c47a'],
-    catalejo:   ['#fdf3dc', '#5a3a22', '#e0b25a'],
-    cuarzo:     ['#efe8f4', '#4a3a5a', '#b9a6cf'],
-    farol:      ['#fff3d2', '#6e4a2a', '#f2b45a']
-  };
+  // Mochila: un bolsillo por tipo. cells = casillas que se ven (las vacías no dicen cuánto falta)
+  const BAG = [
+    { title: 'ARMAS', cells: 5, ids: ['espada', 'cuchillo', 'baston'] },
+    { title: 'RECUERDOS Y AMULETOS', cells: 10, ids: ['brujula', 'campanilla', 'retrato', 'catalejo', 'colmillo', 'caparazon', 'cuarzo', 'farol', 'sello'] },
+    { title: 'OBJETOS', cells: 5, ids: ['llave', 'emblema', 'panuelo', 'mapa'] }
+  ];
+  const ITEM_ORDER = BAG.flatMap(b => b.ids);
 
 
   // ------------------------------------------------------------------
@@ -91,6 +83,7 @@
   const SLOT_MAX = { weapon: 1, outfit: 1, charm: 2 };
   const SLOT_NAMES = { weapon: 'ARMA', outfit: 'VESTIMENTA', charm: 'RECUERDOS' };
   const SLOT_ORDER = ['weapon', 'outfit', 'charm'];
+  const SLOT_LABEL = { weapon: 'ARMA', outfit: 'ROPA', charm: 'RECUERDO' };   // debajo de cada ranura
   // Objetos del diario que se equipan: suman un % a una estadística (única forma de subirlas).
   // look = cómo se ve en Ruben (armas y vestimentas; ver WEAPON_LOOKS / OUTFIT_LOOKS en player.js)
   const EQUIP = {
@@ -106,6 +99,8 @@
     cuarzo:     { slot: 'charm',  stat: 'def',  bonus: 0.18 },
     farol:      { slot: 'charm',  stat: 'move', bonus: 0.15 }
   };
+  const canEquip = (id) => id === 'espada' || !!EQUIP[id];
+  const slotOf = (id) => (id === 'espada' ? 'weapon' : EQUIP[id] ? EQUIP[id].slot : null);
 
   // ------------------------------------------------------------------
   // Íconos dibujados a mano con Canvas (tinta marrón, estilo años 50)
@@ -504,58 +499,6 @@
     if (window.PixelArt) window.PixelArt.pixelate(cv, window.PixelArt.CELL);
   }
 
-  function paintSplashPixel(cv, key, t) {
-    paintSplash(cv, key, t);
-    if (window.PixelArt) window.PixelArt.pixelate(cv, window.PixelArt.CELL);
-  }
-
-  // Splash art del objeto: fondo pintado con rayos que giran, aura, sombra y el objeto
-  // grande que flota. t = segundos (se anima mientras el Diario está abierto).
-  function paintSplash(cv, key, t) {
-    const pixel = !!(window.PixelArt && window.PixelArt.enabled);
-    const c = cv.getContext('2d', { willReadFrequently: pixel });
-    const W = cv.width, H = cv.height;
-    const pal = SPLASH[key] || ['#fff6dc', '#8a623e', '#e6cc9b'];
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    const cx = W / 2, cy = H * 0.47;
-    const bg = c.createRadialGradient(cx, cy, 4, cx, cy, Math.max(W, H) * 0.7);
-    bg.addColorStop(0, pal[0]); bg.addColorStop(1, pal[1]);
-    c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    // Rayos de sol (animación clásica)
-    c.save();
-    c.translate(cx, cy); c.rotate(t * 0.15);
-    c.fillStyle = pal[2]; c.globalAlpha = 0.35;
-    const N = 14, R = Math.max(W, H);
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      c.beginPath(); c.moveTo(0, 0);
-      c.lineTo(Math.cos(a - 0.11) * R, Math.sin(a - 0.11) * R);
-      c.lineTo(Math.cos(a + 0.11) * R, Math.sin(a + 0.11) * R);
-      c.closePath(); c.fill();
-    }
-    c.restore();
-    // Aura y sombra en el piso
-    const S = Math.min(W, H);
-    const bob = Math.sin(t * 2.2) * S * 0.025;
-    const aura = c.createRadialGradient(cx, cy + bob, 2, cx, cy + bob, S * 0.42);
-    aura.addColorStop(0, 'rgba(255, 252, 235, 0.95)'); aura.addColorStop(1, 'rgba(255, 252, 235, 0)');
-    c.fillStyle = aura; c.beginPath(); c.arc(cx, cy + bob, S * 0.42, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(40, 22, 12, 0.28)';
-    c.beginPath(); c.ellipse(cx, H * 0.88, S * 0.2 - bob, S * 0.04, 0, 0, Math.PI * 2); c.fill();
-    // El objeto, grande
-    drawIcon(c, key, cx, cy + bob, S * 0.66);
-    // Destellos que titilan
-    const tw = [[0.2, 0.25, 0], [0.82, 0.3, 1.7], [0.74, 0.78, 3.1], [0.16, 0.72, 4.4]];
-    for (const [fx, fy, ph] of tw) {
-      const k = Math.max(0, Math.sin(t * 2.4 + ph));
-      if (k > 0.05) sparkle(c, W * fx, H * fy, S * 0.05 * k);
-    }
-    // Marco de tinta
-    const lw = Math.max(3, W / 90);
-    c.strokeStyle = INK; c.lineWidth = lw;
-    c.strokeRect(lw / 2, lw / 2, W - lw, H - lw);
-  }
-
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -577,7 +520,7 @@
       this.save = this.load();
       this.counted = new WeakSet();   // enemigos ya contados como derrotados
       this.tab = 'items';
-      this.selectedItem = 'llave';
+      this.selectedItem = 'espada';
       this.openedFromPause = false;
       this.resetArmed = 0;
 
@@ -633,6 +576,7 @@
       return Object.values(this.save.collected).filter(v => v === 'emblema').length;
     }
     ownsItem(id) {
+      if (id === 'espada') return true;
       if (id === 'llave') return this.game.player.keys > 0 || !!(this.game.world.rooms[2] && this.game.world.rooms[2].keyItem && this.game.world.rooms[2].keyItem.collected);
       return Object.values(this.save.collected).includes(id);
     }
@@ -656,18 +600,19 @@
     }
 
     // ---------------- Estadísticas ----------------
+    // Todas aceptan otra lista de objetos equipados, para comparar antes de equipar.
     // Bonus de los objetos equipados sobre una estadística (fracción: 0.15 = +15%)
-    equipBonus(id) {
+    equipBonus(id, list = this.save.equipped) {
       let sum = 0;
-      for (const eid of this.save.equipped) {
+      for (const eid of list) {
         const e = EQUIP[eid];
         if (e && e.stat === id) sum += e.bonus;
       }
       return sum;
     }
     // Multiplicador de daño, velocidad de ataque o de movimiento (1 = sin mejoras)
-    statMult(id) { return 1 + this.equipBonus(id); }
-    blockChance() { return Math.min(0.5, this.equipBonus('def')); }
+    statMult(id, list) { return 1 + this.equipBonus(id, list); }
+    blockChance(list) { return Math.min(0.5, this.equipBonus('def', list)); }
     // Objeto equipado en una ranura que tiene look (arma / vestimenta), o null
     equippedLook(slot) {
       for (const id of this.save.equipped) {
@@ -676,7 +621,7 @@
       }
       return null;
     }
-    attackCooldown() { return Math.max(6, Math.round(this.base.attackCooldown / this.statMult('atk'))); }
+    attackCooldown(list) { return Math.max(6, Math.round(this.base.attackCooldown / this.statMult('atk', list))); }
 
     applyPassives() {
       const p = this.game.player, b = this.base;
@@ -700,43 +645,45 @@
     }
 
     // Valor de cada fila de la pestaña ESTADÍSTICAS, en unidades del juego
-    statText(id) {
-      if (id === 'def') return `${Math.round(this.blockChance() * 100)}%`;
-      const m = this.statMult(id);
+    statText(id, list) {
+      if (id === 'def') return `${Math.round(this.blockChance(list) * 100)}%`;
+      const m = this.statMult(id, list);
       if (id === 'dmg') return `${Math.round(BASE_DAMAGE * m)}`;
-      if (id === 'atk') return (60 / this.attackCooldown()).toFixed(1).replace('.', ',');
+      if (id === 'atk') return (60 / this.attackCooldown(list)).toFixed(1).replace('.', ',');
       return `${Math.round(m * 100)}%`;
+    }
+    inSlot(slot) { return this.save.equipped.filter(o => EQUIP[o] && EQUIP[o].slot === slot); }
+    isEquipped(id) { return id === 'espada' ? !this.inSlot('weapon').length : this.save.equipped.includes(id); }
+    // Cómo quedaría lo equipado al apretar el botón de un objeto; null si no hay lugar
+    nextLoadout(id) {
+      const now = this.save.equipped, slot = slotOf(id);
+      if (id === 'espada') return now.filter(o => EQUIP[o].slot !== 'weapon');
+      if (now.includes(id)) return now.filter(o => o !== id);
+      if (SLOT_MAX[slot] === 1) return now.filter(o => EQUIP[o].slot !== slot).concat(id);
+      return this.inSlot(slot).length < SLOT_MAX[slot] ? now.concat(id) : null;
     }
     // Equipa / quita un objeto del diario. Arma y vestimenta: una sola (la nueva reemplaza
     // a la anterior). Recuerdos: hasta SLOT_MAX.charm.
     toggleEquip(id) {
-      const e = EQUIP[id];
-      if (!e || !this.ownsItem(id)) return false;
-      const i = this.save.equipped.indexOf(id);
-      if (i >= 0) {
-        this.save.equipped.splice(i, 1);
-      } else {
-        const same = this.save.equipped.filter(o => EQUIP[o] && EQUIP[o].slot === e.slot);
-        if (same.length >= SLOT_MAX[e.slot]) {
-          if (SLOT_MAX[e.slot] === 1) {
-            this.save.equipped.splice(this.save.equipped.indexOf(same[0]), 1);
-          } else {
-            this.game.showNotification(`Ya tenés ${SLOT_MAX[e.slot]} recuerdos equipados: quitá uno primero`);
-            return false;
-          }
-        }
-        this.save.equipped.push(id);
-        const sm = window.soundManager;
-        if (e.look && sm && sm.playPickup) try { sm.playPickup(); } catch (err) { /* */ }
+      if (!canEquip(id) || !this.ownsItem(id)) return false;
+      if (id === 'espada' && this.isEquipped(id)) return false;
+      const next = this.nextLoadout(id);
+      if (!next) {
+        this.game.showNotification(`Ya tenés ${SLOT_MAX[slotOf(id)]} recuerdos equipados: quitá uno primero`);
+        return false;
       }
+      this.save.equipped = next;
+      const on = this.isEquipped(id);
+      const sm = window.soundManager;
+      if (on && sm && sm.playPickup) try { sm.playPickup(); } catch (err) { /* */ }
       this.persist();
       this.applyPassives();
       this.renderStats();
       this.refreshHeader();
       if (this.tab === 'items' && this.isOpen()) {
-        this.modal.querySelectorAll('.journal-slot[data-item]').forEach(sl =>
-          sl.classList.toggle('equipped', this.save.equipped.includes(sl.dataset.item)));
+        this.markSlots();
         this.renderItemDetail();
+        if (on && this.stage) this.stage.cheer();
       }
       return true;
     }
@@ -929,8 +876,15 @@
             <button class="journal-tab" type="button" data-tab="notes" id="journal-tab-notes">CARTAS DE ANGELO</button>
           </div>
           <div class="journal-page" data-page="items">
-            <div class="journal-items-grid" id="journal-items-grid"></div>
-            <div class="journal-detail" id="journal-item-detail"></div>
+            <div class="gear-doll">
+              <div class="gear-view" id="gear-view"></div>
+              <div class="gear-slots" id="gear-slots"></div>
+            </div>
+            <div class="gear-bag" id="journal-items-grid"></div>
+            <div class="gear-card" id="journal-item-detail">
+              <div class="gear-info"></div>
+              <button class="journal-equip-btn" type="button">EQUIPAR</button>
+            </div>
           </div>
           <div class="journal-page" data-page="stats">
             <div class="journal-stats" id="journal-stats"></div>
@@ -939,7 +893,7 @@
             <div class="journal-notes" id="journal-notes"></div>
           </div>
           <div class="journal-footer">
-            <span><b>Clic</b> o <b>A</b> en objeto: ir a <b>EQUIPAR</b> · ${window.UIIcons ? window.UIIcons.svg('gamepad', 'ui-inline') : ''} <b>A</b>/<b>Enter</b> confirmar · <b>LB</b>/<b>RB</b> o <b>Q</b>/<b>E</b> pestañas · <b>B</b>/<b id="journal-footer-key">I</b>/<b>Esc</b> cerrar</span>
+            <span><span id="journal-footer-click"><b>Clic</b> elegir · <b>Doble clic</b> equipar · </span>${window.UIIcons ? window.UIIcons.svg('gamepad', 'ui-inline') : ''} <b>A</b>/<b>Enter</b> confirmar · <b>LB</b>/<b>RB</b> o <b>Q</b>/<b>E</b> pestañas · <b>B</b>/<b id="journal-footer-key">I</b>/<b>Esc</b> cerrar</span>
           </div>
         </div>`;
       const notif = document.getElementById('notification');
@@ -951,6 +905,51 @@
       modal.querySelectorAll('.journal-tab').forEach(t => {
         t.addEventListener('click', () => this.setTab(t.dataset.tab));
       });
+
+      // OBJETOS: ranuras fijas (una por lugar) y botón de la ficha; no se rehacen, así no pierden el foco
+      const slotsBox = modal.querySelector('#gear-slots');
+      this.gearSlots = [];
+      for (const slot of SLOT_ORDER) {
+        if (!Object.keys(EQUIP).some(id => EQUIP[id].slot === slot)) continue;
+        for (let i = 0; i < SLOT_MAX[slot]; i++) {
+          const cell = el('div', 'gear-slot');
+          const b = this.slotButton(null);
+          cell.appendChild(b);
+          cell.appendChild(el('span', 'gear-slot-label', SLOT_LABEL[slot]));
+          slotsBox.appendChild(cell);
+          this.gearSlots.push({ slot, i, b });
+        }
+      }
+      modal.querySelector('.journal-equip-btn').addEventListener('click', () => this.toggleEquip(this.selectedItem));
+    }
+
+    // Casilla de la mochila o ranura de equipo. Se elige con clic o al llegar con el foco
+    // (no al pasar el ratón: de camino al botón EQUIPAR se cambiaba de objeto)
+    slotButton(id) {
+      const b = el('button', 'journal-slot');
+      b.type = 'button';
+      if (id) this.fillSlot(b, id);
+      const select = () => { if (b.dataset.item) this.selectItem(b.dataset.item); };
+      b.addEventListener('click', select);
+      b.addEventListener('focus', select);
+      b.addEventListener('dblclick', () => { if (canEquip(b.dataset.item)) this.toggleEquip(b.dataset.item); });
+      return b;
+    }
+    fillSlot(b, id) {
+      b.dataset.item = id;
+      b.dataset.kind = slotOf(id) || 'thing';
+      b.title = ITEMS[id].name;
+      b.setAttribute('aria-label', ITEMS[id].name);
+      b.textContent = '';
+      b.appendChild(iconCanvas(id, 40));
+      if (ITEMS[id].stack) b.appendChild(el('span', 'journal-slot-count', `${this.itemCount(id)}`));
+    }
+    bagButton() { return this.modal.querySelector('.gear-bag .journal-slot.selected'); }
+    selectItem(id) {
+      if (this.selectedItem === id) return;
+      this.selectedItem = id;
+      this.markSlots();
+      this.renderItemDetail();
     }
 
     isOpen() { return !!this.modal && !this.modal.classList.contains('hidden'); }
@@ -966,6 +965,11 @@
       g.keys = {};
       this.renderAll();
       this.modal.classList.remove('hidden');
+      if (this.tab === 'items') {
+        if (this.stage) this.startStage();
+        // Con teclado o mando se empieza parado en lo elegido, no en la pestaña
+        if (g.menuNav && this.bagButton()) g.menuNav.lastFocus['journal-modal'] = this.bagButton();
+      }
       if (window.soundManager && window.soundManager.playPickup) try { window.soundManager.playPickup(); } catch (e) { /* */ }
     }
 
@@ -996,6 +1000,7 @@
       this.tab = tab;
       this.modal.querySelectorAll('.journal-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
       this.modal.querySelectorAll('.journal-page').forEach(p => p.classList.toggle('hidden', p.dataset.page !== tab));
+      this.modal.querySelector('#journal-footer-click').hidden = tab !== 'items';
       if (tab === 'items') this.renderItems();
       if (tab === 'stats') this.renderStats();
       if (tab === 'notes') this.renderNotes();
@@ -1036,103 +1041,119 @@
     }
 
     renderItems() {
-      const grid = this.modal.querySelector('#journal-items-grid');
-      grid.innerHTML = '';
+      const bag = this.modal.querySelector('#journal-items-grid');
+      bag.textContent = '';
+      if (!this.ownsItem(this.selectedItem)) this.selectedItem = 'espada';
       // Solo se muestran los objetos ya conseguidos: nada revela cuántos faltan
-      const ownedIds = ITEM_ORDER.filter(id => this.ownsItem(id));
-      if (!ownedIds.includes(this.selectedItem)) this.selectedItem = ownedIds[0] || null;
-      for (const id of ownedIds) {
-        const info = ITEMS[id];
-        const on = this.save.equipped.includes(id);
-        const b = el('button', 'journal-slot owned' + (id === this.selectedItem ? ' selected' : '') + (on ? ' equipped' : ''));
-        b.type = 'button';
-        b.dataset.item = id;
-        b.appendChild(iconCanvas(id, 40));
-        if (info.stack) b.appendChild(el('span', 'journal-slot-count', `${this.itemCount(id)}`));
-        b.title = info.name;
-        const select = () => {
-          if (this.selectedItem === id) return;
-          this.selectedItem = id;
-          grid.querySelectorAll('.journal-slot').forEach(sl => sl.classList.remove('selected'));
-          b.classList.add('selected');
-          this.renderItemDetail();
-        };
-        b.addEventListener('click', select);
-        b.addEventListener('focus', select);
-        b.addEventListener('mouseenter', select);
-        // Doble clic (ratón) equipa / quita
-        b.addEventListener('dblclick', () => { if (EQUIP[id]) this.toggleEquip(id); });
-        grid.appendChild(b);
+      for (const pocket of BAG) {
+        const box = el('div', 'gear-pocket');
+        box.appendChild(el('div', 'gear-title', pocket.title));
+        const grid = el('div', 'gear-grid');
+        const ids = pocket.ids.filter(id => this.ownsItem(id));
+        for (const id of ids) grid.appendChild(this.slotButton(id));
+        for (let i = ids.length; i < pocket.cells; i++) grid.appendChild(el('div', 'journal-slot empty'));
+        box.appendChild(grid);
+        bag.appendChild(box);
       }
-      if (!ownedIds.length) grid.appendChild(el('div', 'journal-grid-foot', 'Todavía no encontraste ningún objeto.'));
+      for (const g of this.gearSlots) g.item = undefined;   // redibujar (pudo cambiar el estilo)
+      if (!this.stage && window.GearStage) {
+        this.stage = window.GearStage.create(drawIcon);
+        this.modal.querySelector('#gear-view').appendChild(this.stage.canvas);
+      }
+      this.markSlots();
       this.renderItemDetail();
       this.itemsDirty = false;
     }
 
-    renderItemDetail() {
-      const box = this.modal.querySelector('#journal-item-detail');
-      const id = this.selectedItem;
-      // Si es el mismo objeto equipable, actualizar el botón en el lugar para no perder el foco
-      const curSplash = box.querySelector('.journal-splash');
-      const curBtn = box.querySelector('.journal-equip-btn');
-      if (id && this.ownsItem(id) && curSplash && curSplash.dataset.item === id && EQUIP[id] && curBtn) {
-        const on = this.save.equipped.includes(id);
-        const hadPadFocus = curBtn.classList.contains('pad-focus');
-        curBtn.className = 'journal-equip-btn' + (on ? ' on' : '') + (hadPadFocus ? ' pad-focus' : '');
-        curBtn.textContent = on ? '✓ EQUIPADO' : 'EQUIPAR';
-        curBtn.title = on ? 'Clic para quitar' : 'Clic para equipar';
-        return;
+    // Lo equipado en sus ranuras, la marca "E" en la mochila y el cursor en lo elegido
+    markSlots() {
+      for (const g of this.gearSlots) {
+        const id = this.inSlot(g.slot)[g.i] || (g.slot === 'weapon' ? 'espada' : null);
+        if (g.item !== id) {
+          g.item = id;
+          if (id) this.fillSlot(g.b, id);
+          else { g.b.textContent = ''; delete g.b.dataset.item; delete g.b.dataset.kind; g.b.title = 'Vacío'; g.b.setAttribute('aria-label', 'Ranura vacía'); }
+          g.b.disabled = !id;
+          g.b.classList.toggle('empty', !id);
+        }
       }
-      box.innerHTML = '';
-      this.splashCanvas = null;
-      if (!id || !this.ownsItem(id)) {
-        box.appendChild(el('p', 'journal-detail-desc', 'Las cartas de Angelo dan pistas de dónde buscar.'));
-        return;
-      }
-      const info = ITEMS[id];
-      // Splash art: lo que más se ve
-      const dpr = window.PixelArt && window.PixelArt.enabled ? 1 : Math.min(2, window.devicePixelRatio || 1);
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(430 * dpr); cv.height = Math.round(272 * dpr);
-      cv.className = 'journal-splash';
-      cv.dataset.item = id;
-      paintSplashPixel(cv, id, performance.now() / 1000);
-      box.appendChild(cv);
-      this.splashCanvas = cv;
-      this.startSplashLoop();
-
-      const row = el('div', 'journal-detail-row');
-      const txt = el('div', 'journal-detail-text');
-      const name = el('h3', 'journal-detail-name', info.name);
-      if (info.stack) name.appendChild(el('span', 'journal-detail-count', ` ×${this.itemCount(id)}`));
-      txt.appendChild(name);
-      txt.appendChild(el('p', 'journal-detail-desc', info.desc));
-      row.appendChild(txt);
-      const eq = EQUIP[id];
-      if (eq) {
-        const on = this.save.equipped.includes(id);
-        const side = el('div', 'journal-equip-side');
-        side.appendChild(el('span', 'journal-stat-chip', `${STATS[eq.stat].name} +${Math.round(eq.bonus * 100)}%`));
-        const btn = el('button', 'journal-equip-btn' + (on ? ' on' : ''), on ? '✓ EQUIPADO' : 'EQUIPAR');
-        btn.type = 'button';
-        btn.title = on ? 'Clic para quitar' : 'Clic para equipar';
-        btn.addEventListener('click', () => this.toggleEquip(id));
-        side.appendChild(btn);
-        row.appendChild(side);
-      }
-      box.appendChild(row);
+      this.modal.querySelectorAll('.journal-page[data-page="items"] .journal-slot').forEach(b => {
+        const id = b.dataset.item;
+        b.classList.toggle('selected', !!id && id === this.selectedItem);
+        b.classList.toggle('equipped', !!id && !!b.closest('.gear-bag') && canEquip(id) && this.isEquipped(id));
+      });
     }
 
-    // Anima el splash art mientras el Diario está abierto en OBJETOS (un solo bucle)
-    startSplashLoop() {
-      if (this.splashRaf) return;
-      const step = () => {
-        const cv = this.splashCanvas;
-        if (!cv || !cv.isConnected || !this.isOpen() || this.tab !== 'items') { this.splashRaf = 0; return; }
-        paintSplashPixel(cv, cv.dataset.item, performance.now() / 1000);
-        this.splashRaf = requestAnimationFrame(step);
-      };
-      this.splashRaf = requestAnimationFrame(step);
+    // Ficha del objeto elegido: dibujo, qué es y qué cambia al equiparlo
+    renderItemDetail() {
+      const id = this.selectedItem, info = ITEMS[id];
+      const box = this.modal.querySelector('.gear-info');
+      const btn = this.modal.querySelector('.journal-equip-btn');
+      const on = canEquip(id) && this.isEquipped(id);
+      const now = this.save.equipped;
+      const next = canEquip(id) ? this.nextLoadout(id) : null;
+      const full = canEquip(id) && !next;
+      // Con el objeto (to) y sin él (from)
+      const to = !canEquip(id) || on ? now : next || now.concat(id);
+      const from = on && id !== 'espada' ? next : now;
+
+      box.textContent = '';
+      box.dataset.kind = slotOf(id) || 'thing';
+      const head = el('div', 'gear-head');
+      const art = el('div', 'gear-art');
+      art.appendChild(iconCanvas(id, pixelOn() ? 40 : 60));   // pixel art: el mismo de la mochila, agrandado
+      head.appendChild(art);
+      const txt = el('div', 'gear-head-text');
+      txt.appendChild(el('span', 'gear-kind', info.kind));
+      const name = el('h3', 'gear-name', info.name);
+      if (info.stack) name.appendChild(el('span', 'gear-count', ` ×${this.itemCount(id)}`));
+      txt.appendChild(name);
+      head.appendChild(txt);
+      box.appendChild(head);
+      box.appendChild(el('p', 'gear-desc', info.desc));
+
+      const rows = STAT_ORDER.filter(s => this.statText(s, from) !== this.statText(s, to));
+      if (rows.length) box.appendChild(el('div', 'gear-title', on ? 'TE ESTÁ DANDO' : 'SI LO EQUIPÁS'));
+      for (const s of rows) box.appendChild(this.compareRow(s, from, to));
+      if (full) box.appendChild(el('p', 'gear-warn', 'No hay lugar: quitá un recuerdo primero.'));
+
+      btn.classList.toggle('hidden', !canEquip(id));
+      btn.classList.toggle('on', on);
+      btn.classList.toggle('full', full);
+      btn.textContent = !on ? 'EQUIPAR' : id === 'espada' ? '✓ EN USO' : 'QUITAR';
+
+      if (this.stage) {
+        const e = EQUIP[id];
+        const weapon = slotOf(id) === 'weapon' ? (e ? e.look : null) : this.equippedLook('weapon');
+        const act = !canEquip(id) ? 'lift' : !e ? 'swing' : e.stat === 'move' ? 'run' : e.stat === 'def' ? 'guard' : 'swing';
+        this.stage.show({ item: id, weapon, act, cooldown: this.attackCooldown(to) });
+        if (this.isOpen()) this.startStage();
+      }
+    }
+
+    // Una estadística antes → después, con bloques: verde lo que gana, rojo lo que pierde
+    compareRow(id, from, to) {
+      const N = 12;
+      const level = (list) => Math.round(N * Math.min(1, id === 'def' ? this.blockChance(list) / 0.5 : this.statMult(id, list) / BAR_FULL));
+      const up = this.equipBonus(id, to) > this.equipBonus(id, from);
+      let a = level(from), b = level(to);
+      if (a === b) { if (up) b = Math.min(N, b + 1); else a = Math.min(N, a + 1); }   // que siempre se note
+      const row = el('div', 'gear-stat ' + (up ? 'up' : 'down'));
+      if (window.UIIcons) row.insertAdjacentHTML('beforeend', window.UIIcons.svg(STATS[id].icon, 'gear-stat-icon'));
+      row.appendChild(el('span', 'gear-stat-name', STATS[id].name));
+      const val = el('span', 'gear-stat-value');
+      val.appendChild(el('i', '', this.statText(id, from)));
+      val.appendChild(el('b', '', `${up ? '▲' : '▼'} ${this.statText(id, to)}`));
+      row.appendChild(val);
+      const bar = el('div', 'gear-pips');
+      for (let i = 0; i < N; i++) bar.appendChild(el('i', i < Math.min(a, b) ? 'full' : i < Math.max(a, b) ? 'diff' : ''));
+      row.appendChild(bar);
+      return row;
+    }
+
+    // Ruben probándose lo elegido: se mueve mientras el Diario está abierto en OBJETOS
+    startStage() {
+      this.stage.start(() => this.isOpen() && this.tab === 'items');
     }
 
     // Una fila por estadística: ícono, qué es, valor actual, lo que suman los objetos y una barra
@@ -1285,6 +1306,24 @@
       nav.defaults['journal-modal'] = 'journal-tab-items';
       const origGet = nav.getActiveMenu.bind(nav);
       nav.getActiveMenu = () => (this.isOpen() ? this.modal : origGet());
+      // En OBJETOS: pestañas ↓ lo elegido; mochila → ficha y ← ranuras al llegar al borde de la fila.
+      // (Lo más cercano a la derecha de las armas era la X: se cerraba el Diario sin querer)
+      const origMove = nav.move.bind(nav);
+      const itemsMove = (fo, dir) => {
+        const equip = this.modal.querySelector('.journal-equip-btn');
+        if (fo.classList.contains('journal-tab')) return dir === 'down' ? this.bagButton() : null;
+        if (fo === equip) return dir === 'left' ? this.bagButton() : null;
+        if (!fo.closest('.gear-bag') || (dir !== 'left' && dir !== 'right')) return null;
+        const next = dir === 'right' ? fo.nextElementSibling : fo.previousElementSibling;
+        if (next && next.offsetTop === fo.offsetTop && next.dataset.item) return next;
+        if (dir === 'left') return this.gearSlots[0].b;
+        return equip.classList.contains('hidden') ? fo : equip;
+      };
+      nav.move = (container, dir) => {
+        const fo = nav.focused;
+        const to = container === this.modal && this.tab === 'items' && fo && container.contains(fo) ? itemsMove(fo, dir) : null;
+        if (to) nav.setFocus(to); else origMove(container, dir);
+      };
       const origHandle = nav.handlePad.bind(nav);
       nav.handlePad = (pressed, prev) => {
         const just = (i) => pressed[i] && !prev[i];
@@ -1314,7 +1353,7 @@
           if (just(0) && fo && fo.classList && fo.classList.contains('journal-slot')) {
             const id = fo.dataset.item;
             if (this.selectedItem !== id) fo.click();
-            if (EQUIP[id]) {
+            if (canEquip(id)) {
               const eqBtn = this.modal.querySelector('#journal-item-detail .journal-equip-btn');
               if (eqBtn) nav.setFocus(eqBtn, true);
             }
@@ -1362,7 +1401,7 @@
             const ae = document.activeElement;
             // Confirmación en dos pasos: sobre un objeto equipable de la grilla, pasar el foco a EQUIPAR
             if (ae.classList.contains('journal-slot')) {
-              if (EQUIP[ae.dataset.item]) {
+              if (canEquip(ae.dataset.item)) {
                 if (this.selectedItem !== ae.dataset.item) ae.click();
                 const eqBtn = this.modal.querySelector('#journal-item-detail .journal-equip-btn');
                 if (eqBtn) {
@@ -1378,7 +1417,7 @@
             return;
           }
           // Sin nada enfocado en el modal, Enter mueve el foco al botón EQUIPAR del objeto seleccionado
-          if (e.code === 'Enter' && this.tab === 'items' && EQUIP[this.selectedItem]) {
+          if (e.code === 'Enter' && this.tab === 'items' && canEquip(this.selectedItem)) {
             e.preventDefault();
             const eqBtn = this.modal.querySelector('#journal-item-detail .journal-equip-btn');
             if (eqBtn) {
@@ -1410,7 +1449,7 @@
     const j = game.journal;
     if (!j) return;
     j.save = emptySave();
-    j.selectedItem = 'llave';
+    j.selectedItem = 'espada';
     j.tab = 'items';
     j.counted = new WeakSet();
     j.lastKeys = 0;
