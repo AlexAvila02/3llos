@@ -224,10 +224,9 @@
     state.back = { room: game.world.currentRoomIndex, x: rp.x, y: rp.y };
     state.falls += 1;
     persist();
-    p.vx = 0;
-    p.vy = 0;
     p.invulnerableTimer = Math.max(p.invulnerableTimer || 0, 60);
-    game.loadRoom(target, 70, 24);
+    // Sigue cayendo a la velocidad que traía; derecho, para dar con lo que hay justo debajo
+    game.loadRoom(target, 70, 24, { vx: 0, vy: p.vy, height: null });
     const sm = window.soundManager;
     if (sm && sm.playHit) try { sm.playHit(); } catch (e) { /* */ }
     if (game.triggerScreenShake) game.triggerScreenShake(6, 220);

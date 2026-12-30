@@ -244,28 +244,33 @@ class Game {
     requestAnimationFrame((ts) => this.gameLoop(ts));
   }
 
-  loadRoom(index, spawnX = null, spawnY = null) {
+  // carry: impulso que Ruben trae al cruzar una salida (ver crossExit); sin él aparece quieto
+  loadRoom(index, spawnX = null, spawnY = null, carry = null) {
     const prevIndex = this.world.currentRoomIndex;
     this.runHooks('onBeforeRoomLoad', index, spawnX, spawnY);
-    this.loadRoomCore(index, spawnX, spawnY);
+    this.loadRoomCore(index, spawnX, spawnY, carry);
     this.runHooks('onRoomLoad', this.world.getCurrentRoom(), index, prevIndex, spawnX, spawnY);
   }
 
-  loadRoomCore(index, spawnX, spawnY) {
+  loadRoomCore(index, spawnX, spawnY, carry = null) {
     this.world.currentRoomIndex = index;
     this.visitedRooms.add(index);
     const room = this.world.getCurrentRoom();
+    const fromX = this.player.x, fromY = this.player.y;
 
     if (spawnX !== null && spawnY !== null) {
       this.player.x = spawnX;
       this.player.y = spawnY;
-      this.player.vx = 0;
-      this.player.vy = 0;
+      this.player.vx = carry ? carry.vx : 0;
+      this.player.vy = carry ? carry.vy : 0;
     }
-    // Ruben reaparece donde entró a esta sala
+    // Ruben reaparece donde entró a esta sala (en el lugar seguro, aunque haya entrado saltando)
     this.respawnPoint = { x: this.player.x, y: this.player.y };
+    if (carry && carry.height !== null) this.player.y = this.arrivalY(spawnY, carry.height);
+    // La bufanda cruza con Ruben, flameando como venía
+    if (carry) for (const pt of this.player.capePoints) { pt.x += this.player.x - fromX; pt.y += this.player.y - fromY; }
     // Cámara directo a Ruben (sin barrido desde la sala anterior)
-    this.camLook = this.player.facing * 40;
+    this.camLook = this.player.facing * 40 + this.player.vx * 6;
     this.camera.x = Math.max(0, Math.min(room.width - this.canvas.width, this.player.x + this.camLook - this.canvas.width / 2));
     this.camera.y = Math.max(0, Math.min(room.height - this.canvas.height, this.player.y - this.canvas.height / 2));
     // Transición de iris (estilo cortometraje clásico) al entrar a la sala
@@ -288,6 +293,32 @@ class Game {
     this.zoneTag.textContent = room.name;
     this.retriggerClass(this.zoneTag, 'zone-reveal');
     this.renderMiniMap();
+  }
+
+  // Cruzar una salida conserva el impulso: la velocidad y, por los costados, también la altura
+  // sobre el piso (un salto sigue del otro lado). Hacia arriba no: la llegada tiene su propia
+  // animación (levels-expansion.js). El túnel de las grutas devuelve lejos: Ruben llega quieto.
+  crossExit(exit, sideways) {
+    const p = this.player;
+    const up = exit.hint && exit.hint.dir === 'up';
+    const carry = up || exit.abyssReturn ? null : {
+      vx: p.vx,
+      vy: p.vy,
+      height: sideways ? Math.max(0, exit.y + exit.h - (p.y + p.height)) : null
+    };
+    this.loadRoom(exit.targetRoom, exit.targetX, exit.targetY, carry);
+  }
+
+  // Dónde queda Ruben al entrar a `height` px del piso. Si ahí hay algo sólido, justo debajo
+  arrivalY(spawnY, height) {
+    const p = this.player;
+    const column = this.world.getPlatforms().filter((q) => p.x < q.x + q.w && p.x + p.width > q.x);
+    const floor = Math.min(...column.filter((q) => q.y >= spawnY + p.height).map((q) => q.y));
+    if (floor === Infinity) return spawnY;
+    const lowest = floor - p.height;
+    let y = Math.max(0, lowest - height);
+    for (let hit; y < lowest && (hit = column.find((q) => y < q.y + q.h && y + p.height > q.y));) y = hit.y + hit.h;
+    return Math.min(y, lowest);
   }
 
   // Reinicia una animación CSS quitando y volviendo a poner la clase
@@ -973,7 +1004,8 @@ class Game {
       else if (rightEdge) inside = px >= exit.x && py <= exit.y + exit.h;
       else inside = px >= exit.x && px <= exit.x + exit.w && py >= exit.y && py <= exit.y + exit.h;
       if (inside) {
-        this.loadRoom(exit.targetRoom, exit.targetX, exit.targetY);
+        // (las salidas de arriba también tocan los bordes, pero ocupan todo el ancho)
+        this.crossExit(exit, (leftEdge || rightEdge) && exit.w < room.width / 2);
         return;
       }
     }
