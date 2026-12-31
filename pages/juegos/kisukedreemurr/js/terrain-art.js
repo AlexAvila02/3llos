@@ -757,7 +757,7 @@
   }
 
   function drawPlatform(ctx, p, sx, sy, biomeKey, biome) {
-    if (p.type === 'earth') return;   // pilares de la Tierra: los dibuja js/earth-power.js
+    if (p.type === 'earth' || p.type === 'gate') return;   // los dibujan js/earth-power.js y js/power-paths.js
     const key = biomeKey in EXTRA ? biomeKey : 'pradera';
     biome = biomeOf(key, biome);
     blit(ctx, getCanvas(p, key, biome), sx, sy);
@@ -882,7 +882,7 @@
   function prepare(world) {
     const room = world.getCurrentRoom(), biome = world.getCurrentBiome();
     const key = room.biome in EXTRA ? room.biome : 'pradera';
-    for (const p of room.platforms || []) if (p.type !== 'earth') getCanvas(p, key, biomeOf(key, biome));
+    for (const p of room.platforms || []) if (p.type !== 'earth' && p.type !== 'gate') getCanvas(p, key, biomeOf(key, biome));
     for (const b of room.breakables || []) if (!b.broken) breakableCanvas(b, room.biome, biome);
   }
   window.GameHooks = window.GameHooks || {};

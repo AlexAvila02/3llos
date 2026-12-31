@@ -7,6 +7,7 @@
  *   - Hay que apretar de nuevo en el aire: mantener el primer salto no planea (así el salto
  *     alto de siempre se siente igual).
  *   - Gasta energía elemental despacio (stamina.js lee isGliding()). Sin energía, cae.
+ *   - En una corriente de aire (room.updrafts, js/power-paths.js) la vela sube en vez de bajar.
  *   - Un golpe, el agua, tocar el piso o soltar el botón lo cortan.
  *
  * La maestría se da con `teaches: 'air'` vía window.ElementTeachers (npcs.js). Tarjeta en
@@ -21,9 +22,10 @@
 
   const OUT = '#3a2416';
   const FALL = 1.7;             // velocidad de caída planeando (px por cuadro)
+  const LIFT = 5;               // velocidad de subida en una corriente
   const NAME = 'Tobías, Maestro del Viento';
 
-  const st = { on: false, armed: false, open: 0, t: 0 };
+  const st = { on: false, lifted: false, armed: false, open: 0, t: 0 };
   const readSave = () => Object.assign({ glide: false, boss: false }, window.Progress.read('viento'));
   let learned = !!readSave().glide;
 
@@ -72,9 +74,17 @@
     const p = g.player;
     if (p.isGrounded || !st.armed || !p.isJumpHeld(g.keys, g.controlsManager)) st.armed = false;
     const was = st.on;
-    st.on = st.armed && p.vy > 0 && canGlide(g);
+    const up = st.armed && window.PowerPaths ? window.PowerPaths.updraftAt(p) : null;
+    // Al salir por arriba de una corriente sigue subiendo un poco con la vela abierta
+    if (up) st.lifted = true; else if (p.vy > 0 || !st.armed) st.lifted = false;
+    st.on = st.armed && (p.vy > 0 || st.lifted) && canGlide(g);
     if (!st.on) return;
     if (!was) swoosh();
+    if (up) {
+      p.vy = Math.max(Math.min(p.vy, -LIFT - p.gravity), p.vy - 1.5);
+      p.jumpHolding = false;
+      return;
+    }
     // La vela frena de a poco: se siente el tirón, no un tope seco. player.js suma la gravedad
     // antes de mover, así que se descuenta acá.
     p.vy = Math.min(p.vy, Math.max(FALL - p.gravity, p.vy - 1.2));
@@ -128,7 +138,7 @@
     ctx.restore();
   }
 
-  function stop() { st.on = false; st.armed = false; st.open = 0; }
+  function stop() { st.on = false; st.lifted = false; st.armed = false; st.open = 0; }
 
   function install(game) {
     const H = window.GameHooks;

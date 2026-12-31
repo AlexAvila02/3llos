@@ -31,6 +31,7 @@
     recuerdos: 'ruben_recuerdos_v1',              // memories.js
     cartas: 'ruben_cartas_v1',                    // flashbacks.js: recuerdos de cartas ya vistos
     viento: 'ruben_viento_v1',                    // wind-glide.js (planeo) y boss-terron.js (jefe vencido)
+    caminos: 'ruben_caminos_v1',                  // power-paths.js: compuertas de agua abiertas
     tarjetas: 'ruben_tarjetas_elemento_v1'        // element-card.js
   });
 

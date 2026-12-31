@@ -14,7 +14,8 @@ const CAPE_SCREEN = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
 const WEAPON_LOOKS = {
   espada:   { len: 16.5, arc: 33 },
   cuchillo: { len: 10.5, arc: 26 },
-  baston:   { len: 27,   arc: 48 }
+  baston:   { len: 27,   arc: 48 },
+  espadon:  { len: 21,   arc: 37 }
 };
 // Vestimentas: colores que reemplazan los de la túnica / bufanda (y botas) de Ruben.
 // Para sumar una prenda: agregar su look acá y el objeto en journal.js (EQUIP, slot 'outfit').
@@ -926,6 +927,7 @@ class Player {
     // Arma en la mano: la del equipo del Diario (gear.weapon) o la espada de siempre
     if (gear.weapon === 'cuchillo') this.renderKnife(ctx, hx, hy, swordAng, f, flash, OUT, W);
     else if (gear.weapon === 'baston') this.renderStaff(ctx, hx, hy, swordAng, f, flash, OUT, W);
+    else if (gear.weapon === 'espadon') this.renderKingSword(ctx, hx, hy, swordAng, f, flash, OUT, W);
     else if (gear.weapon !== 'ninguna') {   // 'ninguna' = manos vacías (de chico, en flashbacks.js)
       // Hoja
       ctx.strokeStyle = flash ? W : '#e4e9ee';
@@ -1236,6 +1238,30 @@ class Player {
     ctx.beginPath(); ctx.moveTo(X(1.3, -2.4), Y(1.3, -2.4)); ctx.lineTo(X(1.3, 2.6), Y(1.3, 2.6)); ctx.stroke();
     ctx.strokeStyle = flash ? W : '#c98a3a'; ctx.lineWidth = 1.8;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Espada del Rey (equipo del Diario): hoja ancha de dos filos, guarda dorada y pomo rojo
+  renderKingSword(ctx, hx, hy, ang, f, flash, OUT, W) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const X = (u, v) => hx + f * (c * u - s * v);
+    const Y = (u, v) => hy + s * u + c * v;
+    const L = WEAPON_LOOKS.espadon.len;
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.fillStyle = flash ? W : '#eef2f6';
+    ctx.strokeStyle = OUT; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(X(2, -2.6), Y(2, -2.6)); ctx.lineTo(X(L - 4, -2.6), Y(L - 4, -2.6)); ctx.lineTo(X(L + 1, 0), Y(L + 1, 0));
+    ctx.lineTo(X(L - 4, 2.6), Y(L - 4, 2.6)); ctx.lineTo(X(2, 2.6), Y(2, 2.6)); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    const bar = (u0, v0, u1, v1, w, color) => {
+      ctx.beginPath(); ctx.moveTo(X(u0, v0), Y(u0, v0)); ctx.lineTo(X(u1, v1), Y(u1, v1));
+      ctx.strokeStyle = OUT; ctx.lineWidth = w + 2; ctx.stroke();
+      ctx.strokeStyle = flash ? W : color; ctx.lineWidth = w; ctx.stroke();
+    };
+    bar(2, -5, 2, 5, 2.4, '#e9b04a');
+    bar(-5, 0, -5, 0, 2.6, '#c63d33');
     ctx.restore();
   }
 

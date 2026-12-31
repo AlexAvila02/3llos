@@ -265,11 +265,24 @@
       ruin(200, 370, 120), ruin(380, 290, 110), ruin(560, 210, 130),
       ruin(760, 140, 120),               // almena alta (emblema)
       ruin(875, 385, 60, 20),            // escalón sobre el foso
-      ruin(1100, 350, 150), ruin(1320, 270, 150), ruin(1520, 350, 130)
+      ruin(1100, 350, 150), ruin(1320, 270, 150), ruin(1520, 350, 130),
+      // Armería: cerrada por la compuerta. El muro evita que salga por el costado a la sala 10
+      ruin(1510, 210, 250), { x: 1700, y: 0, w: 60, h: 232, type: 'wall' }
+    ],
+    waterGate: { x: 1560, y: 20, w: 26, h: 190, wheel: { x: 1490, y: 118 } },   // js/power-paths.js
+    springs: [{ x: 1202, y: 424, w: 76 }],
+    props: [{ type: 'stone-basin', x: 1240, y: 460 }],
+    tablets: [
+      {
+        x: 1130, y: 415, style: 'cartel', speaker: 'Cartel de la guardia',
+        text: '«Armería del rey. La reja sube cuando el agua mueve la rueda. El canal se secó: que alguien traiga agua.»'
+      }
     ],
     collectibles: [
       { item: 'emblema', x: 820, y: 104 },
-      { item: 'retrato', x: 1395, y: 234 }
+      { item: 'retrato', x: 1395, y: 234 },
+      { item: 'espadon', x: 1668, y: 174 },
+      { item: 'emblema', x: 1618, y: 174 }
     ],
     exits: [
       { x: 0, y: 340, w: 40, h: 120, targetRoom: 8, targetX: 1520, targetY: 410 },
@@ -505,6 +518,7 @@
     addCollectible(0, { item: 'emblema', x: 1050, y: 234 });  // ruina alta del extremo derecho
     // Cuchillo de Caza (arma equipable: se ve en la mano de Ruben) sobre la ruina del medio
     addCollectible(0, { item: 'cuchillo', x: 810, y: 324 });
+    addCollectible(0, { item: 'emblema', x: 700, y: 74 });    // repisa alta: con un pilar de la Tierra
     addCollectible(2, { item: 'emblema', x: 680, y: 184 });   // a mitad de la subida al molino
     addCollectible(3, { item: 'emblema', x: 340, y: 324 });   // rama baja del bosque
   }

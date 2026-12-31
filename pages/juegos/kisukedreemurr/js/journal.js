@@ -52,6 +52,9 @@
     baston:     { name: 'Bastón del Ermitaño', desc: 'Una vara larga: llega mucho más lejos.', kind: 'Arma' },
     colmillo:   { name: 'Colmillo de Topo', desc: 'Afilado por años de cavar en la oscuridad.', kind: 'Amuleto' },
     caparazon:  { name: 'Caparazón Hueco', desc: 'La coraza vacía de un escarabajo gigante.', kind: 'Amuleto' },
+    // Premios de volver con un poder (js/power-paths.js)
+    espadon:    { name: 'Espada del Rey', desc: 'Dormía en la armería. Pega como ninguna.', kind: 'Arma' },
+    pluma:      { name: 'Pluma de Halcón', desc: 'De un nido en las copas: se corre más liviano.', kind: 'Amuleto' },
     // Torre del Este (js/levels-torre.js)
     catalejo:   { name: 'Catalejo de Angelo', desc: 'Con él, Angelo vio el humo de las canteras.', kind: 'Recuerdo' },
     // Canteras del Este (js/levels-canteras.js)
@@ -64,9 +67,9 @@
   };
   // Mochila: un bolsillo por tipo. cells = casillas que se ven (las vacías no dicen cuánto falta)
   const BAG = [
-    { title: 'ARMAS', cells: 5, ids: ['espada', 'cuchillo', 'baston'] },
+    { title: 'ARMAS', cells: 5, ids: ['espada', 'cuchillo', 'baston', 'espadon'] },
     { title: 'POCIONES', cells: 5, ids: ['cura', 'fuerte', 'energia'] },
-    { title: 'RECUERDOS Y AMULETOS', cells: 10, ids: ['brujula', 'campanilla', 'retrato', 'catalejo', 'colmillo', 'caparazon', 'cuarzo', 'farol', 'sello'] },
+    { title: 'RECUERDOS Y AMULETOS', cells: 10, ids: ['brujula', 'campanilla', 'retrato', 'catalejo', 'colmillo', 'caparazon', 'cuarzo', 'farol', 'sello', 'pluma'] },
     { title: 'OBJETOS', cells: 5, ids: ['llave', 'emblema', 'panuelo', 'mapa'] }
   ];
   const ITEM_ORDER = BAG.flatMap(b => b.ids);
@@ -88,16 +91,17 @@
   const BAR_FULL = 1.8;              // la barra llena es 180% (Ruben sin objetos: 100%)
   const STAT_ORDER = ['dmg', 'atk', 'def', 'move', 'rng'];
   // Mejoras por emblemas: at = cuántos hacen falta. hp = vida máxima (un golpe quita 4),
-  // energy = energía elemental (fracción de la inicial), charm = ranuras de recuerdo
+  // energy = energía elemental (fracción de la inicial), dmg = daño (fracción), charm = ranuras de recuerdo
   const RANKS = [
     { at: 4,  hp: 4,         icon: 'heart',  text: 'Vida +4' },
     { at: 8,  energy: 0.25,  icon: 'orb',    text: 'Energía +25%' },
     { at: 12, charm: 1,      icon: 'shield', text: 'Tercer recuerdo' },
     { at: 16, hp: 4,         icon: 'heart',  text: 'Vida +4' },
     { at: 20, energy: 0.25,  icon: 'orb',    text: 'Energía +25%' },
-    { at: 24, hp: 8,         icon: 'heart',  text: 'Vida +8' }
+    { at: 24, hp: 8,         icon: 'heart',  text: 'Vida +8' },
+    { at: 28, dmg: 0.2,      icon: 'blade',  text: 'Daño +20%' }
   ];
-  // Suma de una mejora ('hp' | 'energy' | 'charm') con esa cantidad de emblemas
+  // Suma de una mejora ('hp' | 'energy' | 'charm' | 'dmg') con esa cantidad de emblemas
   const rankSum = (key, emblems) => RANKS.reduce((n, r) => n + (emblems >= r.at && r[key] || 0), 0);
   const countEmblems = (collected) => Object.values(collected).filter(v => v === 'emblema').length;
   // Ranuras de equipo: cuántos objetos de cada tipo a la vez (sin contar mejoras: ver slotMax)
@@ -110,6 +114,8 @@
   const EQUIP = {
     cuchillo:   { slot: 'weapon', stat: 'atk',  bonus: 0.25, look: 'cuchillo' },
     baston:     { slot: 'weapon', stat: 'rng',  bonus: 0.5,  look: 'baston' },
+    espadon:    { slot: 'weapon', stat: 'dmg',  bonus: 0.35, look: 'espadon' },
+    pluma:      { slot: 'charm',  stat: 'move', bonus: 0.2 },
     colmillo:   { slot: 'charm',  stat: 'dmg',  bonus: 0.2 },
     caparazon:  { slot: 'charm',  stat: 'def',  bonus: 0.15 },
     brujula:    { slot: 'charm',  stat: 'move', bonus: 0.12 },
@@ -356,6 +362,28 @@
       c.beginPath(); c.arc(0, -14, 4.4, 0, Math.PI * 2); fs(c, '#6fc49a');
       c.save(); c.fillStyle = 'rgba(255,255,255,0.85)';
       c.beginPath(); c.arc(-1.4, -15.4, 1.4, 0, Math.PI * 2); c.fill(); c.restore();
+    },
+    espadon(c) {
+      // Espada ancha en diagonal: hoja con canal, guarda dorada y pomo rojo
+      sparkle(c, -9, -12, 2.8); sparkle(c, 12, 3, 2.2);
+      c.rotate(Math.PI / 4);
+      c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-4, 4); c.lineTo(-4, -12); c.lineTo(0, -18); c.lineTo(4, -12); c.lineTo(4, 4); c.closePath(); fs(c, '#e8edf2');
+      c.save(); c.strokeStyle = '#9aa8b4'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, -12); c.lineTo(0, 3); c.stroke(); c.restore();
+      c.beginPath(); c.roundRect(-9, 3.5, 18, 4.5, 2); fs(c, '#e9b04a');
+      c.beginPath(); c.roundRect(-2, 8, 4, 6, 1); fs(c, '#7a4a2b');
+      c.beginPath(); c.arc(0, 16, 3, 0, Math.PI * 2); fs(c, '#c63d33');
+    },
+    pluma(c) {
+      // Pluma de halcón: vano claro con franjas y el cañón
+      sparkle(c, 11, -10, 2.4);
+      c.rotate(0.6);
+      c.beginPath(); c.moveTo(0, -16); c.quadraticCurveTo(9, -8, 6, 5); c.lineTo(0, 10); c.lineTo(-6, 5); c.quadraticCurveTo(-9, -8, 0, -16); c.closePath(); fs(c, '#e6cfa2');
+      c.save(); c.strokeStyle = '#8a5a32'; c.lineWidth = 2.6;
+      for (const y of [-7, -1, 5]) { c.beginPath(); c.moveTo(-5, y + 1); c.lineTo(0, y - 2); c.lineTo(5, y + 1); c.stroke(); }
+      c.restore();
+      c.beginPath(); c.moveTo(0, -12); c.lineTo(0, 16); c.stroke();
     },
     colmillo(c) {
       sparkle(c, 10, -10, 2.6);
@@ -666,7 +694,9 @@
       return sum;
     }
     // Multiplicador de daño, velocidad de ataque o de movimiento (1 = sin mejoras)
-    statMult(id, list) { return 1 + this.equipBonus(id, list); }
+    statMult(id, list) { return this.ownMult(id) + this.equipBonus(id, list); }
+    // Lo de Ruben solo: 1, más el daño que dan los emblemas
+    ownMult(id) { return 1 + (id === 'dmg' ? rankSum('dmg', this.emblemCount()) : 0); }
     blockChance(list) { return Math.min(0.5, this.equipBonus('def', list)); }
     // Objeto equipado en una ranura que tiene look (arma / vestimenta), o null
     equippedLook(slot) {
@@ -1308,7 +1338,7 @@
       row.appendChild(txt);
       if (bonus > 0) row.appendChild(el('span', 'stat-bonus', `+${Math.round(bonus * 100)}%`));
       row.appendChild(el('span', 'stat-value', this.statText(id)));
-      const own = id === 'def' ? 0 : 1 / BAR_FULL;
+      const own = id === 'def' ? 0 : this.ownMult(id) / BAR_FULL;
       const extra = id === 'def' ? this.blockChance() / 0.5 : bonus / BAR_FULL;
       const bar = el('div', 'stat-bar');
       const a = el('i', 'stat-bar-own'), b = el('i', 'stat-bar-extra');

@@ -138,7 +138,9 @@ class World {
         { x: 260, y: 370, w: 140, h: 22, type: 'ruins' },
         { x: 480, y: 290, w: 150, h: 22, type: 'ruins' },
         { x: 720, y: 350, w: 180, h: 22, type: 'ruins' },
-        { x: 970, y: 270, w: 160, h: 22, type: 'ruins' }
+        { x: 970, y: 270, w: 160, h: 22, type: 'ruins' },
+        // Repisa alta (emblema): a más de un salto; se llega con un pilar de la Tierra
+        { x: 650, y: 110, w: 100, h: 22, type: 'ruins' }
       ],
       tablets: [
         {
@@ -272,16 +274,27 @@ class World {
       height: 540,
       platforms: [
         { x: 0, y: 460, w: 1280, h: 80, type: 'ground' },
-        { x: 0, y: 0, w: 1280, h: 20, type: 'ceiling' },
+        // Hueco entre las copas (x 1050-1170): por la corriente de aire se sube a la sala 32
+        { x: 0, y: 0, w: 1050, h: 20, type: 'ceiling' },
+        { x: 1170, y: 0, w: 110, h: 20, type: 'ceiling' },
         // Sin pared a la izquierda: el sendero sigue abierto de vuelta al Portón Norte
         { x: 1250, y: 0, w: 30, h: 540, type: 'wall' },
         { x: 260, y: 360, w: 160, h: 22, type: 'ruins' },
         { x: 520, y: 280, w: 220, h: 24, type: 'ruins' },
         { x: 840, y: 350, w: 180, h: 22, type: 'ruins' }
       ],
+      updrafts: [{ x: 1050, y: -60, w: 120, h: 520 }],   // js/power-paths.js
+      tablets: [
+        {
+          x: 960, y: 415, style: 'cartel', speaker: 'Cartel del camino',
+          text: '«Acá el aire sube como por una chimenea. Con una vela abierta, cualquiera llegaría a las copas.»'
+        }
+      ],
       exits: [
         // Pegada al borde: se sale caminando (o saltando) hacia la izquierda, como en las demás salas
-        { x: 0, y: 340, w: 40, h: 120, targetRoom: 1, targetX: 1120, targetY: 410 }
+        { x: 0, y: 340, w: 40, h: 120, targetRoom: 1, targetX: 1120, targetY: 410 },
+        { x: 0, y: -400, w: 1280, h: 390, targetRoom: 32, targetX: 145, targetY: 410,
+          hint: { dir: 'up', x: 1050, w: 120 } }
       ],
       spawnEnemies: () => [
         new CrawlerEnemy(380, 436, 130),
