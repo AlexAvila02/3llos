@@ -26,7 +26,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, wasp, scorpion, shield, frog, armor } = window.RoomKit;
 
   // ==========================================================
   // SALA 4: Claro de las Luciérnagas (bosque)
@@ -114,6 +114,7 @@
     spawnEnemies: () => [
       crawler(300, 460, 150),
       new FlyingShadeEnemy(560, 200),
+      frog(620, 460),
       scorpion(1150, 460, 120),
       new FlyingShadeEnemy(1220, 250)
     ],
@@ -156,7 +157,7 @@
       { x: 1560, y: 340, w: 40, h: 120, targetRoom: 28, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
-      crawler(560, 460, 90),
+      shield(560, 460, 90),
       new FlyingShadeEnemy(640, 210),
       crawler(1040, 300, 50),
       scorpion(1250, 460, 160),
@@ -290,9 +291,9 @@
       { x: 1720, y: 340, w: 40, h: 120, targetRoom: 10, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
-      crawler(330, 460, 140),
+      armor(400, 460, 120),
       new FlyingShadeEnemy(480, 200),
-      crawler(640, 460, 110),
+      shield(660, 460, 100),
       wasp(900, 260),
       scorpion(1160, 460, 150),
       new FlyingShadeEnemy(1450, 190),
@@ -337,7 +338,7 @@
       crawler(400, 460, 160),
       new FlyingShadeEnemy(600, 220),
       new FlyingShadeEnemy(900, 200),
-      crawler(960, 460, 160),
+      armor(960, 460, 140),
       wasp(1200, 250)
     ],
     spawnDebris: () => [stone(180, 460), stone(1300, 460)]

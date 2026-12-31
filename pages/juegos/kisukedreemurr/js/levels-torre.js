@@ -22,7 +22,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion, armor } = window.RoomKit;
 
   // ==========================================================
   // SALA 16: Galería de los Estandartes (castillo)
@@ -59,7 +59,7 @@
       { x: 1880, y: 340, w: 40, h: 120, targetRoom: 17, targetX: 60, targetY: 410 }
     ],
     spawnEnemies: () => [
-      crawler(300, 460, 120),
+      armor(340, 460, 110),
       shade(520, 220),
       crawler(930, 460, 100),
       crawler(1160, 260, 45),
@@ -148,7 +148,7 @@
       crawler(620, 460, 150),
       shade(360, 260),
       wasp(800, 170),
-      crawler(1000, 460, 110),
+      armor(980, 460, 110),
       crawler(720, 230, 40)
     ],
     spawnDebris: () => [stone(300, 460), stone(1150, 460)]
@@ -186,7 +186,7 @@
       shade(450, 220),
       crawler(720, 460, 140),
       wasp(900, 250),
-      crawler(1200, 460, 100),
+      armor(1170, 460, 90),
       shade(1250, 200)
     ],
     spawnDebris: () => [stone(250, 460), stone(1050, 460)]

@@ -20,7 +20,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion, shield } = window.RoomKit;
 
   // ==========================================================
   // SALA 20: Adarve del Este (castillo) — hueco del suelo (x 1470-1570) junto a la pared
@@ -61,7 +61,7 @@
       shade(360, 220),
       crawler(560, 460, 140),
       wasp(980, 240),
-      crawler(1120, 460, 120),
+      shield(1120, 460, 110),
       shade(1320, 200)
     ],
     spawnDebris: () => [stone(300, 460), stone(1000, 460)]

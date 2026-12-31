@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  const { addRoom: R, ceiling, ruin, branch, crawler, scorpion, shade, stone } = window.RoomKit;
+  const { addRoom: R, ceiling, ruin, branch, crawler, scorpion, shade, stone, frog } = window.RoomKit;
 
   const W = 1120, H = 1620, FLOOR = 1540;
 
@@ -128,7 +128,7 @@
     ],
     spawnEnemies: () => [
       shade(700, 640),
-      crawler(940, 1000, 90),
+      frog(980, 1000),
       shade(220, 1090),
       scorpion(800, FLOOR, 150)
     ],

@@ -1160,8 +1160,9 @@ class Game {
     const PA = window.PixelArt;
     if (!PA || !PA.enabled) { e.render(ctx, cam); return; }
     const dx = PA.snap(e.x) - e.x, dy = PA.snap(e.y) - e.y;
-    // Margen alrededor del cuerpo: espada y estela de Ruben, cola del alacrán, alas, antenas
-    const m = (e.real || e).trailN > 0 ? 90 : e === this.player || e.anim || e.isThrown ? 60 : (e.width < 28 && !e.maxHp ? 15 : 42);
+    // Margen alrededor del cuerpo: espada y estela de Ruben, cola del alacrán, alas, antenas (drawMargin: el que pida más)
+    const own = e.real || e;
+    const m = own.drawMargin ? own.drawMargin : own.trailN > 0 ? 90 : e === this.player || e.anim || e.isThrown ? 60 : (e.width < 28 && !e.maxHp ? 15 : 42);
     const fall = e.dead && e.anim ? e.anim.deathY || 0 : 0; // la derrota lo saca volando de su lugar
     PA.sprite(ctx, e.x + dx - cam.x - m, e.y + dy - cam.y - m + fall, e.width + m * 2, e.height + m * 2, (c) => {
       c.save();

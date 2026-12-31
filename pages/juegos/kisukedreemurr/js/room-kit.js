@@ -6,7 +6,7 @@
  *   addRoom({ id: 26, platforms: [ground(0, 960), wall(0)], spawnEnemies: () => [crawler(400, 460, 80)] });
  *
  * El suelo está en y = 460 y el techo en y = 0. `top` = altura de la superficie donde se apoya.
- * Las clases de enemigos se buscan recién al crear cada uno (enemies.js, enemies-plus.js).
+ * Las clases de enemigos se buscan recién al crear cada uno (enemies.js, enemies-plus.js, enemies-wit.js).
  */
 (function () {
   'use strict';
@@ -34,6 +34,10 @@
     scorpion: (x, top, patrol) => new ScorpionEnemy(x, top - 22, patrol),
     shade: (x, y) => new FlyingShadeEnemy(x, y),
     wasp: (x, y) => new WaspEnemy(x, y),
+    // Piden ingenio (enemies-wit.js): escarabajo con escudo, sapo que escupe, armadura que se rearma
+    shield: (x, top, patrol) => new ShieldEnemy(x, top - 24, patrol),
+    frog: (x, top) => new FrogEnemy(x, top - 26),
+    armor: (x, top, patrol) => new ArmorEnemy(x, top - 46, patrol),
     stone: (x, top) => new ThrowableDebris(x, top - 18)
   });
 })();

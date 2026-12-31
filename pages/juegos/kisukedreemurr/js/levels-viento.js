@@ -23,7 +23,7 @@
 (function () {
   'use strict';
 
-  const { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone } = window.RoomKit;
+  const { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone, shield, frog } = window.RoomKit;
   const left = (targetRoom, targetX, targetY = 410) => ({ x: 0, y: 340, w: 40, h: 120, targetRoom, targetX, targetY });
   const right = (width, targetRoom, targetX = 60, targetY = 410) => ({ x: width - 40, y: 340, w: 40, h: 120, targetRoom, targetX, targetY });
 
@@ -60,7 +60,7 @@
     exits: [
       { x: 0, y: 340, w: 40, h: 120, targetRoom: 12, targetX: 2716, targetY: 350 }
     ],
-    spawnEnemies: () => [crawler(900, 460, 90), shade(620, 240), wasp(1260, 230), crawler(1560, 460, 90)],
+    spawnEnemies: () => [crawler(900, 460, 90), shade(620, 240), wasp(1260, 230), frog(1600, 460)],
     spawnDebris: () => [stone(330, 460), stone(1480, 460)]
   });
 
@@ -88,7 +88,7 @@
       }
     ],
     exits: [left(28, 1840), { x: 1640, y: 280, w: 40, h: 120, targetRoom: 7, targetX: 60, targetY: 410 }],
-    spawnEnemies: () => [scorpion(380, 460, 90), crawler(570, 260, 40), crawler(700, 460, 90), scorpion(940, 460, 90)],
+    spawnEnemies: () => [scorpion(380, 460, 90), crawler(570, 260, 40), frog(680, 460), scorpion(940, 460, 90)],
     spawnDebris: () => [stone(230, 460), stone(1070, 460)]
   });
 
@@ -131,7 +131,7 @@
     tablets: [],
     collectibles: [{ item: 'emblema', x: 1270, y: 134 }],
     exits: [left(30, 1370)],
-    spawnEnemies: () => [crawler(520, 460, 110), wasp(900, 250), crawler(1080, 460, 100), wasp(1430, 260)],
+    spawnEnemies: () => [crawler(520, 460, 110), wasp(900, 250), shield(1080, 460, 100), wasp(1430, 260)],
     spawnDebris: () => [stone(340, 460), stone(1300, 460)]
   });
 

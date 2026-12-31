@@ -297,7 +297,7 @@ class World {
           hint: { dir: 'up', x: 1050, w: 120 } }
       ],
       spawnEnemies: () => [
-        new CrawlerEnemy(380, 436, 130),
+        new ShieldEnemy(440, 436, 110),
         new FlyingShadeEnemy(880, 230)
       ],
       spawnDebris: () => [

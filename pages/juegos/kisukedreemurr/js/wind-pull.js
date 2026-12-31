@@ -580,7 +580,7 @@
       for (const e of guest ? [] : g.enemies) {
         if (!e || !e.alive || e.heavy || isCaught(e)) continue;   // heavy: los jefes calculan su propio viento
         const u = bandU(p, e.x + e.width / 2, e.y + e.height / 2);
-        if (u < 0) continue;
+        if (u < 0 || (e.onWind && e.onWind(self))) continue;   // onWind → true: resistió (enemies-wit.js)
         // Jalar: atrapa a los insectos · Soplar: los empuja lejos
         if (state.mode === 'push') pushStep(e, self, u); else capture(e, self);
       }
@@ -615,8 +615,9 @@
       for (const e of g.enemies) {
         if (!e || !e.alive || e.heavy || isCaught(e)) continue;
         const hit = forceFrom(src, e.x + e.width / 2, e.y + e.height / 2, 0);
-        if (hit.f <= 0) continue;
-        if (src.mode === 'push') pushStep(e, src, hit.u);
+        const u = hit.u;
+        if (hit.f <= 0 || (e.onWind && e.onWind(src))) continue;
+        if (src.mode === 'push') pushStep(e, src, u);
         else {
           capture(e, src);
           if (!remoteHolders.includes(src)) remoteHolders.push(src);
