@@ -947,6 +947,12 @@ class Game {
       this.hpText = this.healthBar.querySelector('.hp-text');
       this.lastHp = hp;
     }
+    // La barra se alarga con la vida máxima (emblemas) y conserva una marca cada 4 puntos
+    if (maxHp !== this.lastMaxHp) {
+      this.lastMaxHp = maxHp;
+      this.healthBar.style.setProperty('--hp-w', 190 + (maxHp - 20) * 5 + 'px');
+      this.healthBar.style.setProperty('--hp-tick', 400 / maxHp + '%');
+    }
     const pct = (hp / maxHp) * 100 + '%';
     this.hpFill.style.width = pct;
     this.hpGhost.style.width = pct;

@@ -130,9 +130,10 @@
 .gear-view { border: 3px solid #120a07; box-shadow: 0 0 0 2px #b97f48; line-height: 0; margin: 2px; }
 .gear-stage { width: 100%; aspect-ratio: 104 / 98; display: block; }
 .gear-slots { display: flex; justify-content: space-between; }
-.gear-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; }
-.gear-slot .journal-slot { width: 48px; height: 48px; }
-.gear-slot-label { font-size: 10px; font-weight: 700; letter-spacing: 0.2px; line-height: 12px; color: #bfa07d; }
+.gear-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; }
+.gear-slot .journal-slot { width: 46px; height: 46px; }
+.journal-slot.locked .journal-icon { opacity: 0.3; }
+.gear-slot-label { font-size: 10px; font-weight: 700; letter-spacing: 0.2px; line-height: 12px; white-space: nowrap; color: #bfa07d; }
 
 .gear-bag { flex: 0 0 254px; display: flex; flex-direction: column; justify-content: space-between; }
 /* El título va pegado a sus casillas */
@@ -179,6 +180,10 @@
 .gear-stat-value i { font-style: normal; font-size: 12px; color: #a98c6a; }
 .gear-stat.up b { color: #8fd08a; }
 .gear-stat.down b { color: #ff7a5c; }
+/* Mejoras por emblemas: ganada (verde), la próxima (amarilla) y las que siguen (apagadas) */
+.gear-rank b { line-height: 16px; }
+.gear-rank.next b { color: #ffd34d; }
+.gear-rank.later { opacity: 0.5; }
 .gear-pips { grid-column: 1 / -1; display: flex; gap: 2px; }
 .gear-pips i { flex: 1; height: 8px; background: #120a07; }
 .gear-pips .full { background: #e8c88e; }

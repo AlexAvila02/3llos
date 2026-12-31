@@ -1237,7 +1237,7 @@ body {
 }
 .hp-track {
   position: relative;
-  width: 190px;
+  width: var(--hp-w, 190px);   /* crece con los emblemas (updateHUD en main.js) */
   height: 18px;
   background: rgba(42, 26, 16, 0.8);
   border: 2px solid #3a2416;
@@ -1264,7 +1264,7 @@ body {
 .hp-ticks {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 2px), rgba(58, 36, 22, 0.55) calc(20% - 2px), rgba(58, 36, 22, 0.55) 20%);
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(var(--hp-tick, 20%) - 2px), rgba(58, 36, 22, 0.55) calc(var(--hp-tick, 20%) - 2px), rgba(58, 36, 22, 0.55) var(--hp-tick, 20%));
   pointer-events: none;
 }
 .hp-text {
@@ -1332,7 +1332,7 @@ body {
   position: absolute;
   left: -8px;
   top: 50%;
-  width: 206px;            /* ancho de .hp-track (190px) + aura */
+  width: calc(var(--hp-w, 190px) + 16px);   /* ancho de .hp-track + aura */
   height: 29px;
   transform: translateY(-50%);
   border-radius: 16px;

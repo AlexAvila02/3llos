@@ -12,9 +12,11 @@
  *   bloquear un golpe), velocidad y alcance. A la izquierda se equipa, a la derecha se ve el resultado.
  *     · SOLO suben EQUIPANDO objetos del diario (los maestros ya no entrenan estadísticas).
  *     · Ranuras por tipo (EQUIP[id].slot): 'weapon' (1 arma), 'outfit' (1 vestimenta),
- *       'charm' (hasta SLOT_MAX.charm recuerdos).
+ *       'charm' (SLOT_MAX.charm recuerdos, y uno más con 12 emblemas: slotMax).
  *     · Armas y vestimentas se VEN en Ruben: applyPassives escribe player.gear y player.js
  *       las dibuja (WEAPON_LOOKS / OUTFIT_LOOKS).
+ * - EMBLEMAS DEL REINO: cada 4, una mejora que queda para siempre (RANKS). No se guardan aparte:
+ *   salen de contar los emblemas juntados, así las partidas viejas también las tienen.
  * - Progreso guardado en Progress 'diario' (js/progress.js).
  *
  * Abrir / cerrar: I o Tab (si no están asignadas a otra acción) · botón del HUD ·
@@ -85,7 +87,20 @@
   };
   const BAR_FULL = 1.8;              // la barra llena es 180% (Ruben sin objetos: 100%)
   const STAT_ORDER = ['dmg', 'atk', 'def', 'move', 'rng'];
-  // Ranuras de equipo: cuántos objetos de cada tipo a la vez
+  // Mejoras por emblemas: at = cuántos hacen falta. hp = vida máxima (un golpe quita 4),
+  // energy = energía elemental (fracción de la inicial), charm = ranuras de recuerdo
+  const RANKS = [
+    { at: 4,  hp: 4,         icon: 'heart',  text: 'Vida +4' },
+    { at: 8,  energy: 0.25,  icon: 'orb',    text: 'Energía +25%' },
+    { at: 12, charm: 1,      icon: 'shield', text: 'Tercer recuerdo' },
+    { at: 16, hp: 4,         icon: 'heart',  text: 'Vida +4' },
+    { at: 20, energy: 0.25,  icon: 'orb',    text: 'Energía +25%' },
+    { at: 24, hp: 8,         icon: 'heart',  text: 'Vida +8' }
+  ];
+  // Suma de una mejora ('hp' | 'energy' | 'charm') con esa cantidad de emblemas
+  const rankSum = (key, emblems) => RANKS.reduce((n, r) => n + (emblems >= r.at && r[key] || 0), 0);
+  const countEmblems = (collected) => Object.values(collected).filter(v => v === 'emblema').length;
+  // Ranuras de equipo: cuántos objetos de cada tipo a la vez (sin contar mejoras: ver slotMax)
   const SLOT_MAX = { weapon: 1, outfit: 1, charm: 2 };
   const SLOT_NAMES = { weapon: 'ARMA', outfit: 'VESTIMENTA', charm: 'RECUERDOS' };
   const SLOT_ORDER = ['weapon', 'outfit', 'charm'];
@@ -566,6 +581,7 @@
       this.hookMenuNav();
       this.setupKeys();
       this.applyPassives();
+      p.hp = p.maxHp;
       this.refreshHud();
     }
 
@@ -585,7 +601,7 @@
           const e = EQUIP[id];
           if (!e || s.equipped.includes(id)) continue;
           count[e.slot] = (count[e.slot] || 0) + 1;
-          if (count[e.slot] <= SLOT_MAX[e.slot]) s.equipped.push(id);
+          if (count[e.slot] <= this.slotMax(e.slot, s.collected)) s.equipped.push(id);
         }
         return s;
       } catch (e) {
@@ -603,7 +619,15 @@
 
     // ---------------- Cuentas ----------------
     emblemCount() {
-      return Object.values(this.save.collected).filter(v => v === 'emblema').length;
+      return countEmblems(this.save.collected);
+    }
+    // La próxima mejora por emblemas, o null si ya están todas
+    nextRank() {
+      const n = this.emblemCount();
+      return RANKS.find(r => n < r.at) || null;
+    }
+    slotMax(slot, collected = this.save.collected) {
+      return SLOT_MAX[slot] + (slot === 'charm' ? rankSum('charm', countEmblems(collected)) : 0);
     }
     ownsItem(id) {
       if (id === 'espada') return true;
@@ -656,7 +680,9 @@
 
     applyPassives() {
       const p = this.game.player, b = this.base;
-      p.maxHp = b.maxHp;
+      const emblems = this.emblemCount();
+      p.maxHp = b.maxHp + rankSum('hp', emblems);
+      if (window.Stamina) window.Stamina.setBonus(rankSum('energy', emblems));
       p.hp = Math.min(p.hp, p.maxHp);
       const boost = window.Potions ? window.Potions.boost() : { atk: 1, move: 1 };   // energizante
       p.speed = b.speed * this.statMult('move') * boost.move;
@@ -692,17 +718,17 @@
       if (potion(id)) return now;
       if (id === 'espada') return now.filter(o => EQUIP[o].slot !== 'weapon');
       if (now.includes(id)) return now.filter(o => o !== id);
-      if (SLOT_MAX[slot] === 1) return now.filter(o => EQUIP[o].slot !== slot).concat(id);
-      return this.inSlot(slot).length < SLOT_MAX[slot] ? now.concat(id) : null;
+      if (this.slotMax(slot) === 1) return now.filter(o => EQUIP[o].slot !== slot).concat(id);
+      return this.inSlot(slot).length < this.slotMax(slot) ? now.concat(id) : null;
     }
     // Equipa / quita un objeto del diario. Arma y vestimenta: una sola (la nueva reemplaza
-    // a la anterior). Recuerdos: hasta SLOT_MAX.charm.
+    // a la anterior). Recuerdos: hasta slotMax('charm').
     toggleEquip(id) {
       if (!canEquip(id) || !this.ownsItem(id)) return false;
       if ((id === 'espada' || potion(id)) && this.isEquipped(id)) return false;
       const next = this.nextLoadout(id);
       if (!next) {
-        this.game.showNotification(`Ya tenés ${SLOT_MAX[slotOf(id)]} recuerdos equipados: quitá uno primero`);
+        this.game.showNotification(`Ya tenés ${this.slotMax(slotOf(id))} recuerdos equipados: quitá uno primero`);
         return false;
       }
       if (potion(id)) {
@@ -785,6 +811,7 @@
     }
 
     collect(roomId, index, c) {
+      const next = this.nextRank();
       c.collected = true;
       this.save.collected[`${roomId}:${index}`] = c.item;
       this.persist();
@@ -794,14 +821,32 @@
       window.particleSystem.createShockwave(c.x, c.y, 34, '#ffe9a8', 3);
       const sm = window.soundManager;
       if (c.item === 'emblema') {
-        if (sm && sm.playPickup) sm.playPickup();
-        this.game.showNotification(`Emblema del Reino · ${this.emblemCount()}/${this.worldCount('emblema')}`);
+        const n = this.emblemCount();
+        if (next && n >= next.at) this.rankUp(next, c);
+        else {
+          if (sm && sm.playPickup) sm.playPickup();
+          const left = next ? next.at - n : 0;
+          this.game.showNotification(`Emblema del Reino · ${n}/${this.worldCount('emblema')}` +
+            (left ? ` · ${left === 1 ? 'falta 1' : 'faltan ' + left} para mejorar` : ''));
+        }
       } else {
         if (sm && sm.playUnlockAbility) sm.playUnlockAbility();
         const verb = EQUIP[c.item] ? 'equipalo' : 'miralo';
         this.game.showNotification(`Encontraste: ${info.name} · ${verb} en el Diario (${this.openKeyLabel()} / Select)`);
       }
       this.selectedItem = c.item;
+    }
+
+    // Se completó un grupo de emblemas: la mejora vale desde ya y Ruben queda con la vida llena
+    rankUp(rank, at) {
+      const p = this.game.player, ps = window.particleSystem, sm = window.soundManager;
+      this.applyPassives();
+      p.hp = p.maxHp;
+      this.game.updateHUD();
+      if (sm && sm.playUnlockAbility) sm.playUnlockAbility();
+      ps.createShockwave(at.x, at.y, 78, '#ffd34d', 4);
+      ps.createDoubleJumpSparks(p.x + p.width / 2, p.y + p.height / 2);
+      this.game.showNotification(`¡${rank.at} emblemas! ${rank.text}`);
     }
 
     // ---------------- Dibujo en el mundo ----------------
@@ -949,11 +994,13 @@
       const places = SLOT_ORDER.filter(slot => Object.keys(EQUIP).some(id => EQUIP[id].slot === slot));
       if (window.Potions) places.push('potion');
       for (const slot of places) {
-        for (let i = 0; i < (SLOT_MAX[slot] || 1); i++) {
+        const n = slot === 'charm' ? SLOT_MAX.charm + rankSum('charm', Infinity) : SLOT_MAX[slot] || 1;
+        for (let i = 0; i < n; i++) {
           const cell = el('div', 'gear-slot');
           const b = this.slotButton(null);
           cell.appendChild(b);
-          cell.appendChild(el('span', 'gear-slot-label', SLOT_LABEL[slot]));
+          // Varias ranuras iguales: un solo nombre, debajo de la del medio
+          cell.appendChild(el('span', 'gear-slot-label', n === 1 ? SLOT_LABEL[slot] : i === n >> 1 ? SLOT_NAMES[slot] : '\u00a0'));
           slotsBox.appendChild(cell);
           this.gearSlots.push({ slot, i, b });
         }
@@ -1069,7 +1116,7 @@
     refreshHeader() {
       if (!this.modal) return;
       this.modal.querySelector('#journal-subtitle').textContent =
-        `EMBLEMAS ${this.emblemCount()}/${this.worldCount('emblema')} · VALOR ${this.save.valor}`;
+        `EMBLEMAS ${this.emblemCount()}/${this.worldCount('emblema')}` + (this.nextRank() ? ` · PRÓXIMA MEJORA: ${this.nextRank().at}` : '') + ` · VALOR ${this.save.valor}`;
       const fk = this.modal.querySelector('#journal-footer-key');
       if (fk) fk.textContent = this.openKeyLabel();
     }
@@ -1106,6 +1153,7 @@
     // Lo equipado en sus ranuras, la marca "E" en la mochila y el cursor en lo elegido
     markSlots() {
       for (const g of this.gearSlots) {
+        if (g.slot === 'charm' && g.i >= this.slotMax('charm')) { this.lockSlot(g); continue; }
         const id = g.slot === 'potion' ? window.Potions.selected : this.inSlot(g.slot)[g.i] || (g.slot === 'weapon' ? 'espada' : null);
         if (g.item !== id) {
           g.item = id;
@@ -1113,6 +1161,7 @@
           else { g.b.textContent = ''; delete g.b.dataset.item; delete g.b.dataset.kind; g.b.title = 'Vacío'; g.b.setAttribute('aria-label', 'Ranura vacía'); }
           g.b.disabled = !id;
           g.b.classList.toggle('empty', !id);
+          g.b.classList.remove('locked');
         }
       }
       this.modal.querySelectorAll('.journal-page[data-page="items"] .journal-slot').forEach(b => {
@@ -1120,6 +1169,21 @@
         b.classList.toggle('selected', !!id && id === this.selectedItem);
         b.classList.toggle('equipped', !!id && !!b.closest('.gear-bag') && canEquip(id) && this.isEquipped(id));
       });
+    }
+
+    // Ranura que todavía no se ganó: muestra con cuántos emblemas se abre
+    lockSlot(g) {
+      if (g.item === 'locked') return;
+      g.item = 'locked';
+      const at = RANKS.find(r => r.charm && SLOT_MAX.charm + rankSum('charm', r.at) > g.i).at;
+      g.b.textContent = '';
+      delete g.b.dataset.item; delete g.b.dataset.kind;
+      g.b.appendChild(iconCanvas('emblema', 40));
+      g.b.appendChild(el('span', 'journal-slot-count', `${at}`));
+      g.b.title = `Se abre con ${at} emblemas`;
+      g.b.setAttribute('aria-label', g.b.title);
+      g.b.disabled = true;
+      g.b.classList.add('empty', 'locked');
     }
 
     // Ficha del objeto elegido: dibujo, qué es y qué cambia al equiparlo
@@ -1154,6 +1218,7 @@
       if (rows.length) box.appendChild(el('div', 'gear-title', on ? 'TE ESTÁ DANDO' : 'SI LO EQUIPÁS'));
       for (const s of rows) box.appendChild(this.compareRow(s, from, to));
       if (potion(id)) this.potionRows(id, box);
+      if (id === 'emblema') this.rankRows(box);
       if (full) box.appendChild(el('p', 'gear-warn', 'No hay lugar: quitá un recuerdo primero.'));
 
       btn.classList.toggle('hidden', !canEquip(id));
@@ -1167,6 +1232,21 @@
         const act = !canEquip(id) || potion(id) ? 'lift' : !e ? 'swing' : e.stat === 'move' ? 'run' : e.stat === 'def' ? 'guard' : 'swing';
         this.stage.show({ item: id, weapon, act, cooldown: this.attackCooldown(to) });
         if (this.isOpen()) this.startStage();
+      }
+    }
+
+    // Mejoras por emblemas: ganadas, la próxima (con lo que se lleva juntado) y las que siguen
+    rankRows(box) {
+      const n = this.emblemCount(), next = this.nextRank();
+      box.appendChild(el('div', 'gear-title', 'CADA 4, RUBEN MEJORA'));
+      for (const r of RANKS) {
+        const row = el('div', 'gear-stat gear-rank ' + (n >= r.at ? 'up' : r === next ? 'next' : 'later'));
+        if (window.UIIcons) row.insertAdjacentHTML('beforeend', window.UIIcons.svg(r.icon, 'gear-stat-icon'));
+        row.appendChild(el('span', 'gear-stat-name', r.text));
+        const val = el('span', 'gear-stat-value');
+        val.appendChild(el('b', '', n >= r.at ? '✓' : r === next ? `${n}/${r.at}` : `${r.at}`));
+        row.appendChild(val);
+        box.appendChild(row);
       }
     }
 
@@ -1268,7 +1348,7 @@
         any = true;
         const used = this.save.equipped.filter(o => EQUIP[o] && EQUIP[o].slot === slot).length;
         const eq = el('div', 'stats-section');
-        eq.appendChild(el('div', 'stats-title', `${SLOT_NAMES[slot]} · ${used} DE ${SLOT_MAX[slot]} EN USO`));
+        eq.appendChild(el('div', 'stats-title', `${SLOT_NAMES[slot]} · ${used} DE ${this.slotMax(slot)} EN USO`));
         const list = el('div', 'stats-equip-list');
         for (const id of ids) {
           const e = EQUIP[id];
@@ -1298,7 +1378,7 @@
         left.appendChild(el('p', 'stats-empty', 'Todavía no tenés nada para equipar. Buscá armas y recuerdos por el reino: cada uno mejora una estadística.'));
       }
 
-      right.appendChild(el('div', 'stats-title', 'ASÍ ESTÁ RUBEN'));
+      right.appendChild(el('div', 'stats-title', `ASÍ ESTÁ RUBEN · VIDA ${this.game.player.maxHp}`));
       for (const id of STAT_ORDER) right.appendChild(this.statRow(id));
       const legend = el('div', 'stats-legend');
       legend.appendChild(el('span', 'lg-own', 'Ruben solo'));
@@ -1498,7 +1578,7 @@
     }
   }
 
-  window.JournalData = { ITEMS, ITEM_ORDER, STATS, STAT_ORDER, EQUIP, drawIcon };
+  window.JournalData = { ITEMS, ITEM_ORDER, STATS, STAT_ORDER, EQUIP, RANKS, drawIcon };
   window.GameHooks = window.GameHooks || { onInit: [], onRoomLoad: [], onUpdate: [], onRenderWorld: [], onAction: [] };
   window.GameHooks.onInit = window.GameHooks.onInit || [];
   window.GameHooks.onRenderWorld = window.GameHooks.onRenderWorld || [];

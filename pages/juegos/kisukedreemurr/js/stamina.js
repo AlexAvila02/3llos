@@ -7,6 +7,7 @@
  *     gasta menos de la mitad; un viento a toda potencia (que barre la sala) gasta un 55 % más.
  *   - Ruben se ACOSTUMBRA: cada vez que gasta energía, la capacidad de la barra crece un poco
  *     (hasta el doble) y la barra se alarga en el HUD. Se guarda en Progress 'energia'.
+ *   - Los Emblemas del Reino suman capacidad aparte (setBonus, lo llama journal.js): no se guarda acá.
  *   - Al soltar todos los poderes la barra se vuelve a llenar, al mismo ritmo: lo que se usó
  *     es lo que tarda en volver.
  *   - Mientras un poder está activo la barra no se llena.
@@ -24,7 +25,7 @@
  * Integración: GameHooks onAfterUpdate / onFreezeInput / onAction / onRestartGame. Los poderes
  * consultan window.Stamina.canUse() en su condición de activación. Sin basura por cuadro.
  *
- * API: window.Stamina.canUse() · .getRatio() · .getCapacity() · .refill() · .isCollapsed() · .spend(n)
+ * API: window.Stamina.canUse() · .getRatio() · .getCapacity() · .refill() · .isCollapsed() · .spend(n) · .setBonus(fracción)
  */
 (function () {
   'use strict';
@@ -42,6 +43,8 @@
   // capacidad actual (crece con el uso)
   let cap = Math.max(BASE, Math.min(CAP_MAX, Number(window.Progress.read('energia')) || BASE));
   let capSaved = cap;
+  let bonus = 0;           // energía extra por emblemas, en cuadros
+  const full = () => cap + bonus;   // barra llena
   let lastBarPx = -1;
   let wasUsing = false;
   let value = cap;
@@ -103,9 +106,9 @@
 
   function draw() {
     if (!fill) return;
-    const px = Math.round(BAR_PX * cap / BASE);
+    const px = Math.round(BAR_PX * full() / BASE);
     if (px !== lastBarPx) { lastBarPx = px; bar.style.width = px + 'px'; }
-    const permille = Math.round(value / cap * 1000);
+    const permille = Math.round(value / full() * 1000);
     if (permille === lastPermille) return;
     lastPermille = permille;
     fill.style.width = (permille / 10) + '%';
@@ -131,7 +134,7 @@
     const p = g.player;
     if (!p || p.dead || !shown) { resetFatigue(); if (p) p.fatigue = fatigue; return; }
     p.fatigue = fatigue;
-    const ratio = value / cap;
+    const ratio = value / full();
     const grounded = p.isGrounded;
     if (collapseT > 0 && grounded) collapseT--;
 
@@ -219,12 +222,12 @@
           if (g.showNotification) g.showNotification('Ruben está agotado: espera a que la barra azul se llene');
         }
       }
-    } else if (value < cap) {
-      value = Math.min(cap, value + 1);
+    } else if (value < full()) {
+      value = Math.min(full(), value + 1);
     }
     if (wasUsing && !using) saveCap();
     wasUsing = using;
-    if (locked && value >= cap * UNLOCK_AT) locked = false;
+    if (locked && value >= full() * UNLOCK_AT) locked = false;
     fatigueStep(g, using);
     draw();
   }
@@ -236,10 +239,18 @@
 
   window.Stamina = {
     canUse: () => !locked && value > 0 && collapseT === 0,
-    getRatio: () => value / cap,
-    getCapacity: () => cap / BASE,   // 1 = inicial … 2 = máximo
+    getRatio: () => value / full(),
+    getCapacity: () => full() / BASE,   // 1 = inicial … 2 = máximo con práctica (más los emblemas)
+    // Energía extra, como fracción de la inicial. Lo que se gana ya viene cargado
+    setBonus: (fraction) => {
+      const next = Math.round(BASE * fraction);
+      if (next === bonus) return;
+      value = Math.max(0, Math.min(cap + next, value + Math.max(0, next - bonus)));
+      bonus = next;
+      draw();
+    },
     isCollapsed: () => collapseT > 0,
-    refill: () => { value = cap; locked = false; resetFatigue(); draw(); },
+    refill: () => { value = full(); locked = false; resetFatigue(); draw(); },
     // Gasto de una sola vez (poderes instantáneos, como el pilar de la Tierra): también hace
     // crecer la capacidad. Devuelve false si no alcanza la energía.
     spend: (n) => {
