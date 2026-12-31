@@ -85,7 +85,7 @@
     platforms: [
       ground(0, 1440),
       ceiling(0, 1180), ceiling(1300, 140),   // hueco entre las copas (x 1180-1300)
-      wall(1410),
+      { x: 1410, y: 0, w: 30, h: 340, type: 'wall' },   // debajo se abre el Pozo de las Raíces (31)
       ruin(220, 360, 140), ruin(460, 280, 140), ruin(680, 200, 120),
       // Subida por las ramas del roble, al otro lado del muro de raíces
       ruin(1000, 380, 120), ruin(1300, 300, 110), ruin(1040, 220, 110),
@@ -108,7 +108,8 @@
       { x: 0, y: 340, w: 40, h: 120, targetRoom: 4, targetX: 1680, targetY: 410 },
       // Pasaje hacia arriba por el hueco de las copas (igual que la sala 1)
       { x: 0, y: -400, w: 1440, h: 390, targetRoom: 6, targetX: 145, targetY: 410,
-        hint: { dir: 'up', x: 1180, w: 120 } }
+        hint: { dir: 'up', x: 1180, w: 120 } },
+      { x: 1400, y: 340, w: 40, h: 120, targetRoom: 31, targetX: 60, targetY: 410 }   // js/levels-raices.js
     ],
     spawnEnemies: () => [
       crawler(300, 460, 150),

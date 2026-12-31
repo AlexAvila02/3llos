@@ -54,6 +54,7 @@
   }
   function inPlatform(world, x, y, r) {
     for (const pl of world.getPlatforms()) {
+      if (pl.oneWay) continue;
       if (x + r > pl.x && x - r < pl.x + pl.w && y + r > pl.y && y - r < pl.y + pl.h) return true;
     }
     return false;
@@ -156,14 +157,15 @@
     if (dx) {
       p.x += dx;
       for (const pl of plats) {
-        if (!hit(pl)) continue;
+        if (pl.oneWay || !hit(pl)) continue;
         p.x = dx > 0 ? pl.x - p.width : pl.x + pl.w;
       }
     }
     if (dy) {
+      const prevBottom = p.y + p.height;
       p.y += dy;
       for (const pl of plats) {
-        if (!hit(pl)) continue;
+        if (passesThrough(pl, prevBottom, dy) || !hit(pl)) continue;
         if (dy > 0) { p.y = pl.y - p.height; p.vy = Math.min(p.vy, 0); p.isGrounded = true; }
         else { p.y = pl.y + pl.h; p.vy = Math.max(p.vy, 0); }
       }

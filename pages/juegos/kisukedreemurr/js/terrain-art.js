@@ -469,6 +469,33 @@
     }
   }
 
+  // Rama o raíz fina (`oneWay`): madera de puntas afinadas, sin piedra, para que se note que cede
+  function branch(c, x, y, w, h, E, R) {
+    const wood = E.root || '#8a5a38';
+    for (let px = x + 18 + R() * 20; px < x + w - 16; px += 26 + R() * 30) root(c, px, y + h - 4, 9 + R() * 12, shade(wood, -0.25), R, 1);
+    c.fillStyle = wood;
+    c.strokeStyle = OUT;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x, y + 1);
+    c.lineTo(x + w, y + 1);
+    c.quadraticCurveTo(x + w - 6, y + h * 0.7, x + w - 26, y + h * 0.8);
+    c.quadraticCurveTo(x + w * 0.5, y + h * 1.25, x + 26, y + h * 0.8);
+    c.quadraticCurveTo(x + 6, y + h * 0.7, x, y + 1);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // Luz arriba y vetas
+    c.fillStyle = shade(wood, 0.3);
+    c.fillRect(x + 3, y + 1, w - 6, 3);
+    c.strokeStyle = shade(wood, -0.35);
+    c.lineWidth = 2;
+    for (let px = x + 14 + R() * 12; px < x + w - 34; px += 30 + R() * 26) {
+      c.beginPath(); c.moveTo(px, y + 7); c.lineTo(px + 12 + R() * 8, y + 8); c.stroke();
+    }
+    if (E.moss) for (const px of [x + 8 + R() * 8, x + w - 16 - R() * 8]) tuft(c, px, y + 1, 7 + R() * 4, E.moss, R);
+  }
+
   // ---------- pintado completo de una plataforma (a la caché) ----------
   function paint(c, p, biomeKey, biome) {
     const R = rng(seedOf(p));
@@ -509,6 +536,8 @@
       outline(c, x, y, w, h, 3);
       return;
     }
+
+    if (type === 'branch') { branch(c, x, y, w, h, E, R); return; }
 
     if (type === 'ceiling') {
       body(c, x, y, w, h, 3, shade(bot, -0.1), top);
@@ -674,7 +703,7 @@
   const NO_BANDS = [];
   // Pasto que se mece (en vivo, pocas líneas por plataforma visible)
   function drawLive(ctx, p, sx, sy, biomeKey, biome, t) {
-    if (p.type === 'ceiling' || p.type === 'wall') return;
+    if (p.type === 'ceiling' || p.type === 'wall' || p.type === 'branch') return;
     if (biomeKey === 'pradera' || biomeKey === 'bosque') {
       ctx.strokeStyle = biome.turfBlade;
       ctx.lineWidth = 1.6;

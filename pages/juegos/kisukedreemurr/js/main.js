@@ -317,7 +317,7 @@ class Game {
     if (floor === Infinity) return spawnY;
     const lowest = floor - p.height;
     let y = Math.max(0, lowest - height);
-    for (let hit; y < lowest && (hit = column.find((q) => y < q.y + q.h && y + p.height > q.y));) y = hit.y + hit.h;
+    for (let hit; y < lowest && (hit = column.find((q) => !q.oneWay && y < q.y + q.h && y + p.height > q.y));) y = hit.y + hit.h;
     return Math.min(y, lowest);
   }
 
@@ -491,7 +491,7 @@ class Game {
       return;
     }
 
-    if (action === 'jump') this.player.jump();
+    if (action === 'jump') { if (!(this.getAim().down && this.player.dropDown())) this.player.jump(); }
     else if (action === 'attack') this.player.attack(this.enemies, this.getAttackAim());
     else if (action === 'grab') this.player.interactOrThrow(this.debrisItems);
     else if (action === 'interact') this.checkInteractions();

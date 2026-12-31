@@ -195,13 +195,14 @@
     c.x += c.vx;
     for (let i = 0; i < plats.length; i++) {
       const p = plats[i];
-      if (c.x + R > p.x && c.x - R < p.x + p.w && c.y + R > p.y + 1 && c.y - R < p.y + p.h) { c.x -= c.vx; c.vx *= -0.5; break; }
+      if (!p.oneWay && c.x + R > p.x && c.x - R < p.x + p.w && c.y + R > p.y + 1 && c.y - R < p.y + p.h) { c.x -= c.vx; c.vx *= -0.5; break; }
     }
     if (c.x < R) { c.x = R; c.vx = Math.abs(c.vx) * 0.5; }
     if (room && c.x > room.width - R) { c.x = room.width - R; c.vx = -Math.abs(c.vx) * 0.5; }
     c.y += c.vy;
     for (let i = 0; i < plats.length; i++) {
       const p = plats[i];
+      if (passesThrough(p, c.y + R - c.vy, c.vy)) continue;
       if (c.x + R > p.x && c.x - R < p.x + p.w && c.y + R > p.y && c.y - R < p.y + p.h) {
         if (c.vy > 0) { c.y = p.y - R; c.vy = c.vy > 1.5 ? -c.vy * 0.45 : 0; c.vx *= 0.75; }
         else { c.y = p.y + p.h + R; c.vy = 0; }

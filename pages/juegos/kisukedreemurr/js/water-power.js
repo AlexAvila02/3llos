@@ -372,6 +372,7 @@
       const core = Math.min(s.r, BASE_R);
       if (!hit) {
         for (const pl of plats) {
+          if (passesThrough(pl, s.y + core - s.vy, s.vy)) continue;
           if (s.x + core > pl.x && s.x - core < pl.x + pl.w && s.y + core > pl.y && s.y - core < pl.y + pl.h) { hit = true; break; }
         }
       }
@@ -480,6 +481,7 @@
     const plats = g.world.getPlatforms();
     const solidAt = (x, y) => {
       for (const pl of plats) {
+        if (pl.oneWay) continue;
         if (x + R > pl.x && x - R < pl.x + pl.w && y + R > pl.y && y - R < pl.y + pl.h) return true;
       }
       return false;

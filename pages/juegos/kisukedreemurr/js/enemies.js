@@ -40,10 +40,17 @@ function segmentIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
   return t0 <= t1;
 }
 
+// Plataformas que se atraviesan desde abajo (`oneWay: true`, ver MAPA.md): solo frenan a lo que
+// cae y venía desde arriba. true = este cuadro no choca. prevBottom = pies antes de moverse
+function passesThrough(plat, prevBottom, vy) {
+  return !!plat.oneWay && !(vy > 0 && prevBottom <= plat.y + 1);
+}
+
 // Verifica si hay línea de visión despejada entre dos puntos respecto a las plataformas
 function hasLineOfSight(world, x1, y1, x2, y2) {
   const plats = world.getPlatforms();
   for (const plat of plats) {
+    if (plat.oneWay) continue;
     if (segmentIntersectsRect(x1, y1, x2, y2, plat.x, plat.y, plat.w, plat.h)) {
       return false;
     }
@@ -121,6 +128,7 @@ class ThrowableDebris {
 
       // Colisión con suelo / plataformas / paredes
       for (const plat of world.getPlatforms()) {
+        if (passesThrough(plat, this.y + this.height - this.vy, this.vy)) continue;
         if (
           this.x < plat.x + plat.w &&
           this.x + this.width > plat.x &&
@@ -133,7 +141,7 @@ class ThrowableDebris {
       }
 
       // Caída al vacío
-      if (this.y > 1000) {
+      if (this.y > world.getCurrentRoom().height + 460) {
         this.active = false;
       }
     } else {
@@ -149,6 +157,7 @@ class ThrowableDebris {
 
       // Colisión horizontal para que no atraviese muros al caer
       for (const plat of plats) {
+        if (plat.oneWay) continue;
         if (aabbOverlap(this.x, this.y, this.width, this.height, plat.x, plat.y, plat.w, plat.h)) {
           if (this.vx > 0) this.x = plat.x - this.width;
           else if (this.vx < 0) this.x = plat.x + plat.w;
@@ -187,7 +196,7 @@ class ThrowableDebris {
         }
       }
 
-      if (this.y > 1000) {
+      if (this.y > world.getCurrentRoom().height + 460) {
         this.active = false;
       }
     }
@@ -448,6 +457,7 @@ class CrawlerEnemy {
     this.x += moveVx;
     let hitWall = false;
     for (const plat of plats) {
+      if (plat.oneWay) continue;
       if (aabbOverlap(this.x, this.y, this.width, this.height, plat.x, plat.y, plat.w, plat.h)) {
         if (moveVx > 0) {
           this.x = plat.x - this.width;
@@ -481,10 +491,12 @@ class CrawlerEnemy {
 
     // 3. Gravedad y colisiones verticales (suelo y techo)
     this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity);
+    const prevBottom = this.y + this.height;
     this.y += this.vy;
     this.isGrounded = false;
 
     for (const plat of plats) {
+      if (passesThrough(plat, prevBottom, this.vy)) continue;
       if (aabbOverlap(this.x, this.y, this.width, this.height, plat.x, plat.y, plat.w, plat.h)) {
         if (this.vy > 0) {
           // Aterrizaje con peso: se aplasta y levanta polvo según la caída
@@ -718,6 +730,7 @@ class FlyingShadeEnemy {
     // Eje X
     this.x += dx;
     for (const plat of plats) {
+      if (plat.oneWay) continue;   // los voladores cruzan las ramas
       if (aabbOverlap(this.x, this.y, this.width, this.height, plat.x, plat.y, plat.w, plat.h)) {
         if (dx > 0) {
           this.x = plat.x - this.width;
@@ -736,6 +749,7 @@ class FlyingShadeEnemy {
     // Eje Y
     this.y += dy;
     for (const plat of plats) {
+      if (plat.oneWay) continue;
       if (aabbOverlap(this.x, this.y, this.width, this.height, plat.x, plat.y, plat.w, plat.h)) {
         if (dy > 0) {
           this.y = plat.y - this.height;

@@ -22,6 +22,8 @@
     ceiling: (x, w) => ({ x, y: 0, w, h: 20, type: 'ceiling' }),
     wall: (x) => ({ x, y: 0, w: 30, h: 540, type: 'wall' }),
     ruin: (x, y, w, h = 22) => ({ x, y, w, h, type: 'ruins' }),
+    // Rama o tabla fina: se atraviesa desde abajo y con Abajo + saltar se baja
+    branch: (x, y, w) => ({ x, y, w, h: 14, type: 'branch', oneWay: true }),
 
     // Enemigos y piedras
     crawler: (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol),

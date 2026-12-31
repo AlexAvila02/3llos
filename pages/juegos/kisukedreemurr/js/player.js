@@ -48,6 +48,8 @@ class Player {
     // un solo salto alcance lo que antes pedía doble salto: sube ~144 px (antes 91 + 84 = 175),
     // suficiente para los huecos de las copas (~131 px) sin abrir atajos nuevos.
     this.jumpForce = -12;
+    this.standingOn = null;   // plataforma que pisa
+    this.dropY = null;        // altura de la rama por la que se está dejando caer
     this.isGrounded = false;
     this.coyoteTime = 0;
     this.walkPhase = 0;   // ciclo de caminata (avanza con la velocidad)
@@ -163,6 +165,20 @@ class Player {
       window.soundManager.playJump();
       window.particleSystem.createDust(this.x + this.width / 2, this.y + this.height, 8);
     }
+  }
+
+  // Abajo + saltar parado en una rama (`oneWay`): se deja caer. false = no hay por dónde bajar
+  dropDown() {
+    const plat = this.standingOn;
+    if (this.dead || !this.isGrounded || !plat || !plat.oneWay) return false;
+    this.dropY = plat.y;
+    this.isGrounded = false;
+    this.coyoteTime = 0;
+    this.jumpBuffer = 0;
+    this.vy = 2;
+    this.anim.sy = 1.14; this.anim.vsy = 0;
+    window.particleSystem.createDust(this.x + this.width / 2, plat.y, 4);
+    return true;
   }
 
   // ¿Sigue apretado el botón de salto? (teclado reasignable o botón A del mando)
@@ -554,6 +570,7 @@ class Player {
 
   handleHorizontalCollisions(world) {
     for (const plat of world.getPlatforms()) {
+      if (plat.oneWay) continue;
       if (
         this.x < plat.x + plat.w &&
         this.x + this.width > plat.x &&
@@ -572,7 +589,11 @@ class Player {
 
   handleVerticalCollisions(world) {
     this.isGrounded = false;
+    this.standingOn = null;
+    const prevBottom = this.y + this.height - this.vy;
+    if (this.dropY !== null && prevBottom > this.dropY + 1) this.dropY = null;
     for (const plat of world.getPlatforms()) {
+      if (plat.oneWay && (plat.y === this.dropY || passesThrough(plat, prevBottom, this.vy))) continue;
       if (
         this.x < plat.x + plat.w &&
         this.x + this.width > plat.x &&
@@ -583,6 +604,7 @@ class Player {
           this.y = plat.y - this.height;
           this.vy = 0;
           this.isGrounded = true;
+          this.standingOn = plat;
         } else if (this.vy < 0) {
           this.y = plat.y + plat.h;
           this.vy = 0;

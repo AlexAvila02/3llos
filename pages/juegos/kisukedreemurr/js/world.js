@@ -395,7 +395,7 @@ class World {
     const backdrop = (c) => {
       CodeArt.renderBiomeBackground(c, room.biome, camera, 960, 540, Date.now(), {
         hasWindmill: !!room.hasWindmill,
-        cave: !!room.abyss
+        cave: !!(room.abyss || room.cave)
       });
     };
     if (pixel && !room.hasWindmill) {
@@ -411,13 +411,16 @@ class World {
       backdrop(ctx);
     }
 
+    // 1b. Decorado propio de la sala, detrás de las plataformas (js/levels-raices.js)
+    if (room.paintBackdrop) room.paintBackdrop(ctx, camera);
+
     // 2. Dibujar Plataformas (Contorno de tinta cálida y vegetación superior)
     const windWave = Math.sin(Date.now() * 0.003) * 2;
     for (const plat of room.platforms) {
       const sx = plat.x - camera.x;
       const sy = plat.y - camera.y;
 
-      if (sx + plat.w < 0 || sx > 960) continue;
+      if (sx + plat.w < 0 || sx > 960 || sy + plat.h < -40 || sy > 580) continue;
 
       // Terreno con detalle pintado a mano por zona (js/terrain-art.js)
       if (window.TerrainArt) {

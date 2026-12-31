@@ -283,14 +283,15 @@
     if (dx) {
       e.x += dx;
       for (const pl of plats) {
-        if (!overlaps(e, pl)) continue;
+        if (pl.oneWay || !overlaps(e, pl)) continue;
         if (dx > 0) e.x = pl.x - e.width; else e.x = pl.x + pl.w;
       }
     }
     if (dy) {
+      const prevBottom = e.y + e.height;
       e.y += dy;
       for (const pl of plats) {
-        if (!overlaps(e, pl)) continue;
+        if (passesThrough(pl, prevBottom, dy) || !overlaps(e, pl)) continue;
         if (dy > 0) { e.y = pl.y - e.height; landed = true; } else e.y = pl.y + pl.h;
       }
     }
@@ -299,7 +300,7 @@
   // Si quedó metido dentro de una plataforma, lo saca hacia arriba (o abajo si es un techo)
   function unstick(e, world) {
     for (const pl of world.getPlatforms()) {
-      if (!overlaps(e, pl)) continue;
+      if (pl.oneWay || !overlaps(e, pl)) continue;
       const upGap = (e.y + e.height) - pl.y;
       const downGap = (pl.y + pl.h) - e.y;
       if (upGap <= downGap) e.y = pl.y - e.height; else e.y = pl.y + pl.h;
