@@ -22,7 +22,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
 
   // ==========================================================
   // SALA 16: Galería de los Estandartes (castillo)
@@ -34,16 +34,17 @@
     width: 1920,
     height: 540,
     platforms: [
-      // Dos fosos en el piso (x 620-780 y 1300-1440): caer lleva a los abismos
-      ground(0, 620), ground(780, 520), ground(1440, 480),
+      // Dos fosos en el piso (x 620-780 y 1300-1580): caer lleva a los abismos
+      ground(0, 620), ground(780, 520), ground(1580, 340),
       ceiling(0, 1920),
       ruin(200, 360, 140), ruin(400, 280, 120),
-      ruin(665, 365, 70, 20),            // capitel caído sobre el primer foso
+      crumble(665, 365, 70),             // capitel flojo sobre el primer foso
       ruin(900, 340, 150), ruin(1100, 260, 140),
       ruin(1260, 150, 110),              // viga alta (emblema)
-      ruin(1340, 370, 60, 20),           // capitel sobre el segundo foso
-      ruin(1560, 340, 150)
+      mover(1330, 390, 90, 130, 0),      // el segundo foso es más ancho que un salto
+      ruin(1660, 340, 150)
     ],
+    spikes: [{ x: 1110, w: 60 }],
     tablets: [
       {
         x: 300, y: 415, style: 'inscripcion', speaker: 'Inscripción en la pared',
@@ -60,13 +61,13 @@
     spawnEnemies: () => [
       crawler(300, 460, 120),
       shade(520, 220),
-      crawler(960, 460, 140),
+      crawler(930, 460, 100),
       crawler(1160, 260, 45),
       wasp(1240, 270),
-      crawler(1600, 460, 120),
+      crawler(1700, 460, 90),
       shade(1760, 200)
     ],
-    spawnDebris: () => [stone(150, 460), stone(1000, 460), stone(1500, 460)]
+    spawnDebris: () => [stone(150, 460), stone(1000, 460), stone(1640, 460)]
   });
 
   // ==========================================================
@@ -126,11 +127,11 @@
       ceiling(0, 1080), ceiling(1200, 80),
       wall(0), wall(1250),
       // Zigzag de la escalera rota
-      ruin(250, 380, 120), ruin(430, 300, 110),
+      ruin(250, 380, 120), crumble(430, 300, 110),
       ruin(250, 220, 110),
       ruin(460, 140, 140),               // descanso alto (emblema)
       // Restos de los peldaños hacia el hueco
-      ruin(680, 230, 120), ruin(880, 190, 100),
+      ruin(680, 230, 120), crumble(880, 190, 100),
       ruin(1060, 140, 150)               // viga bajo el hueco del techo
     ],
     collectibles: [

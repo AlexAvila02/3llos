@@ -26,7 +26,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crawler, stone, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, wasp, scorpion } = window.RoomKit;
 
   // ==========================================================
   // SALA 4: Claro de las Luciérnagas (bosque)
@@ -43,7 +43,7 @@
       ruin(200, 360, 140), ruin(380, 270, 120),
       ruin(760, 350, 160), ruin(960, 260, 150),
       ruin(1180, 160, 120),               // rama alta (emblema)
-      ruin(1200, 395, 60, 20),            // tocón sobre el segundo barranco
+      crumble(1195, 395, 70),             // tocón podrido sobre el segundo barranco
       ruin(1420, 340, 160)
     ],
     tablets: [
@@ -179,8 +179,8 @@
       ground(0, 360), ground(1560, 360),
       ceiling(0, 1920),
       // Cornisas sobre el abismo
-      ruin(440, 400, 120), ruin(640, 340, 110), ruin(830, 400, 120),
-      ruin(1030, 320, 120), ruin(1230, 390, 110), ruin(1400, 330, 110),
+      ruin(440, 400, 120), ruin(640, 340, 110), mover(780, 400, 110, 120, 0),
+      ruin(1030, 320, 120), crumble(1230, 390, 110), ruin(1400, 330, 110),
       // Saliente alto (emblema)
       ruin(900, 200, 120), ruin(1120, 160, 100)
     ],
@@ -216,6 +216,7 @@
       ruin(250, 360, 150), ruin(520, 290, 140), ruin(780, 220, 140), ruin(1020, 320, 150),
       ruin(960, 140, 140)                     // último escalón, bajo el hueco
     ],
+    spikes: [{ x: 800, w: 70 }],
     breakables: [
       { x: 1300, y: 20, w: 30, h: 440, broken: false }   // rastrillo oxidado
     ],

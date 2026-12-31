@@ -20,7 +20,7 @@
   'use strict';
 
   // Atajos para armar salas (suelo en y = 460, techo en y = 0): js/room-kit.js
-  const { addRoom: R, ground, ceiling, wall, ruin, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
+  const { addRoom: R, ground, ceiling, wall, ruin, crumble, mover, crawler, stone, shade, wasp, scorpion } = window.RoomKit;
 
   // ==========================================================
   // SALA 20: Adarve del Este (castillo) — hueco del suelo (x 1470-1570) junto a la pared
@@ -41,6 +41,7 @@
       ruin(860, 280, 120), ruin(1060, 200, 110),   // torreta (emblema)
       ruin(1240, 350, 130)
     ],
+    spikes: [{ x: 870, w: 84 }],
     tablets: [
       {
         x: 140, y: 415, style: 'cartel', speaker: 'Cartel del camino',
@@ -143,14 +144,15 @@
     width: 1760,
     height: 540,
     platforms: [
-      ground(0, 500), ground(660, 400), ground(1220, 540),
+      // Los dos fosos son más anchos que un salto: hay que usar los bloques flojos y el montacargas
+      ground(0, 480), ground(740, 320), ground(1310, 450),
       ceiling(0, 1760),
       ruin(220, 370, 130), ruin(400, 290, 120),
-      ruin(545, 380, 70, 20),            // bloque suelto sobre el primer foso
-      ruin(760, 340, 140), ruin(940, 260, 130),
+      crumble(525, 400, 70), crumble(640, 380, 70),
+      ruin(800, 340, 120), ruin(940, 260, 130),
       ruin(780, 170, 110),               // terraza alta (emblema)
-      ruin(1105, 380, 70, 20),           // bloque suelto sobre el segundo foso
-      ruin(1280, 330, 120)
+      mover(1140, 420, 90, 0, -130),
+      ruin(1365, 330, 120)
     ],
     breakables: [
       { x: 1500, y: 20, w: 40, h: 440, broken: false }   // pared de piedra floja
@@ -175,13 +177,13 @@
     spawnEnemies: () => [
       crawler(320, 460, 120),
       shade(600, 240),
-      scorpion(840, 460, 120),
+      scorpion(880, 460, 100),
       crawler(990, 260, 40),
       shade(1150, 230),
-      scorpion(1380, 460, 90),
+      scorpion(1410, 460, 60),
       crawler(1640, 460, 60)
     ],
-    spawnDebris: () => [stone(150, 460), stone(720, 460), stone(1300, 460), stone(1420, 460)]
+    spawnDebris: () => [stone(150, 460), stone(780, 460), stone(1350, 460), stone(1420, 460)]
   });
 
   // ==========================================================

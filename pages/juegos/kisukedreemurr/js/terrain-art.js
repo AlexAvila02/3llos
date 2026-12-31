@@ -756,8 +756,11 @@
     }
   }
 
+  // Se dibujan solas: earth-power.js, power-paths.js y hazards.js
+  const OWN_ART = new Set(['earth', 'gate', 'crumble', 'mover']);
+
   function drawPlatform(ctx, p, sx, sy, biomeKey, biome) {
-    if (p.type === 'earth' || p.type === 'gate') return;   // los dibujan js/earth-power.js y js/power-paths.js
+    if (OWN_ART.has(p.type)) return;
     const key = biomeKey in EXTRA ? biomeKey : 'pradera';
     biome = biomeOf(key, biome);
     blit(ctx, getCanvas(p, key, biome), sx, sy);
@@ -882,7 +885,7 @@
   function prepare(world) {
     const room = world.getCurrentRoom(), biome = world.getCurrentBiome();
     const key = room.biome in EXTRA ? room.biome : 'pradera';
-    for (const p of room.platforms || []) if (p.type !== 'earth' && p.type !== 'gate') getCanvas(p, key, biomeOf(key, biome));
+    for (const p of room.platforms || []) if (!OWN_ART.has(p.type)) getCanvas(p, key, biomeOf(key, biome));
     for (const b of room.breakables || []) if (!b.broken) breakableCanvas(b, room.biome, biome);
   }
   window.GameHooks = window.GameHooks || {};

@@ -25,6 +25,10 @@
     // Rama o tabla fina: se atraviesa desde abajo y con Abajo + saltar se baja
     branch: (x, y, w) => ({ x, y, w, h: 14, type: 'branch', oneWay: true }),
 
+    // Peligros (hazards.js): piso flojo, y plataforma que va a (x + dx, y + dy) y vuelve en `time` cuadros
+    crumble: (x, y, w) => ({ x, y, w, h: 18, type: 'crumble', oneWay: true }),
+    mover: (x, y, w, dx, dy, time = 240) => ({ x, y, w, h: 14, type: 'mover', oneWay: true, x0: x, y0: y, dx, dy, time }),
+
     // Enemigos y piedras
     crawler: (x, top, patrol) => new CrawlerEnemy(x, top - 24, patrol),
     scorpion: (x, top, patrol) => new ScorpionEnemy(x, top - 22, patrol),
